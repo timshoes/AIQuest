@@ -19,7 +19,7 @@ namespace Ri.AIQuest.Spikes
     ///
     /// Controls: A / right primary button or key 1 = room boxes on/off;
     ///           B / right secondary button or key 2 = room mesh visible/invisible;
-    ///           left X or key 3 = panel on/off.
+    ///           left X or key 3 = panel on/off; left Y or key 4 = open/close the wall window.
     /// </summary>
     public class RoomProbe : MonoBehaviour
     {
@@ -31,6 +31,7 @@ namespace Ri.AIQuest.Spikes
         public RoomDebugView DebugView;
         public CoverWalkerSpike CoverWalker;
         public FurnitureOverlaySpike Overlay;
+        public WallWindowSpike WallWindow;
         public PicoPassthrough Passthrough;
         public Text PanelText;
         public GameObject Panel;
@@ -40,7 +41,7 @@ namespace Ri.AIQuest.Spikes
         IRoomProvider _active;
         float _startedAt, _nextLog, _nextPanel;
         bool _reportWritten, _fellBack;
-        InputAction _toggleBoxes, _toggleMesh, _togglePanel;
+        InputAction _toggleBoxes, _toggleMesh, _togglePanel, _toggleWindow;
 
         void Awake()
         {
@@ -53,10 +54,13 @@ namespace Ri.AIQuest.Spikes
             _togglePanel = new InputAction("TogglePanel", InputActionType.Button);
             _togglePanel.AddBinding("<XRController>{LeftHand}/primaryButton");
             _togglePanel.AddBinding("<Keyboard>/3");
+            _toggleWindow = new InputAction("ToggleWindow", InputActionType.Button);
+            _toggleWindow.AddBinding("<XRController>{LeftHand}/secondaryButton");
+            _toggleWindow.AddBinding("<Keyboard>/4");
         }
 
-        void OnEnable() { _toggleBoxes.Enable(); _toggleMesh.Enable(); _togglePanel.Enable(); }
-        void OnDisable() { _toggleBoxes.Disable(); _toggleMesh.Disable(); _togglePanel.Disable(); }
+        void OnEnable() { _toggleBoxes.Enable(); _toggleMesh.Enable(); _togglePanel.Enable(); _toggleWindow.Enable(); }
+        void OnDisable() { _toggleBoxes.Disable(); _toggleMesh.Disable(); _togglePanel.Disable(); _toggleWindow.Disable(); }
 
         void Start()
         {
@@ -76,6 +80,7 @@ namespace Ri.AIQuest.Spikes
             DebugView.Bind(provider);
             CoverWalker.Bind(provider);
             Overlay.Bind(provider);
+            if (WallWindow != null) WallWindow.Bind(provider);
             provider.Begin();
         }
 
@@ -91,6 +96,7 @@ namespace Ri.AIQuest.Spikes
             if (_toggleBoxes.WasPressedThisFrame()) DebugView.SetVisible(!DebugView.Visible);
             if (_toggleMesh.WasPressedThisFrame()) Occluder.SetShowMesh(!Occluder.ShowMesh);
             if (_togglePanel.WasPressedThisFrame() && Panel != null) Panel.SetActive(!Panel.activeSelf);
+            if (_toggleWindow.WasPressedThisFrame() && WallWindow != null) WallWindow.Toggle();
 
             if (!_reportWritten && _active?.Room != null && Time.time - _startedAt > 8f) WriteReport();
             if (Time.time >= _nextLog) { _nextLog = Time.time + 5f; Debug.Log($"{Tag} {StatusLine()}"); }
@@ -117,9 +123,10 @@ namespace Ri.AIQuest.Spikes
             sb.AppendLine($"Occluder: {Occluder.Mode} ({Occluder.MeshBlocks} mesh blocks), mesh {(Occluder.ShowMesh ? "VISIBLE" : "hidden")}");
             sb.AppendLine($"Capsule: {CoverWalker.Status}");
             sb.AppendLine($"Table: {Overlay.Status}");
+            sb.AppendLine($"Wall window: {(WallWindow != null ? WallWindow.Status : "not in scene")}");
             sb.AppendLine(_reportWritten ? "Report: room_probe.json written" : "Report: waiting");
             sb.AppendLine();
-            sb.AppendLine("A / key 1: room boxes · B / key 2: show mesh · X / key 3: panel");
+            sb.AppendLine("A / 1: room boxes · B / 2: show mesh · X / 3: panel · Y / 4: wall window");
             return sb.ToString();
         }
 

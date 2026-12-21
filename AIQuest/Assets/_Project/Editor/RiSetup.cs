@@ -6,6 +6,7 @@ using Ri.AIQuest.Platform.Pico;
 using Ri.AIQuest.Platform.Sim;
 using Ri.AIQuest.Room;
 using Ri.AIQuest.Spikes;
+using Ri.AIQuest.World;
 using Unity.XR.CoreUtils;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
@@ -259,6 +260,14 @@ namespace Ri.AIQuest.EditorTools
             overlay.transform.SetParent(roomRoot, false);
             overlay.OverlayMaterial = mats["Overlay"];
 
+            var revealer = new GameObject("Wall Revealer").AddComponent<WallRevealer>();
+            revealer.transform.SetParent(roomRoot, false);
+            revealer.WindowMaterial = mats["Window"];
+            revealer.FrameMaterial = mats["WindowFrame"];
+            var windowSpike = new GameObject("Spike E · Wall Window").AddComponent<WallWindowSpike>();
+            windowSpike.transform.SetParent(roomRoot, false);
+            windowSpike.Revealer = revealer;
+
             // Providers, passthrough and the probe itself
             var probeGo = new GameObject("Room Probe");
             var picoProvider = probeGo.AddComponent<PicoRoomProvider>();
@@ -272,6 +281,7 @@ namespace Ri.AIQuest.EditorTools
             probe.DebugView = debugView;
             probe.CoverWalker = walker;
             probe.Overlay = overlay;
+            probe.WallWindow = windowSpike;
             probe.Passthrough = passthrough;
             BuildPanel(probe, offset.transform, new Vector3(-0.9f, 1.4f, 1.1f));
 
@@ -352,8 +362,9 @@ namespace Ri.AIQuest.EditorTools
             var lit = Shader.Find("Universal Render Pipeline/Lit");
             var depthOnly = Shader.Find("Ri/DepthOnly");
             var dissolve = Shader.Find("Ri/Dissolve");
-            if (depthOnly == null || dissolve == null)
-                Debug.LogError("[Setup] Ri/DepthOnly or Ri/Dissolve shader missing or failed to compile: check the Console for shader errors");
+            var window = Shader.Find("Ri/WindowBackdrop");
+            if (depthOnly == null || dissolve == null || window == null)
+                Debug.LogError("[Setup] a Ri/* shader is missing or failed to compile: check the Console for shader errors");
 
             var m = new Dictionary<string, Material>
             {
@@ -364,6 +375,8 @@ namespace Ri.AIQuest.EditorTools
                 ["Character"] = Mat("StandInCharacter", lit, new Color(0.95f, 0.45f, 0.15f), 0.4f),
                 ["Visor"] = Mat("StandInVisor", lit, new Color(0.1f, 0.1f, 0.12f), 0.8f),
                 ["Marker"] = Mat("ControllerMarker", lit, new Color(0.9f, 0.9f, 0.95f), 0.4f),
+                ["Window"] = Mat("WallWindowSkyline", window, Color.white),
+                ["WindowFrame"] = Mat("WallWindowFrame", lit, new Color(0.16f, 0.14f, 0.2f), 0.5f),
             };
             return m;
         }
