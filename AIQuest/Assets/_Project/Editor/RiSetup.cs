@@ -41,6 +41,8 @@ namespace Ri.AIQuest.EditorTools
         public const string ScenePath = Root + "/Scenes/Week0_RoomProbe.unity";
         const string BuildDir = "../Builds";
         public const string PackageId = "com.ruscellaimmersive.aiquest";
+        /// <summary>Printed by Setup All and every build so Tim can see which script version Unity is running.</summary>
+        public const string ScriptVersion = "2026-12-21 v4 (selects Android before OpenXR validation)";
         const string OpenXRSettingsPath = "Assets/XR/Settings/OpenXR Package Settings.asset";
 
         // ------------------------------------------------------------------ menu + batch entry points
@@ -79,7 +81,7 @@ namespace Ri.AIQuest.EditorTools
             EnsureSceneInBuild();
             FixOpenXRValidation(BuildTargetGroup.Android);
             AssetDatabase.SaveAssets();
-            Debug.Log("[Setup] Project configured");
+            Debug.Log($"[Setup] Project configured. RiSetup version {ScriptVersion}");
         }
 
         [MenuItem("AIQuest/Build/PICO APK")]
@@ -219,6 +221,7 @@ namespace Ri.AIQuest.EditorTools
                 targetGroup = BuildTargetGroup.Android,
                 options = BuildOptions.Development,
             };
+            Debug.Log($"[Setup] Building {target} with RiSetup version {ScriptVersion}");
             FixOpenXRValidation(BuildTargetGroup.Android);
             BuildReport report = BuildPipeline.BuildPlayer(options);
             var s = report.summary;
