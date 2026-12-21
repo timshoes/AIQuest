@@ -10,6 +10,7 @@ using Ri.AIQuest.Spikes;
 using Ri.AIQuest.World;
 using Unity.XR.CoreUtils;
 using UnityEditor;
+using UnityEditor.XR.OpenXR;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -20,6 +21,7 @@ using UnityEngine.UI;
 using UnityEngine.XR.Hands.OpenXR;
 using UnityEngine.XR.OpenXR;
 using UnityEngine.XR.OpenXR.Features;
+using UnityEngine.XR.OpenXR.Features.CompositionLayers;
 using UnityEngine.XR.OpenXR.Features.Interactions;
 using UnityEngine.XR.OpenXR.Features.MetaQuestSupport;
 
@@ -147,23 +149,27 @@ namespace Ri.AIQuest.EditorTools
         /// <summary>
         /// Runs OpenXR's Project Validation (the list behind "Double click to fix OpenXR Project
         /// Validation Issues"), applies every automatic fix for an error, and logs what is left.
-        /// Reached by reflection so a change in the OpenXR package's editor API cannot stop this
-        /// script compiling; if the API is missing it says so and the build's own check still runs.
+        /// OpenXR's own checks read EditorUserBuildSettings.selectedBuildTargetGroup (the platform
+        /// highlighted in Build Profiles), not the build's target, so we select Android first.
         /// </summary>
         [MenuItem("AIQuest/Fix OpenXR Validation (Android)")]
         public static void FixOpenXRValidationMenu() => FixOpenXRValidation(BuildTargetGroup.Android);
 
         public static void FixOpenXRValidation(BuildTargetGroup group)
         {
-            var validation = System.AppDomain.CurrentDomain.GetAssemblies()
-                .Select(a => a.GetType("UnityEditor.XR.OpenXR.OpenXRProjectValidation", false)).FirstOrDefault(t => t != null);
-            var get = validation?.GetMethod("GetCurrentValidationIssues", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-            if (get == null) { Debug.LogWarning("[Setup] OpenXR validation API not found; use Project Settings > XR Plug-in Management > Project Validation"); return; }
+            if (EditorUserBuildSettings.selectedBuildTargetGroup != group)
+            {
+                Debug.Log($"[Setup] selected build target group {EditorUserBuildSettings.selectedBuildTargetGroup} -> {group}");
+                EditorUserBuildSettings.selectedBuildTargetGroup = group;
+            }
+            var groupSettings = OpenXRSettings.GetSettingsForBuildTargetGroup(group);
+            if (groupSettings != null)
+                foreach (var f in groupSettings.GetFeatures<OpenXRCompositionLayersFeature>()) Enable(f, true);
 
             List<OpenXRFeature.ValidationRule> Issues()
             {
                 var list = new List<OpenXRFeature.ValidationRule>();
-                get.Invoke(null, new object[] { list, group });
+                OpenXRProjectValidation.GetCurrentValidationIssues(list, group);
                 return list;
             }
 
@@ -198,6 +204,7 @@ namespace Ri.AIQuest.EditorTools
         {
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
+            EditorUserBuildSettings.selectedBuildTargetGroup = BuildTargetGroup.Android;
             if (!File.Exists(ScenePath)) SetupAll();   // the scene is generated, not committed
             ApplyXRFeatures(target);
             EnsureSceneInBuild();
