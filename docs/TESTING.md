@@ -15,11 +15,12 @@ Written for Tim (no coding needed) and for judges later. Windows, PowerShell.
 
 1. Menu **AIQuest > Setup All**. This sets the project up and creates the scene `Assets/_Project/Scenes/Week0_RoomProbe.unity`, then opens it.
 2. Press **Play**. You are standing in a grey **simulated** living room (sofa, coffee table, side table, TV cabinet, plant).
-3. Controls: hold the **right mouse button** to look around, **WASD** to walk, **Q/E** down/up. Keys **1** room boxes, **2** grey mesh on/off, **3** panel.
+3. Controls: hold the **right mouse button** to look around, **WASD** to walk, **Q/E** down/up. Keys **1** room boxes, **2** grey mesh on/off, **3** panel, **4** wall window, **5** ask the Director (relay).
 4. What to look for:
    - An orange capsule with a black visor crouches **behind the sofa**, stands, steps out to the side, waits, and ducks back. While it is behind the sofa you should not see it.
    - The coffee table turns into a teal "command console" with an amber screen, dissolving in and out on a loop.
    - Coloured labelled boxes show what the room data says (press 1 to hide them).
+   - After a few seconds the back wall opens into a dusk city skyline (the top of the sofa still covers its lower edge), holds, and closes. Key **4** toggles it.
    - Press **2** to make the room mesh invisible: in the Editor the room disappears (there is no passthrough), but the capsule is still cut off where the sofa is. That is the occlusion working.
 
 ### In the PICO Emulator
@@ -56,4 +57,9 @@ If the panel says **SIMULATED** in the emulator, PICO gave no room data within 2
 
 Repeat with `livingroom_night`, `bedroom_day` and `museum_day` if there is time (Spike B asks which labels each room has).
 
-Not in this build yet: the wall window onto a skyline (Spike E, clip 3) and the voice relay (Spike D). They come next.
+| E3 | Wall window | Wait a few seconds after the room loads, or press Y / key 4 | The wall in front of you opens into a dusk city skyline seen from high up, holds, then closes. Furniture in front of the wall still covers the bottom of the window. Record a clip |
+| D1 | Relay round trip | Panel **Relay** and **Director** lines (needs the relay deployed: `relay/README.md`) | A spoken-style line from the Director that mentions your furniture, and a round-trip time in ms. Press the right trigger / key 5 to ask again. Without the relay it shows a canned line marked [canned] |
+
+### Relay setup (once, for D1)
+
+Follow `relay/README.md` to deploy the relay on Netlify, then in Unity choose **AIQuest > Select Relay Config** and paste the site URL and the app token into the Inspector. That asset is never committed.

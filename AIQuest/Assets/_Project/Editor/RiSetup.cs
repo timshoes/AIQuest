@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Ri.AIQuest.Core;
+using Ri.AIQuest.Net;
 using Ri.AIQuest.Platform.Pico;
 using Ri.AIQuest.Platform.Sim;
 using Ri.AIQuest.Room;
@@ -282,6 +283,8 @@ namespace Ri.AIQuest.EditorTools
             probe.CoverWalker = walker;
             probe.Overlay = overlay;
             probe.WallWindow = windowSpike;
+            probe.Relay = probeGo.AddComponent<RelayPingSpike>();
+            EnsureRelayConfig();
             probe.Passthrough = passthrough;
             BuildPanel(probe, offset.transform, new Vector3(-0.9f, 1.4f, 1.1f));
 
@@ -397,6 +400,30 @@ namespace Ri.AIQuest.EditorTools
             mat.enableInstancing = true;
             EditorUtility.SetDirty(mat);
             return mat;
+        }
+
+        // ------------------------------------------------------------------ relay config
+
+        const string RelayConfigPath = Root + "/Resources/RelayConfig.asset";
+
+        /// <summary>
+        /// Creates an empty relay config if there is none. Never overwrites one: Tim pastes the relay
+        /// URL and app token into it in the Inspector. The asset is gitignored because the repo is
+        /// public and the token gates the relay.
+        /// </summary>
+        [MenuItem("AIQuest/Select Relay Config")]
+        public static void EnsureRelayConfig()
+        {
+            var cfg = AssetDatabase.LoadAssetAtPath<RelayConfig>(RelayConfigPath);
+            if (cfg == null)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(RelayConfigPath));
+                cfg = ScriptableObject.CreateInstance<RelayConfig>();
+                AssetDatabase.CreateAsset(cfg, RelayConfigPath);
+                AssetDatabase.SaveAssets();
+                Debug.Log("[Setup] created " + RelayConfigPath + ": set BaseUrl and AppToken in the Inspector");
+            }
+            if (!Application.isBatchMode) Selection.activeObject = cfg;
         }
 
         // ------------------------------------------------------------------ helpers

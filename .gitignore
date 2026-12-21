@@ -79,3 +79,6 @@ desktop.ini
 /AIQuest/Assets/_Project/Scenes.meta
 /AIQuest/Assets/_Project/Materials/
 /AIQuest/Assets/_Project/Materials.meta
+# Relay URL + app token: set locally in the Inspector, never committed (public repo)
+/AIQuest/Assets/_Project/Resources/RelayConfig.asset
+/AIQuest/Assets/_Project/Resources/RelayConfig.asset.meta

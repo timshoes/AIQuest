@@ -19,7 +19,8 @@ namespace Ri.AIQuest.Spikes
     ///
     /// Controls: A / right primary button or key 1 = room boxes on/off;
     ///           B / right secondary button or key 2 = room mesh visible/invisible;
-    ///           left X or key 3 = panel on/off; left Y or key 4 = open/close the wall window.
+    ///           left X or key 3 = panel on/off; left Y or key 4 = open/close the wall window;
+    ///           right trigger or key 5 = ask the Director through the relay (Spike D).
     /// </summary>
     public class RoomProbe : MonoBehaviour
     {
@@ -32,6 +33,7 @@ namespace Ri.AIQuest.Spikes
         public CoverWalkerSpike CoverWalker;
         public FurnitureOverlaySpike Overlay;
         public WallWindowSpike WallWindow;
+        public RelayPingSpike Relay;
         public PicoPassthrough Passthrough;
         public Text PanelText;
         public GameObject Panel;
@@ -41,7 +43,7 @@ namespace Ri.AIQuest.Spikes
         IRoomProvider _active;
         float _startedAt, _nextLog, _nextPanel;
         bool _reportWritten, _fellBack;
-        InputAction _toggleBoxes, _toggleMesh, _togglePanel, _toggleWindow;
+        InputAction _toggleBoxes, _toggleMesh, _togglePanel, _toggleWindow, _pingRelay;
 
         void Awake()
         {
@@ -57,10 +59,13 @@ namespace Ri.AIQuest.Spikes
             _toggleWindow = new InputAction("ToggleWindow", InputActionType.Button);
             _toggleWindow.AddBinding("<XRController>{LeftHand}/secondaryButton");
             _toggleWindow.AddBinding("<Keyboard>/4");
+            _pingRelay = new InputAction("PingRelay", InputActionType.Button);
+            _pingRelay.AddBinding("<XRController>{RightHand}/triggerPressed");
+            _pingRelay.AddBinding("<Keyboard>/5");
         }
 
-        void OnEnable() { _toggleBoxes.Enable(); _toggleMesh.Enable(); _togglePanel.Enable(); _toggleWindow.Enable(); }
-        void OnDisable() { _toggleBoxes.Disable(); _toggleMesh.Disable(); _togglePanel.Disable(); _toggleWindow.Disable(); }
+        void OnEnable() { _toggleBoxes.Enable(); _toggleMesh.Enable(); _togglePanel.Enable(); _toggleWindow.Enable(); _pingRelay.Enable(); }
+        void OnDisable() { _toggleBoxes.Disable(); _toggleMesh.Disable(); _togglePanel.Disable(); _toggleWindow.Disable(); _pingRelay.Disable(); }
 
         void Start()
         {
@@ -81,6 +86,7 @@ namespace Ri.AIQuest.Spikes
             CoverWalker.Bind(provider);
             Overlay.Bind(provider);
             if (WallWindow != null) WallWindow.Bind(provider);
+            if (Relay != null) Relay.Bind(provider);
             provider.Begin();
         }
 
@@ -97,6 +103,7 @@ namespace Ri.AIQuest.Spikes
             if (_toggleMesh.WasPressedThisFrame()) Occluder.SetShowMesh(!Occluder.ShowMesh);
             if (_togglePanel.WasPressedThisFrame() && Panel != null) Panel.SetActive(!Panel.activeSelf);
             if (_toggleWindow.WasPressedThisFrame() && WallWindow != null) WallWindow.Toggle();
+            if (_pingRelay.WasPressedThisFrame() && Relay != null) Relay.Ping();
 
             if (!_reportWritten && _active?.Room != null && Time.time - _startedAt > 8f) WriteReport();
             if (Time.time >= _nextLog) { _nextLog = Time.time + 5f; Debug.Log($"{Tag} {StatusLine()}"); }
@@ -124,9 +131,14 @@ namespace Ri.AIQuest.Spikes
             sb.AppendLine($"Capsule: {CoverWalker.Status}");
             sb.AppendLine($"Table: {Overlay.Status}");
             sb.AppendLine($"Wall window: {(WallWindow != null ? WallWindow.Status : "not in scene")}");
+            if (Relay != null)
+            {
+                sb.AppendLine($"Relay: {Relay.Status}");
+                if (!string.IsNullOrEmpty(Relay.LastLine)) sb.AppendLine($"<i>Director: \"{Relay.LastLine}\"</i>");
+            }
             sb.AppendLine(_reportWritten ? "Report: room_probe.json written" : "Report: waiting");
             sb.AppendLine();
-            sb.AppendLine("A / 1: room boxes · B / 2: show mesh · X / 3: panel · Y / 4: wall window");
+            sb.AppendLine("A / 1: room boxes · B / 2: show mesh · X / 3: panel · Y / 4: wall window · trigger / 5: ask the Director");
             return sb.ToString();
         }
 

@@ -1,0 +1,7 @@
+# Netlify site for the AIQuest relay. Set the base directory to "relay" when linking the repo.
+[build]
+  publish = "public"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
