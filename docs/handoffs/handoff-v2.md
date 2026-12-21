@@ -23,3 +23,7 @@
 1. Tim: pull, Play in the Editor (the window should open on the back wall), then the emulator run in `livingroom_day` (`docs/TESTING.md`).
 2. Relay deploy (`relay/README.md`), then D1.
 3. Claude Code: spike reports A/B/E/D from Tim's evidence; then the timed voice round trip once STT/TTS are chosen.
+
+## Addendum: PICO build failed at OpenXR validation (21 Dec, Tim's Console)
+
+Tim's first **AIQuest > Build > PICO APK** failed: "The Composition Layers Support feature is required to use the Composition Layers package" → `BuildFailedException: OpenXR Build Failed`. Fix: `ApplyXRFeatures` now turns on `OpenXRCompositionLayersFeature` for every build target group, and Setup All and every build run OpenXR Project Validation, apply its automatic fixes for errors and log what is left (`[Setup] OpenXR validation ...`; menu **AIQuest > Fix OpenXR Validation (Android)**). [UNVERIFIED] until Tim rebuilds. Root cause not proven: the committed settings already had the Android feature on; my guess is the check read another target group's copy.

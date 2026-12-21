@@ -75,6 +75,7 @@ namespace Ri.AIQuest.EditorTools
 
             ApplyXRFeatures(XRTarget.Pico);
             EnsureSceneInBuild();
+            FixOpenXRValidation(BuildTargetGroup.Android);
             AssetDatabase.SaveAssets();
             Debug.Log("[Setup] Project configured");
         }
@@ -121,6 +122,12 @@ namespace Ri.AIQuest.EditorTools
                     Enable(f, false);
             }
 
+            // Composition Layers Support: the com.unity.xr.compositionlayers package is installed
+            // (PICO passthrough depends on it), and OpenXR's build validation fails if this feature is
+            // off. Turned on for every build target group so the check passes whichever one it reads.
+            foreach (var f in AssetDatabase.LoadAllAssetsAtPath(OpenXRSettingsPath).OfType<OpenXRFeature>())
+                if (f.GetType().Name == "OpenXRCompositionLayersFeature") Enable(f, true);
+
             Enable(settings.GetFeature<HandTracking>(), true);
             Enable(settings.GetFeature<HandInteractionProfile>(), true);
             Enable(settings.GetFeature<MetaHandTrackingAim>(), !pico);
@@ -135,6 +142,47 @@ namespace Ri.AIQuest.EditorTools
                 Debug.LogWarning("[Setup] PICOSceneCapture / PICOSpatialMesh OpenXR features not found: room data will not reach the app");
             Debug.Log($"[Setup] OpenXR Android features for {target}: " +
                       string.Join(", ", androidFeatures.Select(f => $"{f.GetType().Name}={(f.enabled ? "ON" : "off")}")));
+        }
+
+        /// <summary>
+        /// Runs OpenXR's Project Validation (the list behind "Double click to fix OpenXR Project
+        /// Validation Issues"), applies every automatic fix for an error, and logs what is left.
+        /// Reached by reflection so a change in the OpenXR package's editor API cannot stop this
+        /// script compiling; if the API is missing it says so and the build's own check still runs.
+        /// </summary>
+        [MenuItem("AIQuest/Fix OpenXR Validation (Android)")]
+        public static void FixOpenXRValidationMenu() => FixOpenXRValidation(BuildTargetGroup.Android);
+
+        public static void FixOpenXRValidation(BuildTargetGroup group)
+        {
+            var validation = System.AppDomain.CurrentDomain.GetAssemblies()
+                .Select(a => a.GetType("UnityEditor.XR.OpenXR.OpenXRProjectValidation", false)).FirstOrDefault(t => t != null);
+            var get = validation?.GetMethod("GetCurrentValidationIssues", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+            if (get == null) { Debug.LogWarning("[Setup] OpenXR validation API not found; use Project Settings > XR Plug-in Management > Project Validation"); return; }
+
+            List<OpenXRFeature.ValidationRule> Issues()
+            {
+                var list = new List<OpenXRFeature.ValidationRule>();
+                get.Invoke(null, new object[] { list, group });
+                return list;
+            }
+
+            int fixedCount = 0;
+            foreach (var rule in Issues())
+            {
+                if (!rule.error || !rule.fixItAutomatic || rule.fixIt == null) continue;
+                try { rule.fixIt(); fixedCount++; Debug.Log($"[Setup] OpenXR validation fixed: {rule.message}"); }
+                catch (System.Exception e) { Debug.LogWarning($"[Setup] OpenXR validation fix failed: {rule.message} ({e.Message})"); }
+            }
+            AssetDatabase.SaveAssets();
+
+            var left = Issues();
+            foreach (var rule in left)
+            {
+                if (rule.error) Debug.LogError($"[Setup] OpenXR validation ERROR still open: {rule.message}");
+                else Debug.Log($"[Setup] OpenXR validation warning: {rule.message}");
+            }
+            Debug.Log($"[Setup] OpenXR validation ({group}): fixed {fixedCount}, {left.Count(r => r.error)} errors and {left.Count(r => !r.error)} warnings left");
         }
 
         static void Enable(OpenXRFeature f, bool on)
@@ -164,6 +212,7 @@ namespace Ri.AIQuest.EditorTools
                 targetGroup = BuildTargetGroup.Android,
                 options = BuildOptions.Development,
             };
+            FixOpenXRValidation(BuildTargetGroup.Android);
             BuildReport report = BuildPipeline.BuildPlayer(options);
             var s = report.summary;
             Debug.Log($"[Setup] Build {target}: {s.result}, {s.totalSize / (1024 * 1024)} MB, {s.totalErrors} errors, {s.totalTime} -> {s.outputPath}");
