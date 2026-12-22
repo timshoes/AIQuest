@@ -66,7 +66,7 @@ Follow `relay/README.md` to deploy the relay on Netlify, then in Unity choose **
 ## SPAI 01 · Home attack (story steps 3-14) · Editor first
 
 **AIQuest > Setup All** now builds the Room Probe and **SPAI_01_HomeAttack**, and leaves the home attack open. Press Play.
-The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v6`.
+The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v7`.
 
 Editor controls: hold the right mouse button to look, WASD to walk (also to dodge). **Left-click** buttons, the phone and the gun; once armed, left-click fires where the mouse points. **F** punches the nearest infiltrator in reach. Keys 1-2 pick panel answers.
 Headset: grip (or pinch) near the phone picks it up, let go and it goes back to the table. Point the right controller and pull the trigger for buttons, or touch them with the other hand. Once armed, the right trigger fires.
