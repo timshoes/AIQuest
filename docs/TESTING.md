@@ -63,29 +63,35 @@ Repeat with `livingroom_night`, `bedroom_day` and `museum_day` if there is time 
 
 Follow `relay/README.md` to deploy the relay on Netlify, then in Unity choose **AIQuest > Select Relay Config** and paste the site URL and the app token into the Inspector. That asset is never committed.
 
-## Spy Opening (week 1) · Editor first
+## SPAI 01 · Home attack (story steps 3-14) · Editor first
 
-**AIQuest > Setup All** now builds two scenes and leaves **Week1_SpyOpening** open. Press Play.
-The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v5`.
+**AIQuest > Setup All** now builds the Room Probe and **SPAI_01_HomeAttack**, and leaves the home attack open. Press Play.
+The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v6`.
 
-Controls in the Editor: hold the right mouse button to look, WASD to walk. **Left-click** an answer (or press **1-4**). In the headset: point the right controller and pull the trigger.
+Editor controls: hold the right mouse button to look, WASD to walk (also to dodge). **Left-click** buttons, the phone and the gun; once armed, left-click fires where the mouse points. **F** punches the nearest infiltrator in reach. Keys 1-2 pick panel answers.
+Headset: grip (or pinch) near the phone picks it up, let go and it goes back to the table. Point the right controller and pull the trigger for buttons, or touch them with the other hand. Once armed, the right trigger fires.
 
-| # | What should happen | Pass when |
-|---|---|---|
-| O1 | After 2 s, the Director (a dark-suited grey-box figure with sunglasses) walks in through the door on your right | He is hidden by the wall until he steps through the doorway, then turns to face you |
-| O2 | A purple panel beside him types out three greeting lines, then asks three questions | Clicking an answer (or 1-4) moves to the next question |
-| O3 | "Pulling your file", then the briefing appears on the TV on the left wall | CLASSIFIED header, an operation name, your codename, the objective, then three lines appear one by one |
-| O4 | He asks if you accept | "Tell me more" shows the threat line in red; "Accept" stamps MISSION ACCEPTED on the TV |
-| O5 | He walks back out through the door | He disappears behind the wall again |
-| O6 | A low tone, then a dark figure slides across the window on the back wall | It fades in and out within the window |
-| O7 | Footsteps pass behind the door wall from one side to the other, then a thud | You can hear which side they come from (use headphones) |
-| O8 | Radio panel in front of you: "You're not alone... find it" | A glinting pistol sits on the cabinet under the TV. After 25 s the radio hints where |
-| O9 | Point at the pistol and pull the trigger / click it | It jumps to your hand (Editor: lower right of the view) and the radio says "Good. Keep it close." |
+| # | Story step | What should happen | Pass when |
+|---|---|---|---|
+| H1 | 3 room check | A panel "SPAI" says how many walls and pieces of furniture were mapped | "Yes, start" starts the story. In the emulator the room must not say SIMULATED |
+| H2 | 4-5 phone | A black phone on the coffee table rings and buzzes | Clicking it (Editor) or gripping near it (headset) picks it up; the ringing stops |
+| H3 | 6 | The phone shows UNLISTED: "Take cover." | Readable in your hand (headset: check the tilt) |
+| H4 | 7 | A dark figure runs past the window on the back wall, with running footsteps outside | It fades in and out inside the window |
+| H5 | 8 | A clunk outside a far wall, three rising beeps, then the blast: one flash, a ragged hole about 1 x 2 m, debris, smoke drifting in, muffled hearing with ringing ears for a few seconds | In the simulated room the hole is in the RIGHT wall, beside the door. Through the hole you see bright smoky daylight; the rest of the wall stays wall |
+| H6 | 9 | "There's a gun. Take it." A pistol glows on the cabinet under the TV (headset: the right controller also flashes) | Click it / grip it (or squeeze the flashing controller's grip): it is in your right hand |
+| H7 | 10 | Infiltrators (dark grey figures with a red visor) come in: wave 1 through the hole, wave 2 the hole and the window, wave 3 the door and the window, wave 4 the door and the hole | Each one is hidden by the wall until it steps through. The window breaks with a glass sound; the door bursts open onto a dark hallway |
+| H8 | 10 | Gunners hide behind furniture, step out, their visor flashes, then they fire a slow orange tracer | You can see each tracer coming and step aside. You can shoot it down |
+| H9 | 10 | Fighters stop about 1.5 m away, raise an arm (visor flashes), then swing | Step back to avoid it; punch them (headset: a fast hand into them; Editor: F) |
+| H10 | 11 | Shots and punches flash the target; three body shots or one headshot drops a gunner; bodies fall and fade | The phone's status counts HOSTILES down from 10 to CLEAR |
+| H11 | 13 | The phone beeps: "Are you alive?" and a blue THUMBS UP button | Press it (pointer, click, or touch it with the other hand) |
+| H12 | 14 | "Get to Tokyo." and a boarding pass | Pressing it logs `[HomeAttack] ticket accepted` (Tokyo is the next scene, not built yet) |
 
-Log lines to send if something is off: every line starting with `[Opening]`, `[Props]`, `[Pointer]` or `[Relay]`.
+Getting hit: a red vignette and a rumble. At zero health you are "knocked down", health refills and the phone says "Get up."
 
-The briefing is canned until the relay is deployed (`[Opening] briefing from canned`). With the relay, Claude Opus 5.6 writes it from your answers (`[Opening] briefing from relay (claude-opus-5-6, ... ms)`); expect a few seconds' wait.
+Log lines to send if something is off: lines starting `[HomeAttack]`, `[Breach]`, `[Combat]`, `[Phone]`, `[Props]`, `[Pointer]`.
 
 ### Swapping in real models (Tripo or anything else)
 
-**AIQuest > Select Prop Library (swap in real models)** opens the list of slots: `director`, `dossier`, `pistol`, `intruder_shadow`, `glint`, `phone`. Drag a prefab into a slot and press Play: the game uses it instead of the grey box. Details in `docs/models.md`.
+**AIQuest > Select Prop Library (swap in real models)**: slots `phone`, `pistol`, `infiltrator`, `intruder_shadow`, `glint`. Drag a prefab into a slot and press Play. Details in `docs/models.md`.
+
+The earlier spy opening (Director walks in, TV briefing) is superseded by this story. Its scene is no longer built by Setup All; its code is still in `Scripts/Story` (OpeningSequence, BriefingBoard) until Tim approves removing it.

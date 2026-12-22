@@ -20,6 +20,8 @@ namespace Ri.AIQuest.Story
 
         /// <summary>Number key 1-4 pressed (index 0-3). Answer panels listen to this in the Editor.</summary>
         public static event Action<int> NumberPressed;
+        /// <summary>True while the pointer is on something choosable (the gun holds fire then).</summary>
+        public static bool Hovering { get; private set; }
 
         InputAction _select;
         InputAction[] _numbers;
@@ -39,7 +41,7 @@ namespace Ri.AIQuest.Story
         }
 
         void OnEnable() { _select.Enable(); foreach (var a in _numbers) a.Enable(); }
-        void OnDisable() { _select.Disable(); foreach (var a in _numbers) a.Disable(); }
+        void OnDisable() { _select.Disable(); foreach (var a in _numbers) a.Disable(); Hovering = false; }
 
         void Update()
         {
@@ -71,6 +73,7 @@ namespace Ri.AIQuest.Story
                 _hover = hit;
                 if (_hover != null) _hover.SetHover(true);
             }
+            Hovering = _hover != null;
 
             if (Line != null)
             {

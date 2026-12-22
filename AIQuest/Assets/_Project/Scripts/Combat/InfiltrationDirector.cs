@@ -1,0 +1,216 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using Ri.AIQuest.Room;
+using Ri.AIQuest.Story;
+using Ri.AIQuest.World;
+using UnityEngine;
+
+namespace Ri.AIQuest.Combat
+{
+    /// <summary>
+    /// Runs the infiltration in waves (default 2, 3, 3, 2 = 10), at most three standing at once.
+    /// Each wave names its entrances: "breach", "window", "door". A window or door opens the first
+    /// time someone comes through it (glass breaks, door bursts). With no WINDOW or DOOR in the room
+    /// data, they come through the breach, or step out from behind the largest furniture.
+    /// The game owns the count and the win; nothing here is decided by the LLM.
+    /// </summary>
+    public class InfiltrationDirector : MonoBehaviour
+    {
+        const string Tag = "[Combat]";
+
+        [Serializable]
+        public class Wave
+        {
+            public string[] Entrances = { "breach" };
+            public int Count = 2;
+            [Tooltip("How many of this wave fight hand to hand (the rest shoot from cover).")]
+            public int Melee = 0;
+        }
+
+        public Wave[] Waves =
+        {
+            new Wave { Entrances = new[] { "breach" }, Count = 2 },
+            new Wave { Entrances = new[] { "breach", "window" }, Count = 3 },
+            new Wave { Entrances = new[] { "door", "window" }, Count = 3, Melee = 1 },
+            new Wave { Entrances = new[] { "door", "breach" }, Count = 2, Melee = 2 },
+        };
+        public int MaxStanding = 3;
+        public float SpawnGap = 1.6f;
+        public float WaveGap = 3f;
+
+        public Placeholders Props;
+        public WallBreacher Breacher;
+        public Material FadeMaterial;
+        public Material ProjectileMaterial;
+        public AudioClip GlassClip, DoorClip, HitClip, FireClip, SwingClip;
+
+        public int Defeated { get; private set; }
+        public int Total => Waves.Sum(w => w.Count);
+        public bool Done { get; private set; }
+        public event Action<int, int> Progress;   // defeated, total
+
+        RoomModel _room;
+        readonly List<Infiltrator> _alive = new List<Infiltrator>();
+        readonly List<Vector3> _taken = new List<Vector3>();   // hide points in use (spots are recomputed each time)
+        readonly Dictionary<Infiltrator, Vector3> _coverOf = new Dictionary<Infiltrator, Vector3>();
+        readonly Dictionary<string, WallBreacher.Opening> _opened = new Dictionary<string, WallBreacher.Opening>();
+        int _spawned;
+
+        void Awake()
+        {
+            if (GlassClip == null) GlassClip = ProceduralSfx.GlassShatter();
+            if (DoorClip == null) DoorClip = ProceduralSfx.Thud();
+            if (HitClip == null) HitClip = ProceduralSfx.Hit();
+            if (FireClip == null) FireClip = ProceduralSfx.Gunshot();
+            if (SwingClip == null) SwingClip = ProceduralSfx.Punch();
+        }
+
+        public IEnumerator Run(RoomModel room)
+        {
+            _room = room;
+            Debug.Log($"{Tag} infiltration: {Waves.Length} waves, {Total} infiltrators, max {MaxStanding} standing");
+            for (int w = 0; w < Waves.Length; w++)
+            {
+                var wave = Waves[w];
+                Debug.Log($"{Tag} wave {w + 1}: {wave.Count} through {string.Join(", ", wave.Entrances)}");
+                for (int i = 0; i < wave.Count; i++)
+                {
+                    while (_alive.Count >= MaxStanding) yield return null;
+                    string kind = wave.Entrances[i % wave.Entrances.Length];
+                    bool melee = i >= wave.Count - wave.Melee;
+                    yield return SpawnThrough(kind, melee ? "melee" : "gunner");
+                    yield return new WaitForSeconds(SpawnGap);
+                }
+                while (_alive.Count > 0) yield return null;
+                if (w < Waves.Length - 1) yield return new WaitForSeconds(WaveGap);
+            }
+            Done = true;
+            Debug.Log($"{Tag} infiltration over: {Defeated}/{Total} defeated");
+        }
+
+        IEnumerator SpawnThrough(string kind, string role)
+        {
+            Vector3 player = PlayerLocal();
+            if (!TryEntrance(kind, player, out var outside, out var inside, out var how))
+            {
+                if (!TryEntrance("breach", player, out outside, out inside, out how) &&
+                    !TryEntrance("furniture", player, out outside, out inside, out how))
+                {
+                    Debug.LogWarning($"{Tag} no entrance for '{kind}': skipping one infiltrator");
+                    Defeated++;
+                    Progress?.Invoke(Defeated, Total);
+                    yield break;
+                }
+            }
+            if (how == "window-new") { PlayAt(GlassClip, inside, 1f); yield return new WaitForSeconds(0.25f); }
+            if (how == "door-new") { PlayAt(DoorClip, inside, 1f); yield return new WaitForSeconds(0.25f); }
+
+            var cover = role == "gunner" ? PickCover(player) : null;
+            _spawned++;
+            var go = Props.Spawn("infiltrator", transform, outside, Quaternion.identity);
+            go.name = $"Infiltrator {_spawned} ({role}, via {kind})";
+            var inf = go.AddComponent<Infiltrator>();
+            inf.FadeMaterial = FadeMaterial;
+            inf.ProjectileMaterial = ProjectileMaterial;
+            inf.HitClip = HitClip;
+            inf.FireClip = FireClip;
+            inf.SwingClip = SwingClip;
+            inf.Died += OnDied;
+            inf.Init(transform, outside, inside, cover, role);
+            _alive.Add(inf);
+            if (cover != null) _coverOf[inf] = cover.Hide;
+            Debug.Log($"{Tag} spawned {go.name}{(cover != null ? $", cover {cover.Cover.label}" : "")}");
+        }
+
+        void OnDied(Infiltrator inf)
+        {
+            _alive.Remove(inf);
+            if (_coverOf.TryGetValue(inf, out var hide)) { _taken.Remove(hide); _coverOf.Remove(inf); }
+            Defeated++;
+            Progress?.Invoke(Defeated, Total);
+            Debug.Log($"{Tag} defeated {Defeated}/{Total}");
+        }
+
+        HidingSpot PickCover(Vector3 player)
+        {
+            var spots = HidingSpots.Find(_room, player);
+            var free = spots.Where(s => !Taken(s.Hide) && RoomGeometry.Flat(s.StepOut - player).magnitude > 1.8f).ToList();
+            var pick = free.FirstOrDefault();
+            if (pick != null) _taken.Add(pick.Hide);
+            return pick;
+        }
+
+        /// <summary>Outside and inside points for one way in. Opens windows and doors on first use.</summary>
+        bool TryEntrance(string kind, Vector3 player, out Vector3 outside, out Vector3 inside, out string how)
+        {
+            outside = inside = Vector3.zero;
+            how = kind;
+            float floor = _room.FloorY;
+            switch (kind)
+            {
+                case "breach":
+                {
+                    var hole = Breacher.Openings.FirstOrDefault(o => o.Kind == "blast");
+                    if (hole == null) return false;
+                    Vector3 foot = new Vector3(hole.Centre.x, floor, hole.Centre.z);
+                    Vector3 side = RoomGeometry.Along(hole.Inward) * UnityEngine.Random.Range(-0.2f, 0.2f);
+                    outside = foot - hole.Inward * 1.1f + side;
+                    inside = foot + hole.Inward * 0.9f + side;
+                    return true;
+                }
+                case "window":
+                case "door":
+                {
+                    string label = kind == "window" ? "WINDOW" : "DOOR";
+                    var e = _room.WithLabel(label).OrderByDescending(x => x.size.x * x.size.y).FirstOrDefault();
+                    if (e == null) return false;
+                    Vector3 inward = RoomGeometry.InwardNormal(_room, e, player);
+                    float w = Mathf.Max(e.size.x, e.size.z);
+                    if (!_opened.ContainsKey(kind))
+                    {
+                        _opened[kind] = Breacher.Open(kind, e.center, inward, w * 0.95f, e.size.y * 0.95f, 0.12f);
+                        how = kind + "-new";
+                    }
+                    Vector3 foot = new Vector3(e.center.x, floor, e.center.z);
+                    outside = foot - inward * 1.0f;
+                    inside = foot + inward * 0.9f;
+                    return true;
+                }
+                case "furniture":
+                {
+                    var spot = HidingSpots.Find(_room, player).FirstOrDefault(s => !Taken(s.Hide));
+                    if (spot == null) return false;
+                    outside = spot.Hide;
+                    inside = spot.StepOut;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        bool Taken(Vector3 hide) => _taken.Any(t => RoomGeometry.Flat(t - hide).magnitude < 0.5f);
+
+        void PlayAt(AudioClip clip, Vector3 local, float volume)
+        {
+            if (clip == null) return;
+            var go = new GameObject(clip.name);
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = local;
+            var src = go.AddComponent<AudioSource>();
+            src.spatialBlend = 1f;
+            src.minDistance = 1f;
+            src.maxDistance = 14f;
+            src.rolloffMode = AudioRolloffMode.Linear;
+            src.PlayOneShot(clip, volume);
+            Destroy(go, clip.length + 0.5f);
+        }
+
+        Vector3 PlayerLocal()
+        {
+            var cam = Camera.main;
+            return cam != null ? transform.InverseTransformPoint(cam.transform.position) : Vector3.zero;
+        }
+    }
+}

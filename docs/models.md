@@ -6,12 +6,13 @@ uses your prefab. Nothing else in the game changes.
 
 | Slot | What it is | Size | Notes |
 |---|---|---|---|
-| `director` | The Director | about 1.8 m tall | Humanoid. Rig it (Tripo auto-rig or Mixamo) so it can walk and talk later |
-| `dossier` | Mission folder on the table | 31 x 23 cm | Closed folder, lying flat |
-| `pistol` | The hidden weapon | about 19 cm long | The one pistol mesh the rules allow. Lying on its side |
-| `intruder_shadow` | Figure seen through the window | about 2 m | Must use the `PropShadowSilhouette` material (Ri/Dissolve) so it can fade |
-| `glint` | Sparkle on the hidden weapon | 3 cm | Optional |
-| `phone` | Phone with the flight ticket | phone size | Next beat, not used yet |
+| `phone` | The phone: dossier, messages and boarding pass | about 7.5 x 15.5 cm | Lying flat, screen up (+Y), top of the phone toward +Z. The game draws the screen on top |
+| `pistol` | The gun in the player's hand | about 19 cm long | The one pistol mesh the rules allow. As held: barrel along +Z, pivot at the grip. Add an empty child named `Muzzle` at the barrel tip |
+| `infiltrator` | The enemy | about 1.8 m tall | Humanoid, feet at the pivot, facing +Z. Rig it (Tripo auto-rig or Mixamo) for walk, crouch, shoot and swing. Optional child names the placeholder animation uses: `ArmL`, `ArmR`, `Visor`, `Weapon` |
+| `intruder_shadow` | The figure running past the window | about 2 m | Must use the `PropShadowSilhouette` material (Ri/Dissolve) so it can fade |
+| `glint` | The glow on the gun waiting to be picked up | 3 cm | Optional |
+
+The Director has no model in this story: it is an unlisted number on the phone.
 
 ## Steps (any model, Tripo included)
 

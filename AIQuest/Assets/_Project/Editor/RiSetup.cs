@@ -8,6 +8,7 @@ using Ri.AIQuest.Platform.Sim;
 using Ri.AIQuest.Room;
 using Ri.AIQuest.Spikes;
 using Ri.AIQuest.Story;
+using Ri.AIQuest.Combat;
 using Ri.AIQuest.World;
 using Unity.XR.CoreUtils;
 using UnityEditor;
@@ -41,12 +42,13 @@ namespace Ri.AIQuest.EditorTools
         const string MaterialsDir = Root + "/Materials";
         public const string ScenePath = Root + "/Scenes/Week0_RoomProbe.unity";
         public const string OpeningScenePath = Root + "/Scenes/Week1_SpyOpening.unity";
+        public const string HomeAttackScenePath = Root + "/Scenes/SPAI_01_HomeAttack.unity";
         /// <summary>Committed (not generated): Tim drops Tripo prefabs into its slots.</summary>
         public const string PropLibraryPath = Root + "/Config/SpyPropLibrary.asset";
         const string BuildDir = "../Builds";
         public const string PackageId = "com.ruscellaimmersive.aiquest";
         /// <summary>Printed by Setup All and every build so Tim can see which script version Unity is running.</summary>
-        public const string ScriptVersion = "2026-12-22 v5 (spy opening scene)";
+        public const string ScriptVersion = "2026-12-22 v6 (SPAI home attack scene)";
         const string OpenXRSettingsPath = "Assets/XR/Settings/OpenXR Package Settings.asset";
 
         // ------------------------------------------------------------------ menu + batch entry points
@@ -56,9 +58,9 @@ namespace Ri.AIQuest.EditorTools
         {
             ConfigureProject();
             BuildRoomProbeScene();
-            BuildSpyOpeningScene();   // built last, so it is the scene left open: press Play
+            BuildHomeAttackScene();   // built last, so it is the scene left open: press Play
             EnsureSceneInBuild();
-            Debug.Log("[Setup] SetupAll done: Spy Opening scene is open, press Play");
+            Debug.Log("[Setup] SetupAll done: SPAI Home Attack scene is open, press Play");
         }
 
         [MenuItem("AIQuest/Configure Project Settings")]
@@ -213,7 +215,7 @@ namespace Ri.AIQuest.EditorTools
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
             EditorUserBuildSettings.selectedBuildTargetGroup = BuildTargetGroup.Android;
-            if (!File.Exists(ScenePath) || !File.Exists(OpeningScenePath)) SetupAll();   // scenes are generated, not committed
+            if (!File.Exists(ScenePath) || !File.Exists(HomeAttackScenePath)) SetupAll();   // scenes are generated, not committed
             ApplyXRFeatures(target);
             EnsureSceneInBuild();
             AssetDatabase.SaveAssets();
@@ -221,7 +223,7 @@ namespace Ri.AIQuest.EditorTools
             Directory.CreateDirectory(BuildDir);
             var options = new BuildPlayerOptions
             {
-                scenes = new[] { OpeningScenePath, ScenePath },   // the opening runs first
+                scenes = new[] { HomeAttackScenePath, ScenePath },   // the home attack runs first
                 locationPathName = Path.Combine(BuildDir, fileName),
                 target = BuildTarget.Android,
                 targetGroup = BuildTargetGroup.Android,
@@ -237,7 +239,7 @@ namespace Ri.AIQuest.EditorTools
 
         static void EnsureSceneInBuild()
         {
-            var ours = new[] { OpeningScenePath, ScenePath }.Where(File.Exists).ToList();
+            var ours = new[] { HomeAttackScenePath, ScenePath }.Where(File.Exists).ToList();
             var scenes = EditorBuildSettings.scenes.Where(s => !ours.Contains(s.path)).ToList();
             scenes.InsertRange(0, ours.Select(p => new EditorBuildSettingsScene(p, true)));
             EditorBuildSettings.scenes = scenes.ToArray();
@@ -430,13 +432,119 @@ namespace Ri.AIQuest.EditorTools
             rt.offsetMax = new Vector2(-pad, -pad);
         }
 
-        // ------------------------------------------------------------------ the Spy Opening scene
+        // ------------------------------------------------------------------ SPAI 01: the home attack
+
+        /// <summary>
+        /// SPAI story steps 3-14: room check, the phone rings, "Take cover", a runner at the window,
+        /// the wall breach, the gun, ten infiltrators, "Are you alive?", the Tokyo boarding pass.
+        /// </summary>
+        [MenuItem("AIQuest/Rebuild SPAI Home Attack Scene")]
+        public static void BuildHomeAttackScene()
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(HomeAttackScenePath));
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var mats = CreateMaterials();
+            var cam = BuildRig(mats, out var offset, out var rightHand);
+            var leftHand = offset.transform.Find("Left Controller");
+
+            var roomRoot = new GameObject("Room (tracking space)").transform;
+            roomRoot.SetParent(offset.transform, false);
+            var occluder = new GameObject("Occluder").AddComponent<RoomOccluder>();
+            occluder.transform.SetParent(roomRoot, false);
+            occluder.OccluderMaterial = mats["Occluder"];
+            occluder.VisibleMaterial = mats["RoomMesh"];
+
+            var roomGo = new GameObject("Room Data");
+            var boot = roomGo.AddComponent<RoomBootstrap>();
+            boot.Pico = roomGo.AddComponent<PicoRoomProvider>();
+            boot.Sim = roomGo.AddComponent<SimRoomProvider>();
+            boot.Occluder = occluder;
+            var passthrough = roomGo.AddComponent<PicoPassthrough>();
+            passthrough.TargetCamera = cam;
+
+            var props = new GameObject("Props").AddComponent<Placeholders>();
+            props.Library = EnsurePropLibrary();
+            props.Suit = mats["Suit"]; props.Skin = mats["Skin"]; props.Dark = mats["Dark"];
+            props.Paper = mats["Paper"]; props.Accent = mats["Accent"]; props.Shadow = mats["Shadow"];
+            props.Glint = mats["Glint"]; props.Tactical = mats["Tactical"]; props.Visor = mats["Visor"];
+            props.Screen = mats["Screen"];
+
+            // Input: hands and controllers, pointer for buttons.
+            var grab = new GameObject("Grab Input").AddComponent<GrabInput>();
+            grab.LeftController = leftHand;
+            grab.RightController = rightHand;
+            var pointer = new GameObject("Choice Pointer").AddComponent<ChoicePointer>();
+            pointer.Hand = rightHand;
+            var line = pointer.gameObject.AddComponent<LineRenderer>();
+            line.positionCount = 2;
+            line.useWorldSpace = true;
+            line.widthMultiplier = 0.003f;
+            line.sharedMaterial = mats["Marker"];
+            line.shadowCastingMode = ShadowCastingMode.Off;
+            line.enabled = false;
+            pointer.Line = line;
+
+            // The player: health, gun, fists, and what happens to eyes and ears.
+            var playerGo = new GameObject("Player");
+            var health = playerGo.AddComponent<PlayerHealth>();
+            var gun = playerGo.AddComponent<Gun>();
+            gun.FlashMaterial = mats["Spark"];
+            gun.TracerMaterial = mats["Spark"];
+            playerGo.AddComponent<MeleeHands>();
+            var fx = cam.gameObject.AddComponent<ScreenFx>();
+            var flash = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            flash.name = "Screen Flash";
+            Object.DestroyImmediate(flash.GetComponent<Collider>());
+            flash.transform.SetParent(cam.transform, false);
+            flash.transform.localPosition = new Vector3(0f, 0f, 0.12f);
+            flash.transform.localScale = new Vector3(0.9f, 0.9f, 1f);
+            var flashR = flash.GetComponent<MeshRenderer>();
+            flashR.sharedMaterial = mats["ScreenFlash"];
+            flashR.shadowCastingMode = ShadowCastingMode.Off;
+            fx.FlashQuad = flashR;
+
+            // The room's openings and the infiltrators (both in tracking space).
+            var breacher = new GameObject("Wall Breacher").AddComponent<WallBreacher>();
+            breacher.transform.SetParent(roomRoot, false);
+            breacher.MaskMaterial = mats["BreachMask"];
+            breacher.EdgeMaterial = mats["BreachEdge"];
+            breacher.VoidMaterial = mats["BreachVoid"];
+            breacher.HallMaterial = mats["BreachHall"];
+            breacher.SmokeMaterial = mats["Smoke"];
+            breacher.FlashMaterial = mats["Spark"];
+            breacher.DebrisMaterial = mats["Debris"];
+            var infiltration = new GameObject("Infiltration").AddComponent<InfiltrationDirector>();
+            infiltration.transform.SetParent(roomRoot, false);
+            infiltration.Props = props;
+            infiltration.Breacher = breacher;
+            infiltration.FadeMaterial = mats["Fade"];
+            infiltration.ProjectileMaterial = mats["Projectile"];
+
+            var panel = new GameObject("SPAI Panel", typeof(RectTransform)).AddComponent<SpeechPanel>();
+
+            var seq = new GameObject("SPAI Home Attack").AddComponent<HomeAttackSequence>();
+            seq.transform.SetParent(roomRoot, false);
+            seq.Rooms = boot;
+            seq.Props = props;
+            seq.Panel = panel;
+            seq.Breacher = breacher;
+            seq.Infiltration = infiltration;
+            seq.Gun = gun;
+            seq.Player = health;
+            seq.RightHand = rightHand;
+
+            EditorSceneManager.SaveScene(scene, HomeAttackScenePath);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Setup] SPAI Home Attack scene saved to " + HomeAttackScenePath);
+        }
+
+        // ------------------------------------------------------------------ the Spy Opening scene (superseded)
 
         /// <summary>
         /// Week 1: the spy opening (Director, questions, briefing on the TV or table, accept, shadow at
         /// the window, footsteps, find the weapon). Same rig, room and occluder as the Room Probe.
         /// </summary>
-        [MenuItem("AIQuest/Rebuild Spy Opening Scene")]
+        [MenuItem("AIQuest/Old/Rebuild Spy Opening Scene (superseded by the home attack)")]
         public static void BuildSpyOpeningScene()
         {
             Directory.CreateDirectory(Path.GetDirectoryName(OpeningScenePath));
@@ -500,12 +608,11 @@ namespace Ri.AIQuest.EditorTools
 
         static readonly (string key, string notes)[] PropSlots =
         {
-            ("director", "The Director. Rigged humanoid, about 1.8 m, feet at the pivot, facing +Z."),
-            ("dossier", "Closed mission folder lying flat, about 31 x 23 cm. Pivot at the bottom centre."),
-            ("pistol", "The one allowed pistol mesh, lying on its side. Pivot at the bottom centre."),
+            ("phone", "The phone (dossier and ticket). Lying flat, screen up (+Y), top toward +Z, about 7.5 x 15.5 cm. Pivot at the bottom centre."),
+            ("pistol", "The one allowed pistol mesh, as held: barrel along +Z, pivot at the grip. Needs a child named Muzzle at the barrel tip."),
+            ("infiltrator", "Enemy, about 1.8 m, feet at the pivot, facing +Z. Optional child names for animation: ArmL, ArmR, Visor, Weapon."),
             ("intruder_shadow", "Dark silhouette seen through the window. Must use a Ri/Dissolve material to fade in and out."),
             ("glint", "Small sparkle that marks the hidden weapon."),
-            ("phone", "Next beat: the phone with the flight ticket (not used yet)."),
         };
 
         /// <summary>
@@ -547,13 +654,20 @@ namespace Ri.AIQuest.EditorTools
             var dissolve = Shader.Find("Ri/Dissolve");
             var window = Shader.Find("Ri/WindowBackdrop");
             var unlit = Shader.Find("Universal Render Pipeline/Unlit");
+            var roomVisible = Shader.Find("Ri/RoomVisible");
+            var breach = Shader.Find("Ri/Breach");
+            var breachVoid = Shader.Find("Ri/BreachVoid");
+            var soft = Shader.Find("Ri/SoftParticle");
+            var screenFlash = Shader.Find("Ri/ScreenFlash");
+            if (roomVisible == null || breach == null || breachVoid == null || soft == null || screenFlash == null)
+                Debug.LogError("[Setup] a Ri/* home-attack shader is missing or failed to compile: check the Console for shader errors");
             if (depthOnly == null || dissolve == null || window == null)
                 Debug.LogError("[Setup] a Ri/* shader is missing or failed to compile: check the Console for shader errors");
 
             var m = new Dictionary<string, Material>
             {
                 ["Occluder"] = Mat("RoomOccluder", depthOnly, Color.black),
-                ["RoomMesh"] = Mat("RoomMeshVisible", lit, new Color(0.55f, 0.55f, 0.58f), 0.1f),
+                ["RoomMesh"] = Mat("RoomMeshVisible", roomVisible != null ? roomVisible : lit, new Color(0.55f, 0.55f, 0.58f), 0.1f),
                 ["DebugBox"] = Mat("RoomDebugBox", dissolve, new Color(0.7f, 0.5f, 1f, 0.25f)),
                 ["Overlay"] = Mat("FurnitureOverlay", dissolve, new Color(0.1f, 0.85f, 0.9f, 0.55f)),
                 ["Character"] = Mat("StandInCharacter", lit, new Color(0.95f, 0.45f, 0.15f), 0.4f),
@@ -569,9 +683,46 @@ namespace Ri.AIQuest.EditorTools
                 ["Accent"] = Mat("PropAccentRed", lit, new Color(0.7f, 0.08f, 0.08f), 0.3f),
                 ["Shadow"] = Mat("PropShadowSilhouette", dissolve, new Color(0.01f, 0.01f, 0.02f, 0.8f)),
                 ["Glint"] = Mat("PropGlint", unlit, new Color(1f, 0.85f, 0.35f)),
+                // SPAI home attack
+                ["Tactical"] = Mat("InfiltratorGear", lit, new Color(0.16f, 0.18f, 0.2f), 0.3f),
+                ["Visor"] = Mat("InfiltratorVisor", unlit, new Color(0.8f, 0.1f, 0.05f)),
+                ["Fade"] = Mat("InfiltratorFade", dissolve, new Color(0.16f, 0.18f, 0.2f, 1f)),
+                ["Projectile"] = Mat("EnemyTracer", unlit, new Color(1f, 0.3f, 0.12f)),
+                ["Screen"] = Mat("PhoneGlass", lit, new Color(0.02f, 0.02f, 0.03f), 0.9f),
+                ["BreachMask"] = Mat("BreachMask", breach, Color.white),
+                ["BreachEdge"] = Mat("BreachEdge", breach, Color.white),
+                ["BreachVoid"] = Mat("BreachDaylight", breachVoid, new Color(0.78f, 0.8f, 0.84f)),
+                ["BreachHall"] = Mat("BreachHallway", breachVoid, new Color(0.04f, 0.04f, 0.05f)),
+                ["Smoke"] = Mat("Smoke", soft, new Color(1f, 1f, 1f, 1f)),
+                ["Spark"] = Mat("SparkAdditive", soft, new Color(1f, 1f, 1f, 1f)),
+                ["Debris"] = Mat("Debris", lit, new Color(0.75f, 0.72f, 0.66f), 0.05f),
+                ["ScreenFlash"] = Mat("ScreenFlash", screenFlash, new Color(0.8f, 0f, 0f, 1f)),
             };
+            ConfigureHomeAttackMaterials(m);
             if (m["Shadow"].HasProperty("_EdgeColor")) m["Shadow"].SetColor("_EdgeColor", new Color(0.05f, 0.05f, 0.08f, 0.6f));
             return m;
+        }
+
+        static void ConfigureHomeAttackMaterials(Dictionary<string, Material> m)
+        {
+            void F(string key, string prop, float v) { if (m[key].HasProperty(prop)) m[key].SetFloat(prop, v); }
+            void C(string key, string prop, Color c) { if (m[key].HasProperty(prop)) m[key].SetColor(prop, c); }
+            // Breach mask: stencil 1, no colour, drawn before the occluder (Geometry-10).
+            F("BreachMask", "_Mode", 0f); F("BreachMask", "_ColorMask", 0f); F("BreachMask", "_StencilPass", (float)StencilOp.Replace);
+            F("BreachMask", "_SrcBlend", (float)BlendMode.One); F("BreachMask", "_DstBlend", (float)BlendMode.Zero);
+            m["BreachMask"].renderQueue = 1980;
+            // Breach edge: charred rim, alpha blended, after opaque.
+            F("BreachEdge", "_Mode", 1f); F("BreachEdge", "_ColorMask", 15f); F("BreachEdge", "_StencilPass", (float)StencilOp.Keep);
+            F("BreachEdge", "_SrcBlend", (float)BlendMode.SrcAlpha); F("BreachEdge", "_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            m["BreachEdge"].renderQueue = 3000;
+            // Behind the hole: daylight and smoke. Behind a door: a dim hallway.
+            C("BreachVoid", "_SmokeColor", new Color(0.62f, 0.62f, 0.64f)); C("BreachVoid", "_FireColor", new Color(0.35f, 0.18f, 0.06f));
+            C("BreachHall", "_SmokeColor", new Color(0.14f, 0.13f, 0.13f)); C("BreachHall", "_FireColor", new Color(0.25f, 0.1f, 0.03f));
+            // Particles: smoke alpha-blended, sparks and flashes additive.
+            F("Smoke", "_SrcBlend", (float)BlendMode.SrcAlpha); F("Smoke", "_DstBlend", (float)BlendMode.OneMinusSrcAlpha); F("Smoke", "_Softness", 0.9f);
+            F("Spark", "_SrcBlend", (float)BlendMode.SrcAlpha); F("Spark", "_DstBlend", (float)BlendMode.One); F("Spark", "_Noise", 0f); F("Spark", "_Softness", 0.5f);
+            C("Fade", "_EdgeColor", new Color(1f, 0.45f, 0.1f, 1f));
+            foreach (var key in new[] { "BreachMask", "BreachEdge", "Smoke", "Spark", "Fade" }) EditorUtility.SetDirty(m[key]);
         }
 
         static Material Mat(string name, Shader shader, Color color, float smoothness = 0f)
