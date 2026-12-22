@@ -1,10 +1,10 @@
 # AIQuest (working title VR Adventure) — Project Brief & Build Plan
 
 **Ruscella Immersive (Ri) · Creative Director: Tim Howes**
-**Version 1.2 · 21 Dec 2026 · Mixed-reality direction: the room stays, the story moves in, one wall at a time (supersedes v1.0 and all Quest Adventure handoffs v1–v16)**
+**Version 1.3 · 22 Dec 2026 · One fixed spy story first: the home attack, then Tokyo (supersedes v1.2; working game name "SPAI", not final)**
 **Target: PICO Space Program hackathon, Unity track — submit by 29 Jan 2027 (hard deadline 1 Feb 2027, 12:00 Pacific)**
 
-> Source of truth for this file: the "VR Adventure project brief" artifact, v1.2 (21 Dec 2026). Keep the two in step; record changes in §9.
+> This file is the source of truth. The full staging, model list and images are in the design doc: https://claude.ai/artifact/YEVH3YS3MRqNNxjJHu9rcY. Record changes in §9.
 
 ---
 
@@ -19,25 +19,30 @@
 
 ## 1. The product in one paragraph
 
-You put on the headset and see your own room. Three questions: *Who do you want to be? Where do you want to be? What are you in the mood for?* An AI director writes a three-act mission around your answers and your real room. Your room stays your room, but it changes how it feels: the table becomes a command console, the cabinet a weapons locker, the light shifts. Characters step out from behind your sofa, your door frame, the corner of your wall: they talk to you, listen to what you actually say, remember it, and react. Win them over, outwit them, or fight them: a shoot-out using your real furniture as cover, or a fist fight. As the mission builds, the room opens up one wall at a time: a wall becomes a window 50 storeys above a city, then another dissolves into an open field. You are eased out of your home and into the story, never dropped into it. When the mission ends, the walls close and the props fold back into furniture. **The room is always the same. The story inside it is never the same twice.**
+You put on the headset and see your own room. A phone rings on your real table. An unlisted contact has written two words: *Take cover.* Someone runs past the window. Three beeps, and the far wall of your home blows open. Ten infiltrators come through the hole, the windows and the doorways, hidden by your real walls and furniture until they step clear. Your controller is the gun. When the smoke thins, the phone buzzes: *Are you alive?* Then a ticket: *Get to Tokyo.* You tap it, and your living room is a hotel room 25 floors above the city. **It has to feel like it is really happening, in your own home.**
 
-### Progressive immersion (the spine of every mission)
+The first story is fixed. AI-written stories and locations come after this one works (see §11).
 
-| Act | How much of the room changes |
-|---|---|
-| 1 · Briefing | Room intact. Lighting tint; one or two pieces of furniture transform into story objects. |
-| 2 · Encounter | One mapped wall becomes a window onto the story world (e.g. a city skyline from the 50th floor). |
-| 3 · Confrontation | A second wall dissolves completely (e.g. into an open field); the room is now part home, part story world. |
-| End | Walls close in reverse order; props fold back; the home room returns. |
+### Tim's 30 steps (22 Dec) and where the first release stops
 
-The same mechanism scales to full VR later: open every wall and the floor, and the room is gone (see §11 Roadmap).
+| Steps | Beat | How much of the room changes | Release |
+|---|---|---|---|
+| 1–3 | Setup: launch, map the room (second visit: load it and confirm) | Room intact | First release |
+| 4–7 | Warning: phone rings, player picks it up, "Take cover", someone passes the window | Objects appear | First release |
+| 8–9 | Breach: three beeps, explosion, smoke, ear ringing; a gun glints (the controller) | One wall blown open | First release |
+| 10–12 | Fight: 10 infiltrators, gun and hand-to-hand; still in the player's home | One wall open | First release |
+| 13–16 | Orders: "Are you alive?", thumbs-up, "Get to Tokyo", flight ticket | One wall open | First release |
+| 17 | Tokyo: hotel room, 25th floor, two walls become full-height windows | Two walls open | First release |
+| 18–21 | Car keys: a knock, an envelope under the door, target, location and keys; a car beeps far below | Two walls open | First release if time allows; otherwise end on 17 |
+| 22–23 | Garage: the car stands where the player's chair is | Walls open, real floor and chair visible | Next chapter |
+| 24–30 | Drive, find, chase and take out the target | Full VR once seated in the car | Next chapter |
 
 ### The "show" moment (what the demo video must capture)
 
-1. Room scanned → three answers given → the furniture transforms into story objects.
-2. A character steps out from behind real furniture or a door frame, looks at the player and speaks about *their* scenario.
-3. The player answers out loud, and the character answers back, in context.
-4. The conversation turns. The Opponent ducks behind the sofa and draws. The player takes cover behind the table and fires back.
+1. The phone rings on the real table. *Take cover.*
+2. Three beeps, and a real wall blows open.
+3. Infiltrators appear from behind the player's own walls and furniture; the player fights back.
+4. The ticket is tapped and the room becomes Tokyo.
 
 ---
 
@@ -48,73 +53,70 @@ The same mechanism scales to full VR later: open every wall and the floor, and t
 | Unity track, PICO platform | PICO is the primary target; built on the PICO Unity SDK setup already proven in the Disc Golf project |
 | Demo video < 3 min on PICO device or PICO emulator | Captured in the PICO emulator's built-in rooms (hero room: Living Room Day). Quest 2 footage is **not** valid for the video |
 | GitHub repo + installable APK + test instructions | Repo public from week 1; `docs/TESTING.md` maintained as we go |
-| Innovation & creativity | Your real room becomes the stage without being replaced; AI writes the story, restages your furniture and voices the characters |
-| Spatial experience design | Characters hide behind and emerge from real furniture, doors and walls (occlusion); furniture transforms into story objects; cover-based combat |
-| Technical implementation | Room understanding + live LLM director + voice conversation + combat, all on standalone |
+| Innovation & creativity | Your real room becomes the stage without being replaced; a wall of your own home blows open, and you fight in it |
+| Spatial experience design | Infiltrators enter through the breached wall, real windows and doorways, and are hidden by real furniture and walls (occlusion); cover-based combat; Tokyo windows sit on the real walls |
+| Technical implementation | Room understanding + occlusion + wall breach + enemy waves + gun and melee combat, all on standalone |
 | Polish & presentation | Week 5 is reserved entirely for polish and the video |
-| Bonus: Best Use of Frontier Models | Claude writes the scenes and voices every character |
-| Bonus: Best XR App Port | Same codebase also runs on Meta Quest 2+ (secondary build) |
+| Bonus: Best Use of Frontier Models | Needs AI inside the app. One live moment: Claude Opus 5.6 writes the Director's text after the fight, reacting to how the player fought (canned fallback) |
+| XR App Port prizes | **Not eligible:** they are for existing apps ported to PICO; this is a new project |
 | Bonus: Best Use of Agentic Workflow | Built by Claude Code to a CLAUDE.md, with spike reports, checkpoints and handoffs in the repo; shown in the README and the video |
 
-**To confirm in the official Devpost rules (week 0):** exact submission deadline (registration closes 1 Feb 12:00 PT; judging 1–15 Feb), and that nothing we use counts as an "unreleased PICO tool or feature".
+**Checked in the [official rules](https://pico-space-program.devpost.com/rules) on 22 Dec:** submissions close 1 Feb 2027, 12:00 Pacific. Four criteria at 25% each: innovation, spatial design, technical implementation, polish. The main tracks do not require AI inside the app. No third-party branding, and no identifiable people other than the entrants. The video must show real captured gameplay, and the submission must list the AI tools used. **Still to confirm:** that nothing we use counts as an "unreleased PICO tool or feature".
 
 ---
 
 ## 3. Scope
 
-### 3.1 The three-act arc (hard constraint, now generated)
+### 3.1 The first story (fixed)
 
-Each act is a scene in the same real room: its own furniture transformations, lighting tint, props, entrances and character focus.
+Steps 1–17 above, plus 18–21 if time allows. The same for every player.
 
-| Act | Character focus | Player verbs | Typical outcome |
-|---|---|---|---|
-| 1 · Briefing | **The Director** (handler) | Listen, ask questions, accept mission | Player knows the objective and the stakes |
-| 2 · Encounter | **The Sovereign** (ally-or-not) | Talk, persuade, search, pick up items | Trust earned or lost → help or no help in Act 3 |
-| 3 · Confrontation | **The Opponent** | Talk him down, outwit him, or fight (guns or fists) | Mission success / failure → room returns |
+- **The Director** is an unlisted contact who only texts. Never seen.
+- **The infiltrators:** ten masked fighters from one model, in four waves, at most three on their feet at once (starting values, to tune).
 
-Setting, genre and tone come from the onboarding answers. The default "spy mission" is just the fallback when the AI call fails.
+| Wave | Infiltrators | Entry |
+|---|---|---|
+| 1 | 2 | The breach |
+| 2 | 3 | Breach and window |
+| 3 | 3 | Doorway and window |
+| 4 | 2 | Doorway and breach, closing in for hand-to-hand |
 
-### 3.2 The characters (carried over from the May character design)
+Rooms without a labelled window or door use the breach, or cover behind the largest furniture.
 
-- **The Director:** authority with a hidden cost. Professional by default; warmer or more urgent as the player performs. Appears as a hologram or a figure on the far side of the room.
-- **The Sovereign:** smart, cautious, the emotional core. Trust has three stances: *Closed → Considering → Allied*. If trust drops below 20, she leaves for good and Act 3 gets harder.
-- **The Opponent:** a True Believer. Certain, patient, few words. Resolution paths: **fight, outwit, disarm, negotiate**.
-- **Goal gravity:** every character bends the conversation back toward their own objective. The player's actual words (not intent categories) go into the character's context.
-- **Consequences:** rudeness or going off-mission makes characters go quiet, leave or withdraw help.
+### 3.2 Later: the talking characters
+
+The Sovereign (ally-or-not) and the Opponent (true believer), with live conversation, trust and generated missions, are held for the AI story phase (§11). They are not in the first release.
 
 ### 3.3 MoSCoW (the cut lines that protect the deadline)
 
 **MUST (no submission without these)**
-- PICO build: room load → onboarding → 3 acts → mission end → room restored
-- Room staging: furniture transforms into story objects (fitted overlays with a dissolve), per-act lighting tint
-- Occlusion: the room mesh hides characters behind real furniture, doors and walls
-- Characters enter from behind furniture or door frames chosen from the room data
-- Progressive wall reveal: one mapped wall per act from Act 2 becomes a window onto a story backdrop (360 image or skybox seen through a stencil portal fitted to the wall plane)
-- Simulated room provider (`SimRoomProvider`) for editor testing and as a fallback
-- Claude-generated scene and story JSON, with a canned fallback
-- 2 embodied characters (Sovereign, Opponent) + Director (voice + simple visual)
-- Push-to-talk voice conversation with all three
-- Shoot-out with the Opponent: grabbable pistol, enemy fire, health, hits, win/lose
+- PICO build running steps 1–17 from start to finish
+- Occlusion: real walls and furniture hide the infiltrators
+- Wall breach on a clear stretch of the farthest suitable wall: three beeps, explosion, hole, smoke, ear ringing
+- Gun on the controller; ten infiltrators in waves; player health, hits, retry
+- Phone with texts, thumbs-up and ticket
+- Tokyo hotel: at least one real wall becomes a full-height window with layered depth
+- `SimRoomProvider` for editor testing and as a fallback
+- Everything playable with controllers alone
 - Demo video, repo, APK, test instructions
 
 **SHOULD**
-- Fist fight path (punch hits, block, telegraphed enemy swings)
-- Trust system driving Act 3 (Sovereign helps or leaves)
-- Characters taking cover / moving around real furniture
+- Hand-to-hand combat
+- Hand-tracked phone
+- Second Tokyo window wall
+- Live Director text by Claude Opus 5.6, with canned fallback
+- Saved room loaded and confirmed on the second visit
+
+**COULD**
+- Steps 18–21: knock, envelope, car keys, beep far below, title
 - Quest 2 build of the same project
-
-**COULD (only if weeks 1–4 finish early)**
-- Wall fully dissolving with low-poly depth layers (parallax), not just a flat backdrop
-- SecureMR: a real object in the room recognised and written into the story (PICO-only wow)
 - Spatial audio tied to room geometry
-- Player-chosen voice persona or character appearance variations
 
-**WON'T (this phase)**
-- Multiplayer, shared anchors
-- Replacing the whole room with a VR world (later phase: §11 Roadmap)
-- Large asset libraries, realistic vegetation, Asset Store environment packs
-- Saving progress between sessions
-- Store publishing
+**WON'T (this release)**
+- Garage, driving, chase (steps 22–30) and full VR
+- AI-generated stories and locations; talking characters
+- Multiplayer, saving progress, store publishing
+- Asset Store environment packs
 
 ---
 
@@ -125,7 +127,7 @@ Setting, genre and tone come from the onboarding answers. The default "spy missi
 - **Secondary: Meta Quest 2+** (Tim's physical test device).
 - **Rule:** all gameplay code talks to *our own* thin interfaces (`IRoomProvider`, `IVoiceInput`, `IPlatformInput`). Only small adapter classes know which headset they are on.
 - **Week-0 decision (from the spike):** keep one project with two build targets if the PICO OS 6 SDK allows an OpenXR-compatible path; otherwise PICO-first and the Quest port becomes a SHOULD in week 5. Either way, gameplay code never calls a vendor SDK directly.
-- **Design for hands first, controllers optional.** Space Pro defaults to eyes + hands. Guns work best with controllers, so support both: pinch-to-fire with hands, trigger with controllers.
+- **Hands for the phone, controller for the gun.** The controller becomes the gun when picked up and can be put down again. Whether PICO tracks a resting controller and bare hands together is **[UNVERIFIED]**; the fallback is a glowing virtual gun on a real surface that the controller grabs. Everything must also work with controllers alone.
 
 ### PICO features we use
 
@@ -153,9 +155,9 @@ Setting, genre and tone come from the onboarding answers. The default "spy missi
 - **Cloud relay (serverless function)** holding all API keys. The APK never contains a key.
   - `POST /director` → Claude (larger model) → scene and story JSON
   - `POST /talk` → speech-to-text → Claude (fast model) → JSON reply → text-to-speech → audio + JSON
-- Models: `claude-sonnet-5-5` for the director, `claude-haiku-5-5` for character dialogue (speed). Swap if latency or cost says otherwise.
+- Models: `claude-opus-5-6` for anything the Director writes; `claude-haiku-5-5` for live dialogue in the later phase. Response time through the relay is **[UNVERIFIED]**.
 
-### 5.2 System map
+### 5.2 System map (full system; the first release uses only the room, breach, combat and phone parts)
 
 ```
 RoomProvider (PICO / Meta adapters) ──► RoomModel (floor, walls, furniture boxes, centre, size)
@@ -194,7 +196,7 @@ ActRunner (state machine: Load → Reveal → Play → Resolve → Transition)
 - The game, not the LLM, owns health, trust thresholds and win/lose. The LLM can *start* a fight; it cannot decide who wins.
 - Each request carries: character persona, goal, current state, trust, the last ~10 exchanges, the `StorySession` events log, the act's goal, and the list of real furniture in the room.
 
-### 5.4 The MissionPlan JSON (director output)
+### 5.4 The MissionPlan JSON (director output, AI story phase only)
 
 Strings, not enums, everywhere, so the AI's vocabulary can grow. Shape (to be finalised in week 2):
 
@@ -214,16 +216,18 @@ Strings, not enums, everywhere, so the AI's vocabulary can grow. Shape (to be fi
 
 ### 5.5 Visual direction
 
-- **Stylised, procedural, cohesive.** One URP lit material and one unlit material, tinted at runtime. A tiny set of tileable textures. Props built from primitives with bevels and colour.
-- Wall backdrops are 360 images or skybox scenes in the project's stylised palette (a skyline, a field, a harbour), shown through a stencil window on the wall plane. A small curated set of backdrops; the director picks one by tag. No Asset Store environment packs.
-- The real room stays visible except where a wall is opened. Story objects are stylised overlays fitted to each furniture's bounding box, revealed with a dissolve, with the real object still readable underneath or at the edges.
-- Characters are the only detailed meshes in the project.
-- Readability over realism: the judges watch a 3-minute video.
+- **Realistic.** It should look like it is happening in the player's home.
+- **Few models, made well.** Tripo: pistol, phone, infiltrator (car keys if time allows). Blender: breach edge and rubble, hotel window wall. Everything else is simple shapes, images, light, particles and sound.
+- **Budgets (starting targets, check in the emulator):** infiltrator 20k triangles, props 3–8k, textures 2K or smaller.
+- **Tokyo depth:** real 3D for the window frame, sill and the hotel's own outside wall; simple textured blocks for the nearest towers; flat images for the street and skyline.
+- No Asset Store environment packs. No real brands or signs.
+- The real room stays visible except where a wall is opened.
 
 ### 5.6 Safety in a real room
 
-- Enemies never charge the player. Melee is telegraphed (wind-up the player can see), and the enemy closes in only to a safe distance.
-- Enemy shots are slow, visible bolts the player can dodge by leaning or ducking. No sprinting needed.
+- Infiltrators may advance but stop about 1.5 m away, and never run at the player. Melee is telegraphed (a wind-up the player can see).
+- The blast is one flash, never a strobe; ear ringing has a volume limit.
+- Enemy shots are slow, visible tracer rounds the player can dodge by leaning or ducking. No sprinting needed.
 - Combat space is checked against room size; small rooms get a "standoff" version (cover and lean, no movement).
 - MR Safeguard / boundary stays enabled.
 
@@ -245,47 +249,41 @@ Each week ends with a **checkpoint**: Claude Code builds, deploys and captures l
 - **Spike D:** relay hello world: APK → serverless function → Claude → text shown in headset.
 - **Checkpoint 0:** 5 spike reports in `docs/spikes/`. Decide §4 platform rule.
 
-### Week 1 · 28 Dec–3 Jan · Room → stage
+### Also in week 0 · from 22 Dec
 
-- `IRoomProvider` + `RoomModel`; `SimRoomProvider` first, then the PICO adapter.
-- `Occluder`: room mesh as depth mask.
-- Onboarding: 3 hand-poke panels → `StorySession`.
-- `RoomStager` v1: hiding spots and entrances from room data; furniture transformations and lighting tint from the **fallback MissionPlan JSON**.
-- Runtime NavMesh bake from the room.
-- **Checkpoint 1:** scan → answer → furniture transforms → a placeholder figure emerges from behind the sofa → press "end" → props fold back. Clip recorded.
+- Phone, warning and wall breach with placeholder models. Pistol as the first Tripo test.
+- **Review:** the wall blows open.
 
-### Week 2 · 4–10 Jan · Director + Act flow
+### Week 1 · 28 Dec–3 Jan · Infiltrators
 
-- `DirectorClient` → `/director` → MissionPlan JSON; validation, timeout (20 s) and fallback.
-- `ActRunner` runs all 3 acts with transitions.
-- Prefetch: generate during onboarding with a "preparing your mission" moment.
-- **Checkpoint 2:** two runs with different answers produce two visibly different stagings of the same room.
+- Enter through the breach, windows and doorways; hidden by the room. Shooting, health, hits.
+- Models: phone, first infiltrator.
+- **Checkpoint 1:** wave 1 from start to finish in the emulator's living room.
 
-### Week 3 · 11–17 Jan · Characters that talk
+### Week 2 · 4–10 Jan · The full attack
 
-- Mixamo characters imported (Sovereign, Opponent; Director as hologram/voice). Idle, walk, talk, gesture, hit and death animations.
-- `CharacterBody`: NavMesh walk to a spot in the room, look at the player, lip sync.
-- `DialogueClient`: push-to-talk (pinch-and-hold or controller button) → `/talk` → speech → JSON actions → `CharacterBrain`.
-- Latency cover: listening and thinking gestures, filler lines.
-- **Checkpoint 3:** a 2-minute unscripted conversation with the Sovereign where she remembers what the player said earlier.
+- All four waves, cover, hand-to-hand, retry.
+- Models: final infiltrator with moves, breach edge and rubble.
+- **Checkpoint 2:** steps 4–12 in one run.
 
-### Week 4 · 18–24 Jan · Fight
+### Week 3 · 11–17 Jan · Orders and Tokyo
 
-- Pistol (grab, fire with trigger or pinch, ammo, muzzle flash, sound).
-- Opponent combat AI: take cover behind real furniture boxes, peek, fire slow bolts; health and hit reactions; defeat ragdoll.
-- Player health: hit vignette, "down" state, retry.
-- Dialogue → combat hand-off (`draw_weapon`) and combat → dialogue (`surrender`).
-- SHOULD: fist fight (hand-velocity punches, block pose, telegraphed swings).
-- Trust → Act 3 consequences.
-- **Checkpoint 4:** full mission end to end, including at least one fight, on PICO. Quest 2 build attempted.
+- Texts, thumbs-up, ticket, room change, window walls with layered depth. Live Director text through the relay.
+- Models: hotel window wall.
+- **Checkpoint 3:** steps 1–17 in one run.
+
+### Week 4 · 18–24 Jan · Finish
+
+- Sound, smoke, tuning. Steps 18–21 only if on track. Quest 2 build attempted. Last new model in by 24 Jan.
+- **Checkpoint 4:** the complete first release on PICO.
 
 ### Week 5 · 25–31 Jan · Polish & submit
 
 - Bug fixing only; no new features after 26 Jan.
-- Audio pass, transition polish, onboarding copy, title card in Ri branding.
-- Demo video (< 3 min) to the shot list in Appendix B. Social post for "Most Viral on Social".
-- `README.md`, `docs/TESTING.md`, APK release on GitHub.
+- Demo video (< 3 min) to Appendix B, title card in Ri branding, `README.md`, `docs/TESTING.md`, APK release.
 - **Submit by Fri 29 Jan.** Sat 30–Sun 31 Jan are buffer only.
+
+**Cut order if time runs short:** steps 18–21 → hand-tracked phone → hand-to-hand → second Tokyo window. Never cut the breach or the occlusion.
 
 ---
 
@@ -299,9 +297,11 @@ Each week ends with a **checkpoint**: Claude Code builds, deploys and captures l
 | 2 | Voice round-trip too slow (> 4 s) | Week 3 timings | Faster model, shorter replies, filler lines, stream TTS, cache the opening lines |
 | 3 | LLM breaks the JSON | Parse failures in logs | Strict schema in the prompt, one retry, then a safe canned line |
 | 4 | Characters look bad or float or clip in a real room | Week 3 clips | Fixed "stage marks" on the floor; simpler movement; hologram style for the Director |
-| 5 | Scope: characters + combat + generation in 6 weeks | A checkpoint slips by > 2 days | Cut by MoSCoW: fist fight → Quest build → trust system → generated stagings become curated presets |
+| 5 | Scope: breach, ten infiltrators and Tokyo by 29 Jan | A checkpoint slips by > 2 days | Cut order in §6 |
 | 6 | Combat unsafe in small rooms | Tim's own testing | Standoff mode, no enemy approach |
 | 7 | API cost spike | Relay logs | Per-session call cap on the relay; Haiku for dialogue |
+| 7b | PICO can't track a resting controller and bare hands together | First test on the emulator or a device | Virtual gun on a real surface; controllers-only play |
+| 7c | No wall has a clear stretch for the breach | Room check at load | Next farthest wall, then a smaller hole |
 | 8 | Repo lives on one machine | — | Push after every checkpoint. Non-negotiable |
 | 9 | Holiday weeks lose time | Week 0–1 | Week 0 is spikes only; nothing on the critical path depends on 24–26 Dec |
 
@@ -335,9 +335,15 @@ Each week ends with a **checkpoint**: Claude Code builds, deploys and captures l
 | 2026-12-21 | Progressive immersion: one mapped wall per act opens (window, then dissolve); full VR is the later roadmap | Tim's direction; eases players from home into story; same mechanism scales to full VR |
 | 2026-12-21 | Follow the hackathon requirements: Unity guide versions, demo filmed in the emulator's built-in rooms | Video must be on PICO device or emulator; no PICO headset |
 | 2026-12-21 | Unity project starts from PICO's official OpenXR template (same base as Disc Golf) on **Unity 6000.3.25f1**; Unity OpenXR is the XR provider with the PICO OS 6 SDK features on top | Spike 0: the Devpost rules set no Unity version; PICO's SDK and templates target 6000.3.25f1 with no stated 6000.6 support; Disc Golf already proves this path in the emulator; OpenXR keeps the Quest build possible |
+| 2026-12-22 | Theme is spy; Tim's 30-step story replaces the three-question and airport flow | Tim: more action, espionage and fighting |
+| 2026-12-22 | One fixed story first; AI-written story and location later | Tim: prove one successful experience, then make it dynamic |
+| 2026-12-22 | First release = steps 1–17, with 18–21 if time allows; garage, drive and chase next (proposed, in review with this version) | Driving through Tokyo in full VR is about as much new work as the whole first release |
+| 2026-12-22 | Keep one live AI moment: the Director's text after the fight (proposed, in review with this version) | The Frontier Models prize needs AI inside the app |
+| 2026-12-22 | Realistic look with a few Tripo models, replacing "stylised, from primitives" | Tim's direction |
+| 2026-12-22 | Phone = dossier and ticket; controller = gun; hands for the phone | Tim: fewer elements, more action |
 | *week 0* | One project / two targets **or** PICO-first | Spike C result |
 | *week 0* | Speech-to-text and text-to-speech provider | Spike D + latency test |
-| *week 0* | Confirmed submission deadline | Official rules |
+| 2026-12-22 | Submission deadline confirmed: 1 Feb 2027, 12:00 Pacific | Official rules |
 
 ---
 
@@ -353,21 +359,21 @@ Each week ends with a **checkpoint**: Claude Code builds, deploys and captures l
 
 ## 11. Roadmap beyond the hackathon
 
-- **Phase 1 (hackathon, Jan 2027):** MR with progressive immersion. Room stays; furniture transforms; up to two walls open per mission.
-- **Phase 2:** more backdrops and scenes; floor and ceiling reveals; several walls open at once; players can choose how far to go.
-- **Phase 3: full VR, as originally designed.** Every wall, floor and ceiling opens; the mapped room becomes the invisible boundary and furniture becomes cover in a fully generated world. Built on the same `WallRevealer`, `RoomStager` and MissionPlan, with richer scene sets.
+- **Phase 1 (hackathon, Jan 2027):** the fixed story, steps 1–17 (18–21 if time allows). Mixed reality; up to two walls open.
+- **Phase 2: garage, drive and chase (steps 22–30).** The garage keeps the real floor and chair visible so the player can walk to the car safely. Full VR starts once the player is seated. Left controller steers and handles gas and brake.
+- **Phase 3: AI-driven stories.** Claude Opus 5.6 changes the story and location for each player; the talking characters, trust and MissionPlan (§5.3, §5.4) return.
 
 ---
 
 ## Appendix B · Demo video shot list (draft, < 3:00)
 
-1. 0:00–0:10 — Title card (Ri purple), one line: *"Your room. Their story."*
-2. 0:10–0:30 — The emulator living room in passthrough; three questions answered by hand.
-3. 0:30–0:50 — The reveal: the lights shift, the table dissolves into a command console, the cabinet into a locker.
-4. 0:50–1:30 — The Director briefs; player asks a real question and gets a real answer.
-5. 1:30–2:05 — The Sovereign: the far wall opens onto a city skyline from the 50th floor; a conversation that turns on what the player says.
-6. 2:05–2:40 — A second wall dissolves into an open field. The Opponent steps out from behind the door frame: talk fails → he ducks behind the sofa and draws → cover behind the table → shoot-out (or fists).
-7. 2:40–2:55 — Mission end: the walls close, the props fold back into furniture.
-8. 2:55–3:00 — "A second run, a different mission" montage (Living Room Night, Bedroom) + Ri / PICO logos.
+1. 0:00–0:10 — Title card.
+2. 0:10–0:30 — The emulator living room in passthrough. The phone rings on the table: "Take cover."
+3. 0:30–0:50 — Someone passes the window. Three beeps. The wall blows open; smoke, ringing.
+4. 0:50–1:50 — The gun, then the fight: infiltrators from the hole, window and doorway, hidden by real furniture; one hand-to-hand moment.
+5. 1:50–2:10 — "Are you alive?" Thumbs-up. The Director's live text reacts to the fight. "Get to Tokyo."
+6. 2:10–2:35 — The ticket is tapped; the room becomes the Tokyo hotel; lean toward the glass and look down.
+7. 2:35–2:45 — Car keys and the beep below, if built.
+8. 2:45–2:58 — How it was built with Claude Code and Opus 5.6 (both bonus prizes need this explained in the video). Ri logo.
 
 (Appendix A, the first Claude Code prompt for Spike 0, has been carried out: see `docs/spikes/00_discgolf_baseline.md`.)

@@ -4,7 +4,7 @@ Read this file, `PROJECT_BRIEF.md` and the latest `docs/handoffs/handoff-vN.md` 
 
 ## What this is
 
-A generative mixed-reality adventure for **PICO (primary)** and **Meta Quest 2+ (secondary)**, built in Unity. The player's real room becomes the stage and stays visible (mixed reality, not a full VR swap): furniture transforms into story objects, characters emerge from behind real walls, doors and furniture, and mapped walls open one at a time (a window onto a skyline, then a wall dissolving into a field) so the player is eased from home into the story. Full VR is a later phase built on the same system. Claude writes a three-act mission and voices interactive characters the player can talk to and fight. Target: PICO Space Program hackathon, Unity track, submit by 29 Jan 2027.
+A realistic mixed-reality spy adventure for **PICO (primary)** and **Meta Quest 2+ (secondary)**, built in Unity (working game name "SPAI", not final). The first release is **one fixed story**: a phone rings on the player's real table, a real wall is blown open, ten infiltrators attack through the hole, windows and doorways while real walls and furniture hide them, then a flight ticket turns the room into a 25th-floor Tokyo hotel (steps 1–17 in `PROJECT_BRIEF.md` §1; 18–21 if time allows). The garage, full VR drive and chase come next, then AI-written stories and locations. Full staging and model list: https://claude.ai/artifact/YEVH3YS3MRqNNxjJHu9rcY. Target: PICO Space Program hackathon, Unity track, submit by 29 Jan 2027.
 
 The creative director (Tim) does not write code. You implement; Tim verifies in the headset or the PICO emulator.
 
@@ -22,15 +22,18 @@ The creative director (Tim) does not write code. You implement; Tim verifies in 
 ## Architecture rules
 
 - Gameplay code never calls a vendor XR SDK directly. Vendor calls live only in adapters under `Assets/_Project/Scripts/Platform/{Pico,Meta,Sim}/` behind `IRoomProvider`, `IVoiceInput`, `IPlatformInput`.
+- **The first story is fixed.** The only live AI in it is the Director's text after the fight (`claude-opus-5-6`, with a canned fallback). It never changes the plot.
 - **The LLM decides, the game executes.** LLM replies are strict JSON; `action` must be on the per-character whitelist; unknown fields or actions are ignored and logged. Health, trust thresholds and win/lose are owned by game code.
 - **No API keys in the build.** All AI calls go through the relay (`/director`, `/talk`). The relay URL comes from a config asset.
 - Every network call has a timeout and a fallback (canned JSON in `StreamingAssets/`, canned lines per character).
 - AI-facing fields are **strings, not enums**.
-- **No Asset Store environment packs.** Allowed meshes: the character rigs and animations (Mixamo), one pistol. Everything else is procedural from primitives with the shared materials.
-- Materials: use the shared URP Lit and URP Unlit materials (plus the project's own `Ri/*` shaders for occlusion and dissolve), tinted at runtime with `MaterialPropertyBlock`. Do not call `new Material()` or `Shader.Find()` at runtime; materials are created by the editor setup script and assigned in the scene. URP property names: `_BaseColor`, `_BaseMap`.
+- **No Asset Store environment packs.** The look is realistic, with few models. Allowed meshes: the models listed in the design doc (Tripo: pistol, phone, infiltrator, car keys; Blender: breach edge and rubble, hotel window wall) and Mixamo or Tripo animations. Ask Tim before adding another. Everything else is simple shapes, images, particles and light.
+- Materials: imported models use URP Lit materials with their own textures (2K or smaller). For everything else use the shared URP Lit and URP Unlit materials (plus the project's own `Ri/*` shaders for occlusion and dissolve), tinted at runtime with `MaterialPropertyBlock`. Do not call `new Material()` or `Shader.Find()` at runtime; materials are created by the editor setup script and assigned in the scene. URP property names: `_BaseColor`, `_BaseMap`.
 - **Occlusion is required.** The room mesh (or furniture bounds as a fallback) renders as a depth-only occluder so characters and props are hidden behind real furniture. Never place a character where it should be hidden without the occluder in place.
-- **The real room is never replaced all at once.** Furniture transformations are overlays fitted to the furniture's bounds; the real object stays readable. Walls open one at a time through `WallRevealer` (stencil window on the wall plane onto a curated backdrop), never more than the MissionPlan asks for, and always close in reverse order at mission end.
-- Safety: enemies never charge the player; melee is telegraphed; enemy projectiles are slow and visible; boundary and MR safety features stay on.
+- **The real room stays readable.** Walls change through `WallRevealer`: a breach (hole with broken edges) for the home attack, and window walls for Tokyo. At most two walls are open at once. The breach seals before the Tokyo windows open. Pick walls with a clear stretch and open floor in front.
+- **Full VR only when seated.** It is allowed for the drive (a later chapter), after the player is sitting in their real chair. While the player can walk, the real floor and furniture stay visible.
+- **Input:** hands for the phone, controller for the gun, and everything must also work with controllers alone.
+- Safety: enemies may advance but stop about 1.5 m away and never run at the player; melee is telegraphed; enemy projectiles are slow and visible; the blast is one flash, never a strobe, with a volume limit on ear ringing; boundary and MR safety features stay on.
 
 ## Folder layout
 
