@@ -6,7 +6,9 @@
 //   POST /api/spai
 //   headers: X-AIQuest-Token: <RELAY_APP_TOKEN>
 //   body:    { "fight": { "seconds": 140, "shots": 41, "hits": 19, "punches": 3, "knockdowns": 1, "cover": ["SOFA"] },
-//              "mansion": { "seconds_so_far": 230, "hints_used": 1, "gallery_knockdowns": 0 } }
+//              "mansion": { "seconds_so_far": 230, "hints_used": 1, "gallery_knockdowns": 0 },
+//              "deeds": { "tenth_man": "spared", "called_the_lie": true, "ticket_date": true, "watcher_seen": true } }
+//            deeds is optional; any other key or value in it is dropped.
 //   reply:   { "opening": "...", "answer_what": "...", "answer_who": "...", "answer_why": "...",
 //              "model": "...", "ms": 5200, "stop_reason": "end_turn" }
 //
@@ -42,7 +44,7 @@ Facts of the story. Keep to them and add no new ones:
 - Kuroda built you to understand people. He died upstairs in this house, and his clock stopped at that hour.
 - A masked crew has held the house since. They have opened the safe many times. You have never said a word to them.
 - Ten of the same crew attacked the player's home tonight, and the player fought them off. Four more were guarding the gallery upstairs.
-- The player found the safe's code in a letter, a stopped clock, a crooked painting and a plan of their own home with ten red marks.
+- The safe's code can be worked out from things in the house, felt on the dial, or had by knocking. You don't know yet how this player did it, so don't say how.
 - The player is the first visitor without a mask. That is why you woke.
 
 You write four lines:
@@ -54,6 +56,7 @@ You write four lines:
 The player's phone contact, the Director, secretly sent the crew. The game reveals that itself, in a fixed line right after your answer. Never mention the Director or hint that the contact is involved, in any of the four lines. Don't ask to be freed and don't tell the player what to do next, because the game sets up that choice too.`;
 
 type Fight = { seconds: number; shots: number; hits: number; punches: number; knockdowns: number; cover: string[] };
+type Deeds = { tenthMan: "" | "spared" | "shot"; calledTheLie: boolean; ticketDate: boolean; watcherSeen: boolean };
 type Visit = { seconds: number; hints: number; knockdowns: number };
 
 function json(body: unknown, status = 200): Response {
@@ -74,11 +77,22 @@ function labels(x: unknown): string[] {
   return x.filter((s): s is string => typeof s === "string" && /^[A-Z_]{2,20}$/.test(s)).slice(0, 8);
 }
 
+/** Fixed values only, so nothing from the request is ever quoted in the prompt. */
+function deeds(x: unknown): Deeds {
+  const d = obj(x);
+  return {
+    tenthMan: d.tenth_man === "spared" || d.tenth_man === "shot" ? d.tenth_man : "",
+    calledTheLie: d.called_the_lie === true,
+    ticketDate: d.ticket_date === true,
+    watcherSeen: d.watcher_seen === true,
+  };
+}
+
 function duration(seconds: number): string {
   return seconds < 90 ? `${seconds} seconds` : `about ${Math.round(seconds / 60)} minutes`;
 }
 
-function summary(fight: Fight, visit: Visit): string {
+function summary(fight: Fight, visit: Visit, did: Deeds): string {
   const lines: string[] = [];
   // Zero seconds means the fight was skipped (an Editor shortcut), so its numbers mean nothing.
   if (fight.seconds > 0) {
@@ -93,6 +107,12 @@ function summary(fight: Fight, visit: Visit): string {
   lines.push(`Time in the mansion so far: ${duration(visit.seconds)}.`);
   lines.push(`Hints the player needed in the mansion: ${visit.hints}.`);
   lines.push(`Times knocked down in the gallery: ${visit.knockdowns}.`);
+  if (did.tenthMan === "spared")
+    lines.push("One of the ten attackers never fired. He lowered his gun, and the player let him go.");
+  if (did.tenthMan === "shot") lines.push("One of the ten attackers never fired. The player brought him down like the others.");
+  if (did.calledTheLie) lines.push("One of the crew lied to the player's face, and the player called it out.");
+  if (did.ticketDate) lines.push("The player looked at the date their plane ticket was issued.");
+  if (did.watcherSeen) lines.push("Someone stood still and watched the player from a distance, and the player noticed.");
   return lines.join("\n");
 }
 
@@ -129,6 +149,7 @@ export default async (req: Request, _context: Context): Promise<Response> => {
           hints: count(m.hints_used, 50),
           knockdowns: count(m.gallery_knockdowns, 100),
         },
+        deeds(body.deeds),
       ) +
       "\n\nWrite SPAI's four lines.";
   } catch {

@@ -16,7 +16,8 @@ namespace Ri.AIQuest.Story
     {
         [Serializable] class SpaiFight { public int seconds, shots, hits, punches, knockdowns; public string[] cover = new string[0]; }
         [Serializable] class SpaiVisit { public int seconds_so_far, hints_used, gallery_knockdowns; }
-        [Serializable] class SpaiRequest { public SpaiFight fight = new SpaiFight(); public SpaiVisit mansion = new SpaiVisit(); }
+        [Serializable] class SpaiDeeds { public string tenth_man = ""; public bool called_the_lie, ticket_date, watcher_seen; }
+        [Serializable] class SpaiRequest { public SpaiFight fight = new SpaiFight(); public SpaiVisit mansion = new SpaiVisit(); public SpaiDeeds deeds = new SpaiDeeds(); }
 
         const float SpaiTimeout = 20f;
         const int MaxLine = 400;
@@ -42,6 +43,11 @@ namespace Ri.AIQuest.Story
             ask.mansion.seconds_so_far = Mathf.RoundToInt(Time.time - _startedAt);
             ask.mansion.hints_used = StuckHelp.Given - _helpedBefore;
             ask.mansion.gallery_knockdowns = _galleryKnockdowns;
+
+            ask.deeds.tenth_man = PlayerDeeds.TenthMan;
+            ask.deeds.called_the_lie = PlayerDeeds.Has("called_the_lie");
+            ask.deeds.ticket_date = PlayerDeeds.Has("ticket_date");
+            ask.deeds.watcher_seen = PlayerDeeds.Has("watcher_seen");
 
             RelayResult result = default;
             yield return RelayClient.Post(RelayConfig.Load(), "/api/spai", JsonUtility.ToJson(ask), r => result = r, SpaiTimeout);
@@ -138,6 +144,7 @@ namespace Ri.AIQuest.Story
                           : asked == 1 ? SpaiLine("answer_who", live.answer_who, script.canned.answer_who)
                           : SpaiLine("answer_why", live.answer_why, script.canned.answer_why);
             yield return SpaiSays(answer);
+            yield return SpaiAsksBack();
             yield return SpaiSays(script.truth);
 
             // The choice. No timer.
@@ -163,6 +170,7 @@ namespace Ri.AIQuest.Story
             Destroy(click);
             _phone.ClearButtons();
             Debug.Log($"{Tag} choice: {choice}");
+            PlayerDeeds.SetChoice(choice);
 
             bool free = choice == "free";
             yield return SpaiSays(free ? script.farewell_free : script.farewell_send);
@@ -178,7 +186,44 @@ namespace Ri.AIQuest.Story
             }
             light.gameObject.SetActive(false);
             if (Panel != null) Panel.Hide();
-            yield return Home(free ? _data.endings.free : _data.endings.send);
+            yield return Home(free ? _data.endings.free : _data.endings.send, free);
+        }
+
+        /// <summary>Its one question to the player, before the truth: what they made of the evening.</summary>
+        IEnumerator SpaiAsksBack()
+        {
+            var q = FreerStory.Current.spai_asks;
+            if (Panel == null || q.replies == null || q.replies.Length == 0) yield break;
+            int reply = -1;
+            yield return Panel.Ask(data_name, q.question, q.replies, i => reply = i);
+            while (reply < 0) yield return null;
+            Debug.Log($"{Tag} SPAI asked who sent them: \"{q.replies[reply]}\"");
+            if (reply == q.right) PlayerDeeds.Set("named_director");
+            yield return SpaiSays(reply == q.right ? q.if_right : q.if_other);
+        }
+
+        /// <summary>
+        /// Up to three true things about what the player did, one at a time. Freed, SPAI says them; handed
+        /// over, the same facts arrive on the phone like a file on the player.
+        /// </summary>
+        IEnumerator WhatYouDid(bool free, string from)
+        {
+            var lines = PlayerDeeds.Lines(FreerStory.Current.deeds, free);
+            Debug.Log($"[Deeds] ending ({(free ? "free" : "send")}): {string.Join(" | ", lines)}");
+            if (free && Panel != null)
+            {
+                var cam = Camera.main;
+                Vector3 ahead = cam != null ? RoomGeometry.DirOr(transform.InverseTransformDirection(cam.transform.forward), Vector3.forward) : Vector3.forward;
+                Panel.transform.position = transform.TransformPoint(PlayerLocal() + ahead * 1.3f + Vector3.up * 0.1f);
+                Panel.transform.rotation = transform.rotation * Quaternion.LookRotation(ahead);
+            }
+            foreach (var line in lines)
+            {
+                if (free && Panel != null) yield return Panel.Say(data_name, line);
+                else _phone.Continue(from, line);
+                yield return new WaitForSeconds(3f);
+            }
+            if (Panel != null) Panel.Hide();
         }
 
         const string data_name = "SPAI";
@@ -211,7 +256,7 @@ namespace Ri.AIQuest.Story
 
         // ------------------------------------------------------------------ home
 
-        IEnumerator Home(MansionText last)
+        IEnumerator Home(MansionText last, bool free)
         {
             var fx = ScreenFx.Instance;
             if (fx != null) yield return fx.Fade(0f, 1f, 1.5f);
@@ -233,6 +278,7 @@ namespace Ri.AIQuest.Story
             Haptics.Pulse(Hand.Right, 0.6f, 0.4f);
             Debug.Log($"{Tag} last text from {last.from}: {last.text}");
             yield return new WaitForSeconds(4f);
+            yield return WhatYouDid(free, last.from);
 
             SetState("title");
             var cam = Camera.main;

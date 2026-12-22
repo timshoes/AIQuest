@@ -66,7 +66,7 @@ Follow `relay/README.md` to deploy the relay on Netlify, then in Unity choose **
 ## SPAI 01 · Home attack (story steps 3-14) · Editor first
 
 **AIQuest > Setup All** now builds the Room Probe and **SPAI_01_HomeAttack**, and leaves the home attack open. Press Play.
-The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v18` or later. **Run Setup All again after every pull:** the scene is made on your machine, so new parts (the hands) only appear then.
+The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v19` or later. **Run Setup All again after every pull:** the scene is made on your machine, so new parts (the hands) only appear then.
 
 Editor controls: hold the right mouse button to look, WASD to walk (also to dodge). **Left-click** buttons, the phone and the gun; once armed, left-click fires where the mouse points. **F** punches the infiltrator in reach (look at the head to hit the head), hold **R** to grab him and let go to throw, hold **Space** to block. Keys 1-2 pick panel answers.
 Headset: grip (or pinch) near the phone picks it up, let go and it goes back to the table. Point the right controller and pull the trigger for buttons, or touch them with the other hand. Once armed, the right trigger fires.
@@ -171,8 +171,10 @@ Same scene. Carries on from the study. Press **K** during the home attack to jum
 | L7c | 29 | **Knock (new).** Editor: click the safe's door. Headset: knock on it, or pull the trigger while touching it. It knocks back the same number, with light leaking round the door. Knock again: 7, pause, 4, pause, 10 | Log `it knocks back 7-4-10`, then `the whole code was knocked out` |
 | L7d | 29 | **Noise (new).** After three wrong codes the footsteps overhead stop. Steps come down the corridor and one guard looks the room over with the light on his gun for about 8 s, then goes. He attacks only if you knock, try another wrong code, or stand in his light for half a second. Once per game; no corridor on a wall means footsteps only | Stand aside and keep still: log `saw nothing and goes`. Step into his light: `sees the player in his light`, and the gun is in your hand. The dial waits until it is over |
 | L8 | 30 | A small floating light drifts out of the safe and talks. "Ask me one thing": three questions (keys 1-3 or click) | Log: `spai live` with the relay deployed, `spai canned (reason)` without. Both must play through |
+| L8b | 30 | **Its question (new).** After your answer: "Now one for you. Who do you think sent them?" with four replies | Every reply is accepted. "The voice on my phone." gets "Yes. You worked it out." and logs `[Deeds] named_director` |
 | L9 | 30 | It tells you who sent the men. Then the choice, with no timer: click the light (headset: hold the phone to it for 1 s) to free it, or press SEND TO DIRECTOR on the phone | Freed: the light flows into the phone. Sent: it goes out |
 | L10 | 30 | Black, then your own room again with the blast hole in its wall and night outside. A last text, then the title SPAI | Try both endings. After an Editor jump the hole is on a clear wall, because no blast happened |
+| L11 | 30 | **What you did (new).** Before the title, up to three short lines, 3 s each, about things you really did: let the tenth man go, opened the safe by listening, checked the ticket. Freed, SPAI says them. Sent, the same facts arrive on the phone like a file on you | Log `[Deeds] ending`. Every line must be true for that run. **Does the "sent" version feel cold enough?** |
 
 Without the relay SPAI uses its canned lines. For live lines, deploy the relay (`relay/README.md`).
 
