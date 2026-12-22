@@ -49,3 +49,4 @@ do not commit it, because pulling it would fail on a PC that already has one.
 | Slot | Prefab | Source |
 |---|---|---|
 | `pistol` | `Prefabs/Props/Pistol/Pistol.prefab`: original design, 7,130 triangles, one 2K texture set | `ModelSource/pistol/` (Blender 4.5 scripts that rebuild it) |
+| `infiltrator` | `Characters/Infiltrator/Infiltrator.prefab`: 1.8 m, 21,646 triangles, one skinned mesh, one material, one 2K texture set, Generic rig with 65 Mixamo-named bones | Made and rigged in Tripo, eyes repainted and exported by `ModelSource/infiltrator/build_infiltrator.py` |

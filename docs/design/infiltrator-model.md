@@ -1,6 +1,6 @@
 # Infiltrator model: what it needs
 
-One character fills the `infiltrator` slot for the home attack and the mansion guards. Nothing has been generated yet.
+One character fills the `infiltrator` slot for the home attack and the mansion guards. The model is made; this page is the brief it was built to.
 
 ## Look
 Original design, no logos, insignia or real unit markings. Black balaclava (eyes only), dark tactical vest with
@@ -38,3 +38,18 @@ Today the script animates the grey-box itself: it squashes the model to 55% heig
 bobs the whole body, and tips it over to fall. On a skinned person these look wrong or fight the animation, so they
 need to become Animator states. The visor flash is the attack warning. A balaclava has no visor, so the warning needs
 another clear sign, such as a small light on the weapon.
+
+## The finished rig
+Prefab `Assets/_Project/Characters/Infiltrator/Infiltrator.prefab`. Transform path: `Infiltrator/Body/Armature/mixamorig:Hips/...`
+The bones keep their Mixamo axes, so bone-local axes do not line up with the body: turn bones around world or body axes.
+
+```
+mixamorig:Hips
+  LeftUpLeg > LeftLeg > LeftFoot > LeftToeBase > LeftToe_End      (same for Right)
+  Spine > Spine1 > Spine2
+    Neck > Head > HeadTop_End
+    LeftShoulder > LeftArm > LeftForeArm > LeftHand               (same for Right)
+      Index1-4, Middle1-4, Ring1-4, Pinky1-4, Thumb1-4
+```
+Every bone has the `mixamorig:` prefix. `LeftArm` is the upper arm, `LeftForeArm` the lower arm, `LeftUpLeg` the thigh and
+`LeftLeg` the shin. Rest pose is a T-pose with open hands. There is no visor and no weapon.

@@ -18,6 +18,7 @@ namespace Ri.AIQuest.EditorTools
         static readonly (string key, string prefab)[] Defaults =
         {
             ("pistol", "Assets/_Project/Prefabs/Props/Pistol/Pistol.prefab"),
+            ("infiltrator", "Assets/_Project/Characters/Infiltrator/Infiltrator.prefab"),
         };
 
         [InitializeOnLoadMethod]
