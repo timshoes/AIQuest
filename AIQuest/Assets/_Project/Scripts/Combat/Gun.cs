@@ -26,6 +26,7 @@ namespace Ri.AIQuest.Combat
         public int Shots { get; private set; }
 
         Transform _hand;
+        GameObject _model;
         Transform _muzzle;
         LineRenderer _line;
         AudioSource _audio;
@@ -50,6 +51,7 @@ namespace Ri.AIQuest.Combat
         public void Arm(GameObject gunModel, Transform hand, bool xr)
         {
             _hand = hand;
+            _model = gunModel;
             gunModel.transform.SetParent(hand, false);
             gunModel.transform.localPosition = xr ? new Vector3(0f, -0.03f, 0.02f) : new Vector3(0.16f, -0.17f, 0.38f);
             gunModel.transform.localRotation = Quaternion.identity;
@@ -68,6 +70,16 @@ namespace Ri.AIQuest.Combat
             _line.endColor = new Color(1f, 0.85f, 0.5f, 0f);
             Armed = true;
             Debug.Log($"{Tag} armed ({(xr ? "right controller" : "Editor camera")})");
+        }
+
+        /// <summary>Put the gun away (Tokyo: it travels in the case). The controller is a hand again.</summary>
+        public void Holster()
+        {
+            if (!Armed) return;
+            Armed = false;
+            if (_model != null) _model.SetActive(false);
+            if (_line != null) _line.enabled = false;
+            Debug.Log($"{Tag} holstered");
         }
 
         void Update()

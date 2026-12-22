@@ -1,6 +1,7 @@
 // Soft round particles with no texture (smoke, flashes, sparks, tracers). Colour comes from
 // _BaseColor times the particle's vertex colour. Blend is set per material: alpha blend for smoke,
-// additive for flashes. Alpha is accumulated separately so passthrough compositing stays correct.
+// additive for flashes. _StencilComp Equal limits a material to what is seen through an opened
+// wall (the Tokyo street lights and traffic); the default, Always, draws everywhere. Alpha is accumulated separately so passthrough compositing stays correct.
 Shader "Ri/SoftParticle"
 {
     Properties
@@ -10,6 +11,7 @@ Shader "Ri/SoftParticle"
         _Noise ("Noise", Range(0, 1)) = 0.4
         [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Src Blend", Float) = 5
         [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst Blend", Float) = 10
+        [Enum(UnityEngine.Rendering.CompareFunction)] _StencilComp ("Stencil Comp (Equal = only through an opened wall)", Float) = 8
     }
     SubShader
     {
@@ -21,6 +23,7 @@ Shader "Ri/SoftParticle"
             ZWrite Off
             Cull Off
             Blend [_SrcBlend] [_DstBlend], One OneMinusSrcAlpha
+            Stencil { Ref 1 Comp [_StencilComp] }
 
             HLSLPROGRAM
             #pragma vertex vert

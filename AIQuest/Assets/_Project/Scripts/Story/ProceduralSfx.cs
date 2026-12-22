@@ -4,7 +4,8 @@ namespace Ri.AIQuest.Story
 {
     /// <summary>
     /// Placeholder sound effects synthesised at start-up (no audio files yet): footsteps, thuds, a
-    /// tension sting, phone ring and message tone, beeps, the blast, ear ringing, gunshot, glass, punches. Swap for recorded sounds later by assigning clips on the
+    /// tension sting, phone ring and message tone, beeps, the blast, ear ringing, gunshot, glass, punches,
+    /// and for Tokyo: city hum, door knock, paper slide, key fob click and car chirp, a jet whoosh. Swap for recorded sounds later by assigning clips on the
     /// <see cref="OpeningSequence"/>; these are only used when a slot is empty.
     /// </summary>
     public static class ProceduralSfx
@@ -217,6 +218,122 @@ namespace Ri.AIQuest.Story
                 d[i] = Mathf.Sin(2f * Mathf.PI * (260f - t * 600f) * t) * Mathf.Exp(-t * 28f) * 0.6f;
             }
             return Make("Hit", d);
+        }
+
+        /// <summary>Tokyo at night from the 25th floor: a low traffic rumble with slow swells (loops).</summary>
+        public static AudioClip CityHum()
+        {
+            var rng = new System.Random(25);
+            int n = Rate * 8;
+            var d = new float[n];
+            float brown = 0f, lp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                brown = Mathf.Clamp(brown + white * 0.02f, -1f, 1f) * 0.998f;
+                lp += (white - lp) * 0.02f;
+                float swell = 0.7f + 0.3f * Mathf.Sin(2f * Mathf.PI * t / 8f) * Mathf.Sin(2f * Mathf.PI * t / 4f);   // whole cycles: loops cleanly
+                d[i] = (brown * 0.9f + lp * 0.6f) * swell * 0.5f;
+            }
+            // Cross-fade the ends so the loop has no click.
+            int f = Rate / 4;
+            for (int i = 0; i < f; i++) { float u = i / (float)f; d[i] = d[i] * u + d[n - f + i] * (1f - u); }
+            return Make("CityHum", d);
+        }
+
+        /// <summary>Three knocks on a hotel door.</summary>
+        public static AudioClip Knock()
+        {
+            var rng = new System.Random(3);
+            int n = (int)(Rate * 1.2f);
+            var d = new float[n];
+            float[] at = { 0f, 0.28f, 0.56f };
+            float lp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += (noise - lp) * 0.25f;
+                float v = 0f;
+                foreach (var k in at)
+                {
+                    float u = t - k;
+                    if (u < 0f || u > 0.2f) continue;
+                    v += (Mathf.Sin(2f * Mathf.PI * 160f * u) * 0.9f + Mathf.Sin(2f * Mathf.PI * 310f * u) * 0.4f + lp * 0.8f) * Mathf.Exp(-u * 38f);
+                }
+                d[i] = v * 0.8f;
+            }
+            return Make("Knock", d);
+        }
+
+        /// <summary>Paper sliding across a floor.</summary>
+        public static AudioClip PaperSlide()
+        {
+            var rng = new System.Random(11);
+            int n = (int)(Rate * 0.9f);
+            var d = new float[n];
+            float hp = 0f, prev = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+                hp = 0.9f * (hp + noise - prev);       // high-pass: a hiss, not a rumble
+                prev = noise;
+                float env = Mathf.Clamp01(t / 0.08f) * Mathf.Clamp01((0.9f - t) / 0.35f) * (0.7f + 0.3f * Mathf.Sin(t * 60f));
+                d[i] = hp * env * 0.22f;
+            }
+            return Make("PaperSlide", d);
+        }
+
+        /// <summary>A car answering its key fob: two chirps and the lock clunk.</summary>
+        public static AudioClip CarChirp()
+        {
+            int n = (int)(Rate * 0.9f);
+            var d = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                float v = 0f;
+                foreach (var k in new[] { 0.05f, 0.3f })
+                {
+                    float u = t - k;
+                    if (u < 0f || u > 0.13f) continue;
+                    v += (Mathf.Sin(2f * Mathf.PI * 2900f * u) + 0.5f * Mathf.Sin(2f * Mathf.PI * 3400f * u)) * Mathf.Clamp01((0.13f - u) / 0.03f) * 0.35f;
+                }
+                float c = t - 0.55f;
+                if (c > 0f) v += Mathf.Sin(2f * Mathf.PI * 90f * c) * Mathf.Exp(-c * 30f) * 0.6f;
+                d[i] = v;
+            }
+            return Make("CarChirp", d);
+        }
+
+        /// <summary>The fob's own button click.</summary>
+        public static AudioClip FobClick()
+        {
+            int n = (int)(Rate * 0.05f);
+            var d = new float[n];
+            for (int i = 0; i < n; i++) { float t = i / (float)Rate; d[i] = Mathf.Sin(2f * Mathf.PI * 1800f * t) * Mathf.Exp(-t * 160f) * 0.4f; }
+            return Make("FobClick", d);
+        }
+
+        /// <summary>A jet passing over, used under the fade to Tokyo.</summary>
+        public static AudioClip Whoosh()
+        {
+            var rng = new System.Random(5);
+            int n = Rate * 4;
+            var d = new float[n];
+            float lp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+                float cut = 0.02f + 0.12f * Mathf.Exp(-Mathf.Pow((t - 2f) / 0.8f, 2f));
+                lp += (noise - lp) * cut;
+                float env = Mathf.Exp(-Mathf.Pow((t - 2f) / 1.1f, 2f));
+                d[i] = (lp * 1.6f + Mathf.Sin(2f * Mathf.PI * (180f - 40f * t) * t) * 0.08f) * env * 0.7f;
+            }
+            return Make("Whoosh", d);
         }
 
         static AudioClip Make(string name, float[] data)

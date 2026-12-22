@@ -48,7 +48,7 @@ namespace Ri.AIQuest.EditorTools
         const string BuildDir = "../Builds";
         public const string PackageId = "com.ruscellaimmersive.aiquest";
         /// <summary>Printed by Setup All and every build so Tim can see which script version Unity is running.</summary>
-        public const string ScriptVersion = "2026-12-22 v7 (one OpenXR loader in Android builds)";
+        public const string ScriptVersion = "2026-12-22 v8 (Tokyo hotel: glass walls, city, envelope, car key)";
         const string OpenXRSettingsPath = "Assets/XR/Settings/OpenXR Package Settings.asset";
 
         // ------------------------------------------------------------------ menu + batch entry points
@@ -453,6 +453,7 @@ namespace Ri.AIQuest.EditorTools
             occluder.transform.SetParent(roomRoot, false);
             occluder.OccluderMaterial = mats["Occluder"];
             occluder.VisibleMaterial = mats["RoomMesh"];
+            occluder.FurnitureMarkMaterial = mats["FurnitureMark"];
 
             var roomGo = new GameObject("Room Data");
             var boot = roomGo.AddComponent<RoomBootstrap>();
@@ -532,6 +533,25 @@ namespace Ri.AIQuest.EditorTools
             seq.Gun = gun;
             seq.Player = health;
             seq.RightHand = rightHand;
+
+            // Tokyo (steps 15-21): the city behind the glass walls, and the hotel sequence.
+            var city = new GameObject("Tokyo City").AddComponent<TokyoCity>();
+            city.transform.SetParent(roomRoot, false);
+            city.CityMaterial = mats["City"];
+            city.SkyMaterial = mats["NightSky"];
+            city.GlowMaterial = mats["CityGlow"];
+            city.GlassMaterial = mats["Glass"];
+            city.FrameMaterial = mats["WindowFrame"];
+            city.Breacher = breacher;
+            var tokyo = new GameObject("SPAI Tokyo").AddComponent<TokyoSequence>();
+            tokyo.transform.SetParent(roomRoot, false);
+            tokyo.Rooms = boot;
+            tokyo.Props = props;
+            tokyo.Breacher = breacher;
+            tokyo.City = city;
+            tokyo.Gun = gun;
+            tokyo.Infiltration = infiltration;
+            seq.Tokyo = tokyo;
 
             EditorSceneManager.SaveScene(scene, HomeAttackScenePath);
             AssetDatabase.SaveAssets();
@@ -613,6 +633,9 @@ namespace Ri.AIQuest.EditorTools
             ("infiltrator", "Enemy, about 1.8 m, feet at the pivot, facing +Z. Optional child names for animation: ArmL, ArmR, Visor, Weapon."),
             ("intruder_shadow", "Dark silhouette seen through the window. Must use a Ri/Dissolve material to fade in and out."),
             ("glint", "Small sparkle that marks the hidden weapon."),
+            ("envelope", "Tokyo: envelope slid under the door. Lying flat, face up (+Y), about 23 x 12 cm. Optional child named Flap (hinged at its +Z edge)."),
+            ("car_keys", "Tokyo: car key fob and key, about 9 cm, button up (+Y). Optional child named Button."),
+            ("hotel_door", "Tokyo: hotel door used when the room has no mapped door. 0.95 x 2.1 m, pivot at the bottom centre, facing +Z into the room."),
         };
 
         /// <summary>
@@ -659,6 +682,12 @@ namespace Ri.AIQuest.EditorTools
             var breachVoid = Shader.Find("Ri/BreachVoid");
             var soft = Shader.Find("Ri/SoftParticle");
             var screenFlash = Shader.Find("Ri/ScreenFlash");
+            var stencilMark = Shader.Find("Ri/StencilMark");
+            var city = Shader.Find("Ri/City");
+            var nightSky = Shader.Find("Ri/NightSky");
+            var glass = Shader.Find("Ri/Glass");
+            if (stencilMark == null || city == null || nightSky == null || glass == null)
+                Debug.LogError("[Setup] a Ri/* Tokyo shader is missing or failed to compile: check the Console for shader errors");
             if (roomVisible == null || breach == null || breachVoid == null || soft == null || screenFlash == null)
                 Debug.LogError("[Setup] a Ri/* home-attack shader is missing or failed to compile: check the Console for shader errors");
             if (depthOnly == null || dissolve == null || window == null)
@@ -697,6 +726,12 @@ namespace Ri.AIQuest.EditorTools
                 ["Spark"] = Mat("SparkAdditive", soft, new Color(1f, 1f, 1f, 1f)),
                 ["Debris"] = Mat("Debris", lit, new Color(0.75f, 0.72f, 0.66f), 0.05f),
                 ["ScreenFlash"] = Mat("ScreenFlash", screenFlash, new Color(0.8f, 0f, 0f, 1f)),
+                // SPAI Tokyo
+                ["FurnitureMark"] = Mat("FurnitureStencilMark", stencilMark, Color.white),
+                ["City"] = Mat("TokyoCity", city, Color.white),
+                ["NightSky"] = Mat("TokyoNightSky", nightSky, Color.white),
+                ["CityGlow"] = Mat("TokyoCityGlow", soft, new Color(1f, 1f, 1f, 1f)),
+                ["Glass"] = Mat("HotelGlass", glass, new Color(0.55f, 0.7f, 0.8f, 0.07f)),
             };
             ConfigureHomeAttackMaterials(m);
             if (m["Shadow"].HasProperty("_EdgeColor")) m["Shadow"].SetColor("_EdgeColor", new Color(0.05f, 0.05f, 0.08f, 0.6f));
@@ -722,7 +757,11 @@ namespace Ri.AIQuest.EditorTools
             F("Smoke", "_SrcBlend", (float)BlendMode.SrcAlpha); F("Smoke", "_DstBlend", (float)BlendMode.OneMinusSrcAlpha); F("Smoke", "_Softness", 0.9f);
             F("Spark", "_SrcBlend", (float)BlendMode.SrcAlpha); F("Spark", "_DstBlend", (float)BlendMode.One); F("Spark", "_Noise", 0f); F("Spark", "_Softness", 0.5f);
             C("Fade", "_EdgeColor", new Color(1f, 0.45f, 0.1f, 1f));
-            foreach (var key in new[] { "BreachMask", "BreachEdge", "Smoke", "Spark", "Fade" }) EditorUtility.SetDirty(m[key]);
+            // Tokyo street lights and traffic: additive glows, only through an opened wall (stencil == 1).
+            F("CityGlow", "_SrcBlend", (float)BlendMode.SrcAlpha); F("CityGlow", "_DstBlend", (float)BlendMode.One);
+            F("CityGlow", "_Noise", 0f); F("CityGlow", "_Softness", 0.6f); F("CityGlow", "_StencilComp", (float)CompareFunction.Equal);
+            m["CityGlow"].renderQueue = 3000;
+            foreach (var key in new[] { "BreachMask", "BreachEdge", "Smoke", "Spark", "Fade", "CityGlow" }) EditorUtility.SetDirty(m[key]);
         }
 
         static Material Mat(string name, Shader shader, Color color, float smoothness = 0f)

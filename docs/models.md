@@ -11,6 +11,9 @@ uses your prefab. Nothing else in the game changes.
 | `infiltrator` | The enemy | about 1.8 m tall | Humanoid, feet at the pivot, facing +Z. Rig it (Tripo auto-rig or Mixamo) for walk, crouch, shoot and swing. Optional child names the placeholder animation uses: `ArmL`, `ArmR`, `Visor`, `Weapon` |
 | `intruder_shadow` | The figure running past the window | about 2 m | Must use the `PropShadowSilhouette` material (Ri/Dissolve) so it can fade |
 | `glint` | The glow on the gun waiting to be picked up | 3 cm | Optional |
+| `envelope` | Tokyo: slid under the hotel door | about 23 x 12 cm | Lying flat, face up (+Y). Optional child `Flap`, hinged at its +Z edge |
+| `car_keys` | Tokyo: the car key fob | about 9 cm | Button up (+Y). Optional child `Button` |
+| `hotel_door` | Tokyo: only used when the room has no mapped door | 0.95 x 2.1 m | Pivot at the bottom centre, facing +Z into the room |
 
 The Director has no model in this story: it is an unlisted number on the phone.
 

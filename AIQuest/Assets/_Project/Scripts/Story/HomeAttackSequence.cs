@@ -5,6 +5,7 @@ using Ri.AIQuest.Core;
 using Ri.AIQuest.Room;
 using Ri.AIQuest.World;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Ri.AIQuest.Story
 {
@@ -17,7 +18,8 @@ namespace Ri.AIQuest.Story
     ///      ringing ears
     ///   9  the right controller flashes (or a gun glows on a surface): picking it up arms the player
     ///   10-11 ten infiltrators through the hole, the window and the door; gun and fists
-    ///   13 "Are you alive?"  14 thumbs up -> "Get to Tokyo." with the boarding pass (next scene)
+    ///   13 "Are you alive?"  14 thumbs up -> "Get to Tokyo." with the boarding pass -> TokyoSequence
+    /// Editor: T skips straight to Tokyo.
     /// Positions are local to this object, which sits at the room root (tracking space).
     /// </summary>
     public class HomeAttackSequence : MonoBehaviour
@@ -33,6 +35,7 @@ namespace Ri.AIQuest.Story
         public Gun Gun;
         public PlayerHealth Player;
         public Transform RightHand;
+        public TokyoSequence Tokyo;
 
         [Header("Story")]
         public string Contact = "UNLISTED";
@@ -77,7 +80,21 @@ namespace Ri.AIQuest.Story
             yield return FindTheGun();
             yield return Fight();
             yield return AreYouAlive();
-            SetState("done: boarding pass accepted, next scene is Tokyo (not built yet)");
+            SetState("done: boarding pass accepted, on to Tokyo");
+            if (Tokyo != null) Tokyo.Begin(_phone);
+        }
+
+        /// <summary>Editor only: T jumps straight to Tokyo from any point of the home attack.</summary>
+        void Update()
+        {
+            if (XRRig.XRActive || Keyboard.current == null || !Keyboard.current.tKey.wasPressedThisFrame) return;
+            if (Tokyo == null || Tokyo.Running || Room == null) return;
+            Debug.Log($"{Tag} Editor shortcut T: skipping to Tokyo from '{State}'");
+            StopAllCoroutines();
+            if (Panel != null) Panel.Hide();
+            if (_phone != null) { _phone.Ring(false); _phone.ClearButtons(); }
+            SetState("skipped to Tokyo");
+            Tokyo.Begin(_phone);
         }
 
         void SetState(string s)

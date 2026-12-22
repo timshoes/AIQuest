@@ -2,6 +2,7 @@
 //   Mask (Queue Geometry-20): writes stencil 1 inside the ragged aperture, no colour, no depth.
 //          Ri/DepthOnly and Ri/RoomVisible skip stencil-1 pixels, so the wall stops hiding what
 //          is behind it there: the void behind the hole and enemies coming through it.
+//          Pixels marked by Ri/StencilMark (furniture in front of the wall) are left alone.
 //   Edge (Queue Transparent): draws the charred rim and glowing embers around the aperture.
 // _Shape 0 = ragged blast hole, 1 = rectangle (a window frame). _Open 0..1 grows the aperture.
 // _Seed varies the ragged outline. Both materials must share _Shape, _Seed and _Open values
@@ -38,7 +39,9 @@ Shader "Ri/Breach"
             Cull Off
             ColorMask [_ColorMask]
             Blend [_SrcBlend] [_DstBlend], One OneMinusSrcAlpha
-            Stencil { Ref 1 Comp Always Pass [_StencilPass] }
+            // Bit 1 (value 2) is set by Ri/StencilMark on real furniture: never cut a hole there,
+            // so furniture standing in front of an opened wall keeps hiding what is behind it.
+            Stencil { Ref 1 ReadMask 2 WriteMask 1 Comp Equal Pass [_StencilPass] }
 
             HLSLPROGRAM
             #pragma vertex vert
