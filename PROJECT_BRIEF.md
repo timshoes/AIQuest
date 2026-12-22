@@ -102,13 +102,15 @@ Rooms without a labelled window or door use the breach, or cover behind the larg
 | Gallery | Long dark hall of paintings | Four guards, at most two at once | Behind the crooked painting: 4 |
 | Basement | Bare concrete | Solve the last clue, turn the dial | Plan of the player's home with a red mark per infiltrator: 10 |
 
-**The code: 7, 4, 10.** A letter in the study gives the order: "First the hour he died. Then what the painting hides. Then how many we sent." The phone sends a hint after about a minute without progress, then a clearer one. A wrong code only resets the dial. The plan is drawn from the room scan and that data stays on the device. Rooms, clues and code are data, so later stories can swap them.
+**The code: 7, 4, 10.** A letter in the study gives the order: "First the hour the old man died. Then what his painting hides. Then how many we sent." The phone sends a hint after about a minute without progress, then a clearer one. A wrong code only resets the dial. The plan is drawn from the room scan and that data stays on the device. Rooms, clues and code are data, so later stories can swap them.
 
 **Guards:** the infiltrators, unchanged, with the same combat and safety rules.
 
-**SPAI (30).** A floating light that pulses when it speaks; no character model. One `/spai` request, sent on entering the basement with a play summary (fight, cover used, time on the code), returns strict JSON: opening words and answers to three fixed questions ("What are you?", "Who attacked my home?", "Why me?"). The player asks one. Facts are fixed by the game; the AI only words them. Late or offline: canned lines. Text first; a spoken voice is a COULD (service not chosen).
+**SPAI (30).** A floating light that pulses when it speaks; no character model. One `/spai` request, sent on entering the basement with a play summary (fight, cover used, time in the house so far, hints used), returns strict JSON: opening words and answers to three fixed questions ("What are you?", "Who attacked my home?", "Why me?"). The player asks one. Facts are fixed by the game; the AI only words them. Late or offline: canned lines. Text first; a spoken voice is a COULD (service not chosen).
 
-**The choice.** SPAI reveals that the Director sent the men. The player lets SPAI escape into the phone, or sends it to the Director. Both return home; only the last text differs ("Thank you. I'll be in touch." or "Good work. Forget tonight.").
+**The choice.** SPAI reveals that the Director sent the men: the crew has opened the safe many times, but SPAI never spoke to them, so the Director needed an angry stranger to wake it. The player lets SPAI escape into the phone, or sends it to the Director. Both return home; only the last text differs ("Thank you. I'll be in touch." or "Good work. Forget tonight.").
+
+Build values (placement, letter, hints, guard waves, SPAI's lines, data block): `docs/design/mansion.md`.
 
 ### 3.2 Later: the talking characters
 
