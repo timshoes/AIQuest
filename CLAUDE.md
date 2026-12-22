@@ -6,6 +6,8 @@ Read this file, `PROJECT_BRIEF.md` and the latest `docs/handoffs/handoff-vN.md` 
 
 A realistic mixed-reality spy adventure for **PICO (primary)** and **Meta Quest 2+ (secondary)**, built in Unity (working game name "SPAI", not final). The first release is **one fixed story**: a phone rings on the player's real table, a real wall is blown open, ten infiltrators attack through the hole, windows and doorways while real walls and furniture hide them, then a flight ticket turns the room into a 25th-floor Tokyo hotel, a car waits around the player's real chair, and a short tunnel ride (no driving) leads to a mansion at night, guarded by the same enemies, with an AI called SPAI in the basement safe (steps 1–30 in `PROJECT_BRIEF.md` §1). Steps 1–17 must ship; 18–30 are the target, with early endings at 17 and 21. Keep mansion rooms, clues and the code as data (§3.1). A real drive, a chase and AI-written stories come later. Full staging and model list: https://claude.ai/artifact/YEVH3YS3MRqNNxjJHu9rcY. Target: PICO Space Program hackathon, Unity track, submit by 29 Jan 2027.
 
+**Guiding principle (`PROJECT_BRIEF.md` §1):** SPAI is a mind game. The player stays themselves, faces a spy's challenges, and leaves feeling more capable. Never solve a problem for the player, never give them a spy identity, and don't add phone messages that tell them what to do next.
+
 The creative director (Tim) does not write code. You implement; Tim verifies in the headset or the PICO emulator.
 
 ## Non-negotiable working rules
