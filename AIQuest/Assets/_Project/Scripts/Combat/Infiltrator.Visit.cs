@@ -20,9 +20,20 @@ namespace Ri.AIQuest.Combat
             public float TalkDistance = 2.5f, CalmSeconds = 3f;
             public Func<Infiltrator, bool> PointedAt;   // is the player's gun on him?
             public Func<Vector3, float> Light;   // how lit he is at a point, 0..1
+            public DoorPlan Door;                // set: he stays behind this door
+        }
+
+        /// <summary>No hall and no furniture: he talks from behind a door that opens a hand's width. He never steps in.</summary>
+        public class DoorPlan
+        {
+            public Vector3 Dark;                 // room-local, on the floor behind the wall, out of sight
+            public Func<Vector3> Peek;           // where he stands so the player sees his arm and part of the mask
+            public Func<bool> IsOpen, IsShut;    // the story moves the door; he waits for it
         }
 
         public VisitPlan Visit;
+        /// <summary>He wants his door open. The story swings the leaf.</summary>
+        public bool Ajar { get; private set; }
         /// <summary>He stands before the player, ready to talk. False again as soon as he backs off.</summary>
         public bool Here { get; private set; }
         public bool Going { get; private set; }
@@ -59,6 +70,7 @@ namespace Ri.AIQuest.Combat
             StopDistance = Visit.TalkDistance;
             _motion.Aim = _motion.Guard = _motion.Lean = _motion.Kneel = 0f;
             _motion.Crouch = 0.03f;
+            if (Visit.Door != null) { yield return TalkAtTheDoor(); yield break; }
             if (!Visit.Hall) _entered = true;
             if (!_sentOff)
             {
@@ -84,6 +96,31 @@ namespace Ri.AIQuest.Combat
                 }
                 Look();
                 yield return null;
+            }
+            yield return GoAway();
+        }
+
+        /// <summary>The door opens a little when no gun has been on it for a while, and shuts when one is. The second time he goes.</summary>
+        IEnumerator TalkAtTheDoor()
+        {
+            while (!_sentOff)
+            {
+                // Shut: he can't be seen, so a gun on the door only keeps it shut and doesn't count against him.
+                Breathe();
+                while (!_sentOff && Time.time - _calmSince < Visit.CalmSeconds) { Threatened(); Face(); yield return null; }
+                if (_sentOff) break;
+                yield return Walk(new List<Vector3> { Visit.Door.Peek() }, WalkSpeed, true);
+                Ajar = true;
+                while (!_sentOff && !Visit.Door.IsOpen() && !Threatened()) { Look(); yield return null; }
+                if (!_sentOff && !Threatened()) { Here = true; Debug.Log($"{Tag} {name} is here to talk, behind the door, {Distance:F1} m away"); }
+                while (!_sentOff && !Threatened()) { Look(); yield return null; }
+                Here = false;
+                if (_sentOff) break;
+                _backs++;
+                Ajar = false;
+                Debug.Log($"{Tag} {name} has a gun pointed at him ({_backs}): the door shuts{(_backs < 2 ? "" : " for good")}");
+                if (_backs >= 2) break;
+                yield return Walk(new List<Vector3> { Visit.Door.Dark }, WalkSpeed, true);
             }
             yield return GoAway();
         }
@@ -148,7 +185,13 @@ namespace Ri.AIQuest.Combat
             Going = true;
             CoversTape = false;
             LooksAt = null;
-            if (Visit.Hall)
+            if (Visit.Door != null)
+            {
+                Ajar = false;
+                for (float t = 0f; t < 3f && !Visit.Door.IsShut(); t += Time.deltaTime) yield return null;
+                yield return Walk(new List<Vector3> { Visit.Door.Dark }, WalkSpeed, false);
+            }
+            else if (Visit.Hall)
             {
                 yield return ToTheOpening(false);
                 _leaving = true;

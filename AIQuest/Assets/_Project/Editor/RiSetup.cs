@@ -49,7 +49,7 @@ namespace Ri.AIQuest.EditorTools
         const string BuildDir = "../Builds";
         public const string PackageId = "com.ruscellaimmersive.aiquest";
         /// <summary>Printed by Setup All and every build so Tim can see which script version Unity is running.</summary>
-        public const string ScriptVersion = "2026-12-22 v22 (the rope lift)";
+        public const string ScriptVersion = "2026-12-22 v23 (small rooms: he talks from behind a door)";
         const string OpenXRSettingsPath = "Assets/XR/Settings/OpenXR Package Settings.asset";
 
         // ------------------------------------------------------------------ menu + batch entry points

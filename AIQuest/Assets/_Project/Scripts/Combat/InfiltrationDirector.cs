@@ -276,12 +276,21 @@ namespace Ri.AIQuest.Combat
         /// (a point on the floor in an opened wall), or without one from behind furniture. He is not part of any
         /// fight and is never counted. <paramref name="came"/> gets him, or null if there is nowhere to come from.
         /// </summary>
-        public IEnumerator Visit(RoomModel room, Vector3? opening, Vector3 inward, bool stayOut, Func<Infiltrator, bool> pointedAt, Action<Infiltrator> came)
+        public IEnumerator Visit(RoomModel room, Vector3? opening, Vector3 inward, bool stayOut, Func<Infiltrator, bool> pointedAt, Action<Infiltrator> came, Infiltrator.DoorPlan door = null)
         {
             _room = room;
             if (_field == null || _field.Room != room) PrepareField(room, true);
             var plan = new Infiltrator.VisitPlan { Hall = opening.HasValue, StayOut = stayOut, TalkDistance = TenthDistance, PointedAt = pointedAt };
-            if (opening.HasValue)
+            if (door != null)
+            {
+                plan.Hall = false;
+                plan.Door = door;
+                plan.Dark = door.Dark;
+                plan.Stand = door.Peek();
+                plan.TalkDistance = 0.5f;            // the door is between them
+                plan.Light = _ => 0.6f;
+            }
+            else if (opening.HasValue)
             {
                 Vector3 foot = opening.Value;
                 plan.Dark = foot - inward * 9.5f;
@@ -294,13 +303,11 @@ namespace Ri.AIQuest.Combat
             }
             else
             {
-                // As far off as the room allows; in a small one he may stand as close as the others would.
-                float Away(HidingSpot s) => RoomGeometry.Flat(s.StepOut - PlayerLocal()).magnitude;
-                var spot = HidingSpots.Find(room, PlayerLocal()).Where(s => Away(s) > 1.6f && _field.Path.Free(s.StepOut)).OrderByDescending(Away).FirstOrDefault();
+                var spot = VisitSpot(room, _field.Path);
                 if (spot == null) { Debug.Log($"{Tag} nowhere for the tenth man to come from: he stays away"); came(null); yield break; }
                 plan.Dark = spot.Hide;
                 plan.Stand = spot.StepOut;
-                plan.TalkDistance = Mathf.Min(TenthDistance, Away(spot));
+                plan.TalkDistance = Mathf.Min(TenthDistance, RoomGeometry.Flat(spot.StepOut - PlayerLocal()).magnitude);
             }
             _side = true;
             _custom = new Dictionary<string, KeyValuePair<Vector3, Vector3>> { ["visit"] = new KeyValuePair<Vector3, Vector3>(plan.Dark, plan.Stand) };
@@ -319,6 +326,16 @@ namespace Ri.AIQuest.Combat
             _visitor = who;
             came(who);
         }
+
+        /// <summary>Furniture he could come from behind: as far off as the room allows, in a small one as close as the others would stand.</summary>
+        HidingSpot VisitSpot(RoomModel room, RoomPath path)
+        {
+            float Away(HidingSpot s) => RoomGeometry.Flat(s.StepOut - PlayerLocal()).magnitude;
+            return HidingSpots.Find(room, PlayerLocal()).Where(s => Away(s) > 1.6f && path.Free(s.StepOut)).OrderByDescending(Away).FirstOrDefault();
+        }
+
+        /// <summary>Is there furniture the tenth man could come from behind, from where the player stands now?</summary>
+        public bool CanVisitFromFurniture(RoomModel room) => VisitSpot(room, new RoomPath(room)) != null;
 
         IEnumerator SpawnThrough(string kind, string role, bool tenth = false, Action<Infiltrator> before = null)
         {

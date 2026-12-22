@@ -743,6 +743,10 @@ namespace Ri.AIQuest.Story
             label.raycastTarget = false;
             label.text = string.IsNullOrEmpty(text) ? "" : text;
             label.color = new Color(0.1f, 0.08f, 0.06f, 0f);
+            var back = Staging.Back("Letter Back", go.transform, 0.0012f, new Vector2(1300f, 1900f), 0.0001f);
+            var words = WorldText(FreerStory.Current.letter_back, back, new Vector2(1100f, 700f), new Vector2(0f, 250f), 92, new Color(0.07f, 0.1f, 0.36f));   // the crew's blue ink
+            words.fontStyle = FontStyle.Italic;
+            words.alignment = TextAnchor.MiddleCenter;
             var hold = go.AddComponent<HandProp>();
             hold.Init(transform, spot, rot);
             hold.HalfWidth = 0.075f;

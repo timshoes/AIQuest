@@ -94,12 +94,13 @@ Nothing rotates. The player turns, and the wall they touched becomes the way the
 
 > Go in loud. The owner must be able to travel. (the last word underlined twice)
 
+- **The back of the order card,** same red pencil: ten short strokes in a row, the last one circled. No words, no deed. Someone doubted the tenth man.
 - **Deed:** `tenth_man` = `spared` or `shot`.
 - The plan in the basement still shows ten marks. He came in too.
 
 **The ticket.** Add a small line: `ISSUED <today minus 3 days>`, from the device's date. It stays readable in the phone afterwards. **Deed:** `ticket_date` when the ticket is open again after it was accepted, or when the courier's answer was heard.
 
-**The handwriting.** The envelope's note, the order card and the notes on the basement plan share one hand: red pencil, with the last word underlined twice. The crew's letter in the study is in a different hand, in blue ink. If a handwriting font is needed, use one whose licence allows a public repo, and record it. **Deed:** `handwriting` when both the envelope note and the plan's note have been looked at.
+**The handwriting.** The envelope's note, the order card and the notes on the basement plan share one hand: red pencil, with the last word underlined twice. The plan's note reads "Owner will be home." The crew's letter in the study is in a different hand, in blue ink. On its back, same blue ink: "It knocks back. Do not answer." It sets no deed, and gives the knocking route to players who shot the tenth man. If a handwriting font is needed, use one whose licence allows a public repo, and record it. **Deed:** `handwriting` when both the envelope note and the plan's note have been looked at.
 
 These three (ticket date, handwriting, the tenth man's words or his order card) are the clues to the Director. No other object may name or accuse him before SPAI's question.
 
@@ -186,6 +187,12 @@ If the tenth man was spared, the silhouette has a red band on one arm: he is the
 
 Two exchanges at most. Then he leaves, and the hall is empty. Lines show on `SpeechPanel` beside him; recorded voices wait for the speech decision.
 
+**No hall and no furniture (small rooms).** He talks from behind a door that was shut until then. It opens about 20 cm (seen from the front) onto the dark, and counts as the one opening. The player sees one arm with the red tape and part of the mask. He never steps in, so "never closer than 2.5 m" becomes "stays behind the door".
+
+- Gun pointed at him: the door closes. Gun lowered 3 s: it opens again. The second time it stays shut, as above.
+- Same lines, and the hand covers the tape or drops as in the table.
+- No wall for that door either: he stays away.
+
 If he was shot at home, nobody comes. The player still has the order card, the ticket and the handwriting.
 
 ## 8. The rope lift
@@ -225,9 +232,12 @@ Copy to `Assets/StreamingAssets/story/freer_story.json`. In `mansion.json`, the 
   "version": 1,
   "stuck": { "sound_seconds": 60, "light_seconds": 110 },
   "ticket": { "issued_days_before": 3 },
+  "letter_back": "It knocks back.\nDo not answer.",
   "tenth_man": {
     "wave": 3, "leave_seconds": 12, "min_distance": 2.5,
     "order_card": "Go in loud.\nThe owner must be able to travel.",
+    "order_card_strokes": 10,
+    "plan_note": "Owner will be home.",
     "opens": "I've never seen you before.",
     "replies": { "lie": "You were in my house.", "downstairs": "What's downstairs?", "sent": "Who sent you?" },
     "answers": {

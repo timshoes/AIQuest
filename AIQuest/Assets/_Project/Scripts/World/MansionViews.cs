@@ -59,6 +59,10 @@ namespace Ri.AIQuest.World
                     StudyGlimpse(mb, floor);
                     ambient = new Color(0.2f, 0.22f, 0.3f); fog = new Color(0.02f, 0.02f, 0.03f); fogDensity = 0.08f;
                     break;
+                case "dark_room":
+                    DarkRoom(mb, floor);
+                    ambient = new Color(0.1f, 0.1f, 0.12f); fog = new Color(0.008f, 0.008f, 0.012f); fogDensity = 0.35f;
+                    break;
                 case "home_night":
                     HomeNight(mb, floor);
                     Sky(root);
@@ -139,6 +143,18 @@ namespace Ri.AIQuest.World
             mb.Box(new Vector3(-30f, ground, 38f), new Vector3(30f, ground + 2.4f, 38.5f), stone * 0.8f, 0f, 0f);
             mb.Box(new Vector3(-26f, ground, 46f), new Vector3(-8f, ground + 9f, 54f), new Color(0.15f, 0.15f, 0.17f), 1f, 3.1f);
             mb.Box(new Vector3(10f, ground, 44f), new Vector3(28f, ground + 12f, 52f), new Color(0.15f, 0.15f, 0.17f), 1f, 5.7f);
+        }
+
+        /// <summary>Behind the masked man's door in a small room: bare walls, no lamp.</summary>
+        static void DarkRoom(TokyoCity.CityMesh mb, float floor)
+        {
+            float ceil = floor + 2.6f;
+            var plaster = new Color(0.2f, 0.19f, 0.19f);
+            mb.Plane(-1.8f, 0.05f, 1.8f, 3f, floor + 0.002f, true, new Color(0.16f, 0.11f, 0.08f), 0f, 0f);
+            mb.Plane(-1.8f, 0.05f, 1.8f, 3f, ceil, false, plaster, 0f, 0f);
+            mb.Box(new Vector3(-2f, floor, 0.05f), new Vector3(-1.8f, ceil, 3f), plaster, 0f, 0f);
+            mb.Box(new Vector3(1.8f, floor, 0.05f), new Vector3(2f, ceil, 3f), plaster, 0f, 0f);
+            mb.Box(new Vector3(-1.8f, floor, 3f), new Vector3(1.8f, ceil, 3.2f), plaster, 0f, 0f);
         }
 
         /// <summary>Seen for a moment through the front door: a panelled room, moonlight on the floor, one low lamp.</summary>

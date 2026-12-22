@@ -494,6 +494,8 @@ namespace Ri.AIQuest.Story
             // Text reads from the canvas's -forward side, so forward points down into the card.
             var canvas = MansionSequence.WorldCanvas("Order", card.transform, new Vector3(0f, 0.003f, 0f), Quaternion.Euler(90f, 0f, 0f), new Vector2(1200f, 850f), 0.000125f, out _);
             Staging.RedPencil(canvas, FreerStory.Current.tenth_man.order_card, new Vector2(-530f, 370f), 1060f, 125);
+            // Someone counted the men, and wondered about the tenth.
+            Staging.RedCount(Staging.Back("Order Back", card.transform, 0.0025f, new Vector2(1200f, 850f), 0.000125f), FreerStory.Current.tenth_man.order_card_strokes, 170f);
             var prop = card.AddComponent<HandProp>();
             prop.Init(space, spot, lying);
             prop.HalfWidth = 0.075f;

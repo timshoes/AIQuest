@@ -66,7 +66,7 @@ Follow `relay/README.md` to deploy the relay on Netlify, then in Unity choose **
 ## SPAI 01 · Home attack (story steps 3-14) · Editor first
 
 **AIQuest > Setup All** now builds the Room Probe and **SPAI_01_HomeAttack**, and leaves the home attack open. Press Play.
-The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v22` or later. **Run Setup All again after every pull:** the scene is made on your machine, so new parts (the hands) only appear then.
+The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v23` or later. **Run Setup All again after every pull:** the scene is made on your machine, so new parts (the hands) only appear then.
 
 Editor controls: hold the right mouse button to look, WASD to walk (also to dodge). **Left-click** buttons, the phone and the gun; once armed, left-click fires where the mouse points. **F** punches the infiltrator in reach (look at the head to hit the head), hold **R** to grab him and let go to throw, hold **Space** to block. Keys 1-2 pick panel answers.
 Headset: grip (or pinch) near the phone picks it up, let go and it goes back to the table. Point the right controller and pull the trigger for buttons, or touch them with the other hand. Once armed, the right trigger fires.
@@ -200,6 +200,7 @@ Jumping with **K** plays the gallery as if you had let the tenth man go at home.
 | W3 | Same | Keep the gun off him for 3 s (Editor: mouse pointer beside him) | He comes to about 2.5 m, right hand over the tape: "I've never seen you before." Two answers beside him, or say nothing |
 | W4 | Same | "You were in my house." | His hand drops and he tells you about the order. Then you can ask "Who sent you?" (he looks at your phone) |
 | W5 | Same | Say nothing for 8 s | He nods and goes. Two exchanges at most either way, and he never fights back |
+| W5b | Gallery in a small room (AIQuest > Simulated Room > small bedroom) | After the guards, wait, gun off the extra door | The door opens a hand's width onto the dark: his taped arm and part of the mask, same talk. Point the gun: it shuts. He never steps in. (With a hall in view he comes that way instead; it depends on where you stand when the gallery starts) |
 | W6 | Tokyo, at the glass | Look at the narrow block of flats across the street | Lit windows, people crossing two of them, one figure standing still. Keep him in the middle of your view for 3 s: his light goes out |
 | W7 | Garage | Look past the pillars | The same figure beside a far pillar. Look away and back: gone |
 | W8 | Both | After letting the tenth man go | The figure has a red band on one arm |
@@ -218,7 +219,7 @@ None of these is asked for or explained in the game. Every try makes a sound, ri
 | Hotel door and mansion doors | Knock on the leaf | Click the leaf, not the knob | A knock. In the study, two feet stop in the light under the door for 3 s |
 | Study and gallery doors | Head within 25 cm for 1 s (60 cm in a small room) | Hold **L** while looking at it | The room hushes. Study: two men talking. Gallery: a slow knock from below |
 | One dust sheet in the study (its hem stirs now and then) | Grip it and raise your hand | Click it (it stays up 4 s) | A label on your real furniture: "K. Kuroda, his clock, do not wind". Let go and the sheet drops back |
-| The letter | Grip it | Click to pick up, click to put down | It lifts to read |
+| The letter | Grip it | Click to pick up, click to put down | It lifts to read. Turn it over (mouse wheel): there is a line on the back. The order card from home has something on its back too |
 
 Without the relay SPAI uses its canned lines. For live lines, deploy the relay (`relay/README.md`).
 

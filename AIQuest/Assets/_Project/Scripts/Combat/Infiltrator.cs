@@ -819,6 +819,7 @@ namespace Ri.AIQuest.Combat
         public bool Grab(Transform hand)
         {
             if (Dead || Held || hand == null) return false;
+            if (Visit != null && Visit.Door != null) return false;   // behind a door: he can't be pulled through the wall
             StopAllCoroutines();
             Startled();
             EndPunch();

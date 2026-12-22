@@ -22,6 +22,7 @@ namespace Ri.AIQuest.Story
             if (!PlaceLift(player, After(room.id))) _exit = PlaceDoor(room.Piece("door"), player, preferEntrance: false, After(room.id));
             var lift = _lift;
             OpenView(room, player, _exit.Wall);
+            PlaceHisDoor(player);
             var piece = room.Piece("painting");
             Transform painting = PlacePainting(piece, player, out var behind, out var number);
 

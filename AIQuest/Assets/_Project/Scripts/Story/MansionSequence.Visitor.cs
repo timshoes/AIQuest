@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Ri.AIQuest.Combat;
 using Ri.AIQuest.Core;
 using Ri.AIQuest.Room;
+using Ri.AIQuest.World;
 using UnityEngine;
 
 namespace Ri.AIQuest.Story
@@ -26,6 +27,71 @@ namespace Ri.AIQuest.Story
 #endif
                 return Guards != null && PlayerDeeds.TenthMan == "spared";
             }
+        }
+
+        const float HisGap = 0.2f;       // how far his door opens, seen from the front (m)
+        Door _hisDoor;
+
+        /// <summary>
+        /// No hall and nothing to come from behind (small rooms): a door for him to talk through, shut until then.
+        /// Without a wall for that either, he stays away.
+        /// </summary>
+        void PlaceHisDoor(Vector3 player)
+        {
+            _hisDoor = null;
+            if (!SomeoneComes || _view != null || Breacher == null || Views == null || Guards.CanVisitFromFurniture(Room)) return;
+            var last = _lastDoorWall;
+            foreach (float width in new[] { 0.9f, 0.8f })
+            {
+                if (!FindWallSpot(width, true, 0f, player, _exit != null ? _exit.Wall : null, out var spot, "the masked man's door")) continue;
+                _hisDoor = new Door { To = "nowhere", Wall = spot.wall, Inward = spot.n, Base = spot.p + spot.n * 0.01f };
+                Stand(_hisDoor, width, 2.1f);
+                break;
+            }
+            _lastDoorWall = last;                // the next room's door goes by the way out, not by this one
+            Debug.Log(_hisDoor != null ? $"{Tag} no hall and no furniture: the masked man will talk from behind a door on {_hisDoor.Wall.id}"
+                                       : $"{Tag} no hall, no furniture and no wall for another door: the masked man stays away");
+        }
+
+        /// <summary>Behind the free edge of the leaf, on the player's line of sight through the gap: his taped arm and part of the mask show.</summary>
+        Vector3 BehindTheGap(Door d)
+        {
+            const float depth = 0.35f;
+            Vector3 right = Vector3.Cross(Vector3.up, d.Inward);          // the leaf hangs on the left, seen from behind it
+            Vector3 gap = d.Base + right * (d.Width * 0.5f - HisGap * 0.5f);
+            Vector3 sight = RoomGeometry.DirOr(gap - PlayerLocal(), -d.Inward);
+            float slope = Vector3.Dot(sight, right) / Mathf.Max(0.3f, -Vector3.Dot(sight, d.Inward));
+            Vector3 at = gap - d.Inward * depth + right * (0.13f + Mathf.Clamp(slope * depth, -0.12f, 0.2f));
+            at.y = Room.FloorY;
+            return at;
+        }
+
+        /// <summary>Swings his door as he wants it. The wall behind it opens with it, and closes again when he has gone.</summary>
+        IEnumerator HisDoorMoves(Infiltrator him, Door d, System.Action<float> moved)
+        {
+            float wide = Mathf.Acos(1f - HisGap / d.Width) * Mathf.Rad2Deg, open = 0f;
+            WallBreacher.Opening hole = null;
+            GameObject dark = null;
+            while (d.Leaf != null && (him != null || open > 0f))
+            {
+                bool want = him != null && him.Ajar;
+                if (want && hole == null)
+                {
+                    Vector3 centre = d.Base + Vector3.up * d.Height * 0.5f;
+                    hole = Breacher.Open("glass", centre, d.Inward, d.Width, d.Height, 0.05f);
+                    dark = Views.Build("dark_room", centre, d.Inward, d.Width, d.Height, Room.FloorY);
+                    _pieces.Add(dark);
+                }
+                float before = open;
+                open = Mathf.MoveTowards(open, want ? 1f : 0f, Time.deltaTime / (want ? 1.1f : 0.35f));
+                if (before == 0f && open > 0f) Staging.PlayOnce(transform, CreakClip, d.Base + Vector3.up * 1.2f, 0.8f);
+                if (before > 0f && open == 0f) Staging.PlayOnce(transform, DoorClip, d.Base + Vector3.up, 0.6f);
+                d.Leaf.localRotation = Quaternion.Euler(0f, wide * Mathf.SmoothStep(0f, 1f, open), 0f);
+                moved(open);
+                yield return null;
+            }
+            if (hole != null && hole.Root != null) yield return Breacher.Close(hole, 0.1f);
+            if (dark != null) Destroy(dark);
         }
 
         void PutGunAway()
@@ -52,9 +118,20 @@ namespace Ri.AIQuest.Story
             Vector3 inward = Vector3.forward;
             if (_view != null) { foot = new Vector3(_view.Value.centre.x, Room.FloorY, _view.Value.centre.z); inward = _view.Value.inward; }
             Infiltrator him = null;
-            yield return Guards.Visit(Room, foot, inward, small && foot.HasValue, who => Gun != null && Gun.PointsAt(who.ChestPosition, 0.35f), who => him = who);
+            Infiltrator.DoorPlan behind = null;
+            var door = _hisDoor;
+            float ajar = 0f;
+            if (door != null)
+            {
+                Vector3 right = Vector3.Cross(Vector3.up, door.Inward), floor = new Vector3(door.Base.x, Room.FloorY, door.Base.z);
+                behind = new Infiltrator.DoorPlan { Dark = floor - door.Inward * 1.3f + right * 0.7f, Peek = () => BehindTheGap(door), IsOpen = () => ajar >= 1f, IsShut = () => ajar <= 0f };
+                foot = floor;                      // his words stay on the room's side of this wall
+                inward = door.Inward;
+            }
+            yield return Guards.Visit(Room, foot, inward, small && foot.HasValue, who => Gun != null && Gun.PointsAt(who.ChestPosition, 0.35f), who => him = who, behind);
             if (him != null)
             {
+                if (door != null) StartCoroutine(HisDoorMoves(him, door, o => ajar = o));
                 SetState("gallery: someone at the far end");
                 yield return Conversation(him, foot, inward);
                 while (him != null && !him.Dead) yield return null;

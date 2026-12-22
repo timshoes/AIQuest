@@ -93,6 +93,36 @@ namespace Ri.AIQuest.Story
         }
 
         /// <summary>
+        /// The back of a sheet that lies face up: a canvas on its underside, the right way up when the sheet is
+        /// turned over sideways, like a page. <paramref name="under"/> is how far below the sheet's pivot.
+        /// </summary>
+        public static Transform Back(string name, Transform sheet, float under, Vector2 size, float scale)
+            => MansionSequence.WorldCanvas(name, sheet, new Vector3(0f, -under, 0f), Quaternion.LookRotation(Vector3.up, Vector3.forward), size, scale, out _);
+
+        /// <summary>Counted by hand in the same red pencil: strokes in a row, the last one circled.</summary>
+        public static void RedCount(Transform canvas, int count, float height)
+        {
+            var ink = new Color(0.74f, 0.1f, 0.08f, 1f);
+            var rng = new System.Random(count);
+            float R(float by) => ((float)rng.NextDouble() - 0.5f) * by;
+            float step = height * 0.55f;
+            for (int i = 0; i < count; i++)
+            {
+                float x = (i - (count - 1) * 0.5f) * step + R(step * 0.2f);
+                Vector2 a = new Vector2(x + R(height * 0.14f), height * (0.5f + R(0.14f))), b = new Vector2(x + R(height * 0.14f), -height * (0.5f + R(0.14f)));
+                MansionSequence.Line(canvas, a, b, height * 0.07f, ink);
+                if (i < count - 1) continue;
+                const int parts = 18;
+                Vector2 At(int k)
+                {
+                    float t = (k + 1.5f) / parts * Mathf.PI * 2f * 1.06f, r = 1f + 0.05f * Mathf.Sin(t * 2.3f);   // goes round a little too far, as a hand does
+                    return new Vector2(x + Mathf.Cos(t) * height * 0.42f * r, Mathf.Sin(t) * height * 0.86f * r);
+                }
+                for (int k = 0; k < parts; k++) MansionSequence.Line(canvas, At(k), At(k + 1), height * 0.06f, ink);
+            }
+        }
+
+        /// <summary>
         /// The player's own room as a plan, seen from above: walls, furniture outlines, doors and windows.
         /// Returns how a place in the room maps onto the canvas. Drawn on the device from the room model.
         /// </summary>

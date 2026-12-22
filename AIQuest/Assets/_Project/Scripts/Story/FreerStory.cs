@@ -28,7 +28,8 @@ namespace Ri.AIQuest.Story
         public float leave_seconds = 12f;
         public float min_distance = 2.5f;
         public string order_card = "Go in loud.\nThe owner must be able to travel.";
-        public string plan_note = "Owner home from nine.";   // same hand, on the plan in the basement
+        public int order_card_strokes = 10;                   // on its back, the last one circled
+        public string plan_note = "Owner will be home.";   // same hand, on the plan in the basement
         public string opens = "I've never seen you before.";
         public float silence_seconds = 8f;
         public TenthManReplies replies = new TenthManReplies();
@@ -109,6 +110,7 @@ namespace Ri.AIQuest.Story
         public int version;
         public StuckTimes stuck = new StuckTimes();
         public TicketData ticket = new TicketData();
+        public string letter_back = "It knocks back.\nDo not answer.";   // the crew's blue ink, on the back of the study letter
         public TenthManData tenth_man = new TenthManData();
         public CourierData courier = new CourierData();
         public SafeRoutes safe = new SafeRoutes();
