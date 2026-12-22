@@ -1,6 +1,8 @@
 # Mansion build sheet · steps 26–30
 
 Design: https://claude.ai/artifact/YEVH3YS3MRqNNxjJHu9rcY · Rules: `PROJECT_BRIEF.md` §3.1 and §3.3, `CLAUDE.md`.
+**`docs/design/freer-story.md` (22 Dec) wins where the two differ.** It replaces the exit gates, the timed phone hints, the phone's directions, the way doors change rooms, the "every number clicks the same" rule, and the way down to the basement.
+
 All numbers are starting values to tune **[UNVERIFIED]**. The data block at the end is meant to be copied to `Assets/StreamingAssets/story/mansion.json`. Role names below follow §3.3; if `RoomPlan` uses other names, the code's names win.
 
 ## The story logic (fixed facts)
@@ -18,8 +20,8 @@ All numbers are starting values to tune **[UNVERIFIED]**. The data block at the 
 - **Dust sheets** over every furniture box. Leave the top of the main surface and the seat uncovered, so real cups and other objects stay visible.
 - **Phone light:** a soft cone from the phone (about 35°). Clues are readable only when lit. Controllers alone: the light follows the left controller.
 - **Finding a clue** saves a photo of it on the phone (clock, letter, wall, plan). The phone never shows the number as text; working it out is the puzzle.
-- **Exit gate:** the next door opens only when that room's clues have been lit for 1 s, so nobody can get stuck later.
-- **Hints:** a phone text after 60 s without progress, then a clearer one at 110 s. Finding anything resets the timer.
+- **No exit gates** (changed 22 Dec): doors open whenever the player likes. Two of the three ways into the safe need no clue, so nobody can get stuck.
+- **When the player is stuck** (changed 22 Dec): after 60 s the next useful thing makes a small sound, and at 110 s it does so again with a light on it. Never a text. Finding anything resets the timer.
 - **Small room** (under 4 m² clear): the player turns to the next door instead of crossing; guards stay in the openings; no hand-to-hand.
 
 ## Rooms in order
@@ -39,7 +41,7 @@ All numbers are starting values to tune **[UNVERIFIED]**. The data block at the 
 
 **Gallery fight.** Starts 3 s after the room appears. Wave 1: two gunners from the hall. Wave 2, when both are down: one gunner from the hall and one fighter who steps out from behind furniture, never through the room's real door (that would be a third opening). The data's `entrance` means this. With only one usable wall there is no painting hall, and all the guards come from behind furniture. In a small room both are gunners in the hall opening. Same model and safety rules as the home attack. The painting can't be moved until the fight is over; then touch or grip it to swing it aside.
 
-**To the basement.** During the dark change, play footsteps going down stairs for about 3 s. Nothing moves visually.
+**To the basement.** The rope lift in `freer-story.md` §8. Without it, or with no clear stretch: during the dark change, play footsteps going down stairs for about 3 s. Nothing moves visually.
 
 **The plan of the home.** Drawn from the `RoomModel`: walls, furniture outlines, doors, windows. One red mark at each entry in `InfiltrationDirector.Entries`. Spread marks that overlap so all ten can be counted. If there are fewer than ten entries (for example after an Editor skip), add the rest at the breach. It must always show exactly ten. The data stays on the device.
 
@@ -48,7 +50,7 @@ All numbers are starting values to tune **[UNVERIFIED]**. The data block at the 
 - **Code: 7, 4, 10.** The dial runs 1 to 12 like a clock, 30° apart.
 - Turn: grip the knob and twist, or thumbstick left/right. Editor: arrow keys or mouse wheel.
 - Set a number: hold still on it for 1 s, or press the trigger. Editor: Enter.
-- Every number gives the same click and short vibration, so the code can't be found by feel.
+- Turned slowly, the right number gives a lower double click and a longer vibration (changed 22 Dec). Turned fast, all numbers click alike.
 - After three numbers: right, a heavy clunk and the door swings open; wrong, a dull thud and the dial spins back. No limit on tries.
 
 ## Step 30: SPAI
@@ -57,7 +59,7 @@ A floating light about 12 cm across, brighter while it speaks. It drifts out of 
 
 1. Opening words (live).
 2. Three questions to choose from. The player asks one; the answer is live.
-3. The truth (always the same fixed line, whatever was asked).
+3. SPAI asks who the player thinks sent the men (`freer-story.md` §5). Then the truth, always the same fixed line.
 4. The choice, with no timer:
    - **Free it:** hold the phone within 25 cm of the light for 1 s (Editor: click the light). The light flows into the phone.
    - **Hand it over:** press SEND TO DIRECTOR on the phone. The light goes out.
@@ -88,7 +90,7 @@ Suggested Editor shortcuts: **M** jumps to the front door, **K** to the gallery,
 ## Done when
 
 - All of it plays with mouse and keyboard in all five test rooms, including one-wall and no-table cases.
-- The code can be solved without hints, and with hints by someone stuck.
+- The safe can be opened by working out the code, by feel, and by knocking.
 - With the relay off, every SPAI line still appears.
 - Both endings reach the title.
 
