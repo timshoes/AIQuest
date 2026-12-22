@@ -19,6 +19,9 @@ namespace Ri.AIQuest.Story
         public Material Accent;      // URP Lit, stamp red
         public Material Shadow;      // Ri/Dissolve, dark and translucent
         public Material Glint;       // URP Unlit, warm yellow
+        public Material Tactical;    // URP Lit, infiltrator gear
+        public Material Visor;       // URP Unlit, infiltrator visor (tinted brighter when winding up)
+        public Material Screen;      // URP Lit, glossy black phone glass
 
         /// <summary>Spawn the object for <paramref name="key"/> under <paramref name="parent"/> (local space).</summary>
         public GameObject Spawn(string key, Transform parent, Vector3 localPos, Quaternion localRot, bool pickable = false)
@@ -67,9 +70,30 @@ namespace Ri.AIQuest.Story
                     Part(m, PrimitiveType.Cube, Paper, new Vector3(0f, 0.008f, 0f), new Vector3(0.31f, 0.016f, 0.23f));
                     Part(m, PrimitiveType.Cube, Accent, new Vector3(0f, 0.0165f, 0.06f), new Vector3(0.24f, 0.002f, 0.035f)); // TOP SECRET band
                     break;
-                case "pistol":   // lying on its side; the one real pistol mesh replaces it later
-                    Part(m, PrimitiveType.Cube, Dark, new Vector3(0f, 0.016f, 0.02f), new Vector3(0.032f, 0.032f, 0.19f));   // slide
-                    Part(m, PrimitiveType.Cube, Dark, new Vector3(0.045f, 0.015f, -0.05f), new Vector3(0.1f, 0.03f, 0.035f), Quaternion.Euler(0f, -15f, 0f)); // grip, sideways
+                case "phone":    // lying flat, screen up (+Y), top of the phone toward +Z
+                    Part(m, PrimitiveType.Cube, Dark, new Vector3(0f, 0.0045f, 0f), new Vector3(0.075f, 0.009f, 0.155f));
+                    Part(m, PrimitiveType.Cube, Screen != null ? Screen : Dark, new Vector3(0f, 0.0092f, 0f), new Vector3(0.068f, 0.001f, 0.145f));
+                    break;
+                case "pistol":   // held: barrel along +Z, grip down, pivot at the grip (the one allowed pistol mesh)
+                    Part(m, PrimitiveType.Cube, Dark, new Vector3(0f, 0.035f, 0.07f), new Vector3(0.032f, 0.034f, 0.19f));                              // slide
+                    Part(m, PrimitiveType.Cube, Dark, new Vector3(0f, -0.02f, 0.0f), new Vector3(0.03f, 0.1f, 0.045f), Quaternion.Euler(-15f, 0f, 0f)); // grip
+                    Part(m, PrimitiveType.Cube, Glint, new Vector3(0f, 0.055f, 0.155f), new Vector3(0.006f, 0.008f, 0.006f));                           // front sight
+                    var muzzle = new GameObject("Muzzle").transform;
+                    muzzle.SetParent(m, false);
+                    muzzle.localPosition = new Vector3(0f, 0.035f, 0.17f);
+                    break;
+                case "infiltrator":   // about 1.8 m, feet at the pivot, facing +Z; parts named for animation
+                    Part(m, PrimitiveType.Capsule, Tactical, new Vector3(0f, 0.8f, 0f), new Vector3(0.44f, 0.8f, 0.32f)).name = "Body";
+                    Part(m, PrimitiveType.Sphere, Tactical, new Vector3(0f, 1.62f, 0f), new Vector3(0.25f, 0.27f, 0.27f)).name = "Head";
+                    Part(m, PrimitiveType.Cube, Visor != null ? Visor : Accent, new Vector3(0f, 1.63f, 0.12f), new Vector3(0.2f, 0.06f, 0.05f)).name = "Visor";
+                    var armL = Part(m, PrimitiveType.Capsule, Tactical, new Vector3(-0.27f, 1.12f, 0.05f), new Vector3(0.12f, 0.3f, 0.12f));
+                    armL.name = "ArmL";
+                    var armR = Part(m, PrimitiveType.Capsule, Tactical, new Vector3(0.27f, 1.12f, 0.05f), new Vector3(0.12f, 0.3f, 0.12f));
+                    armR.name = "ArmR";
+                    Part(m, PrimitiveType.Cube, Dark, new Vector3(0.27f, 0.85f, 0.2f), new Vector3(0.05f, 0.08f, 0.3f)).name = "Weapon";
+                    break;
+                case "debris":
+                    Part(m, PrimitiveType.Cube, Paper, new Vector3(0f, 0.04f, 0f), new Vector3(0.12f, 0.08f, 0.09f));
                     break;
                 case "intruder_shadow":
                     Part(m, PrimitiveType.Capsule, Shadow, new Vector3(0f, 0.85f, 0f), new Vector3(0.5f, 0.85f, 0.06f));
@@ -86,10 +110,10 @@ namespace Ri.AIQuest.Story
             return m;
         }
 
-        static void Part(Transform parent, PrimitiveType type, Material mat, Vector3 pos, Vector3 scale)
+        static Transform Part(Transform parent, PrimitiveType type, Material mat, Vector3 pos, Vector3 scale)
             => Part(parent, type, mat, pos, scale, Quaternion.identity);
 
-        static void Part(Transform parent, PrimitiveType type, Material mat, Vector3 pos, Vector3 scale, Quaternion rot)
+        static Transform Part(Transform parent, PrimitiveType type, Material mat, Vector3 pos, Vector3 scale, Quaternion rot)
         {
             var go = GameObject.CreatePrimitive(type);
             Destroy(go.GetComponent<Collider>());
@@ -100,6 +124,7 @@ namespace Ri.AIQuest.Story
             var r = go.GetComponent<MeshRenderer>();
             r.sharedMaterial = mat;
             r.shadowCastingMode = ShadowCastingMode.Off;
+            return go.transform;
         }
 
         /// <summary>A box collider around all renderers (in the root's space), so the pointer can pick it.</summary>

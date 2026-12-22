@@ -1,6 +1,8 @@
 // Writes depth but no colour, before ordinary geometry. Applied to the room mesh (or furniture
 // boxes), it hides virtual objects behind real furniture while the passthrough image stays visible
 // (the colour buffer keeps its transparent clear colour). Single-pass-instanced stereo safe.
+// Stencil: skips pixels marked 1 by Ri/Breach (a blown-open hole, a broken window), so virtual
+// things behind the wall show through the hole and stay hidden everywhere else.
 Shader "Ri/DepthOnly"
 {
     SubShader
@@ -15,6 +17,7 @@ Shader "Ri/DepthOnly"
             ZTest LEqual
             ColorMask 0
             Cull Off
+            Stencil { Ref 1 Comp NotEqual }
 
             HLSLPROGRAM
             #pragma vertex vert
@@ -58,6 +61,7 @@ Shader "Ri/DepthOnly"
             ZWrite On
             ColorMask R
             Cull Off
+            Stencil { Ref 1 Comp NotEqual }
 
             HLSLPROGRAM
             #pragma vertex vert
