@@ -9,6 +9,9 @@ Shader "Ri/Night"
         _Lit ("Phone Light", Range(0, 1)) = 0
         _Reach ("Pool Radius (m)", Float) = 0.8
         _Hit ("Pool Centre (world)", Vector) = (0, 0, 0, 0)
+        _Lit2 ("Other Light", Range(0, 1)) = 0
+        _Reach2 ("Other Pool Radius (m)", Float) = 0.8
+        _Hit2 ("Other Pool Centre (world)", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {
@@ -30,9 +33,12 @@ Shader "Ri/Night"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _Hit;
+                float4 _Hit2;
                 float _Reach;
+                float _Reach2;
                 half _Dark;
                 half _Lit;
+                half _Lit2;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -49,16 +55,23 @@ Shader "Ri/Night"
                 return o;
             }
 
+            // 1 in the middle of a pool of light, 0 outside it.
+            float Pool(float3 eye, float3 dir, float3 hit, float reach)
+            {
+                float3 toHit = hit - eye;
+                float dist = max(length(toHit), 0.1);
+                float along = dot(dir, toHit / dist);
+                float across = sqrt(saturate(1.0 - along * along)) * dist;      // how far this pixel is from the pool's centre
+                return along > 0.0 ? 1.0 - smoothstep(reach * 0.35, reach, across) : 0.0;
+            }
+
             half4 frag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 float3 eye = GetCameraPositionWS();
-                float3 toHit = _Hit.xyz - eye;
-                float dist = max(length(toHit), 0.1);
-                float along = dot(normalize(input.posWS - eye), toHit / dist);
-                float across = sqrt(saturate(1.0 - along * along)) * dist;      // how far this pixel is from the pool's centre
-                float pool = along > 0.0 ? 1.0 - smoothstep(_Reach * 0.35, _Reach, across) : 0.0;
-                return half4(0, 0, 0, _Dark * (1.0 - 0.9 * _Lit * pool));
+                float3 dir = normalize(input.posWS - eye);
+                float light = max(_Lit * Pool(eye, dir, _Hit.xyz, _Reach), _Lit2 * Pool(eye, dir, _Hit2.xyz, _Reach2));
+                return half4(0, 0, 0, _Dark * (1.0 - 0.9 * light));
             }
             ENDHLSL
         }

@@ -266,7 +266,17 @@ namespace Ri.AIQuest.Story
             _safeInward = n;
             var dial = safe.AddComponent<SafeDial>();
             dial.Init(_data.code, _data.dial.min, _data.dial.max, _data.dial.hold_seconds);
+            var routes = FreerStory.Current.safe;
+            dial.SlowSeconds = routes.listen_seconds_per_number;
             dial.Touched += _stuck.Progress;
+            var knocks = safe.AddComponent<SafeKnocks>();
+            knocks.Init(dial, _data.code, routes, HaloMaterial, SafeKnockClip);
+            knocks.Knocked += _stuck.Progress;
+            dial.Knocks = knocks;
+            _noise = false;
+            _guardNear = false;
+            dial.Wrong += () => { _noise = true; if (dial.WrongTries == routes.wrong_codes_before_guard) StartCoroutine(GuardLooksIn(dial, knocks)); };
+            knocks.Knocked += () => _noise = true;
 
             var plan = room.Piece("home_plan");
             Transform planAt = null;
@@ -276,7 +286,7 @@ namespace Ri.AIQuest.Story
 
             var fx = ScreenFx.Instance;
             if (fx != null) yield return fx.Fade(1f, 0f, 1.2f);
-            StartCoroutine(KnockFromInside(safe.transform));
+            StartCoroutine(KnockFromInside(knocks));
             _stuck.Notice(safe.transform);
             _stuck.Notice(planAt);
             _stuck.Watch(() => planAt != null && !_found.Contains("plan on the wall") ? (planAt, RustleClip) : (_safe, SafeKnockClip));
@@ -293,24 +303,73 @@ namespace Ri.AIQuest.Story
                     if (!planFound && lit >= LitSeconds) { planFound = true; Found("plan on the wall", planAt.position, 0.6f); PlayerDeeds.Handwriting("the plan"); }
                 }
                 nextSteps -= Time.deltaTime;
-                if (nextSteps <= 0f)
+                if (nextSteps <= 0f && !_guardNear)
                 {
                     nextSteps = 14f;   // someone walks overhead
                     StartCoroutine(Overhead(player));
                 }
                 yield return null;
             }
+            while (_guardNear) yield return null;   // nobody wakes while he is there
             _stuck.Stop();
+            bool reasoned = _found.Contains("clock") && _found.Contains("wall behind the painting") && _found.Contains("plan on the wall");
+            PlayerDeeds.SetSafeRoute(knocks.CodeHeard ? "contact" : reasoned ? "reason" : "feel");
             SetState("safe open");
         }
 
         /// <summary>One slow knock, from inside the safe. Nothing else in the room moves.</summary>
-        IEnumerator KnockFromInside(Transform safe)
+        IEnumerator KnockFromInside(SafeKnocks safe)
         {
             yield return new WaitForSeconds(2.5f);
             if (safe == null) yield break;
             Debug.Log($"{Tag} one knock from inside the safe");
-            Staging.PlayOnce(transform, SafeKnockClip, safe.localPosition, 1f);
+            safe.FromInside();
+        }
+
+        bool _noise, _guardNear;
+
+        /// <summary>
+        /// Three wrong codes are heard upstairs. The footsteps stop, then one guard comes down the corridor and
+        /// looks the room over for a while. Quiet and out of his light, the player is left alone. Once per game.
+        /// </summary>
+        IEnumerator GuardLooksIn(SafeDial dial, SafeKnocks knocks)
+        {
+            _guardNear = true;
+            Debug.Log($"{Tag} the footsteps overhead stop: someone heard the safe");
+            yield return new WaitForSeconds(4f);
+            if (dial == null || dial.Open) { _guardNear = false; yield break; }
+            Vector3 n = _view != null ? _view.Value.inward : _safeInward;
+            Vector3 foot = _view != null ? new Vector3(_view.Value.centre.x, Room.FloorY, _view.Value.centre.z) : new Vector3(_safe.localPosition.x, Room.FloorY, _safe.localPosition.z);
+            var steps = NewSource("Guard Coming", foot - n * 6f, 1f);
+            _pieces.Add(steps.gameObject);
+            knocks.Hush = true;
+            for (int i = 0; i < 5 && steps != null; i++)
+            {
+                steps.transform.localPosition = foot - n * (6f - i * 0.7f);
+                steps.PlayOneShot(FootstepClip, 0.7f);
+                yield return new WaitForSeconds(0.6f);
+            }
+            if (_view == null || Guards == null || dial.Open)
+            {
+                // No corridor to see: he stops outside, listens, and goes.
+                Debug.Log($"{Tag} no corridor view: the guard is only heard");
+                yield return new WaitForSeconds(6f);
+                for (int i = 0; i < 6 && steps != null; i++) { steps.PlayOneShot(FootstepClip, 0.6f - i * 0.09f); yield return new WaitForSeconds(0.6f); }
+            }
+            else
+            {
+                _noise = false;
+                bool Heard() { bool heard = _noise; _noise = false; return heard; }
+                yield return Guards.LookIn(Room, foot - n * 5.5f, foot - n * 0.45f, foot + n * 0.8f, 8f, Heard,
+                    (who, light) => { if (Night != null) Night.OtherTorch = light; },
+                    () => { dial.Locked = true; DrawGun(); });
+                if (Night != null) Night.OtherTorch = null;
+                if (dial.Locked && Gun != null) Gun.Holster();
+                _phone.Blocked = null;
+            }
+            dial.Locked = false;
+            knocks.Hush = false;
+            _guardNear = false;
         }
 
         IEnumerator Overhead(Vector3 player)

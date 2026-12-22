@@ -496,6 +496,20 @@ namespace Ri.AIQuest.Story
             return Make("SafeKnock", d);
         }
 
+        /// <summary>Something falling into place behind a dial: two low clicks, close together.</summary>
+        public static AudioClip Tumbler()
+        {
+            int n = (int)(Rate * 0.22f);
+            var d = new float[n];
+            foreach (float at in new[] { 0f, 0.075f })
+                for (int i = (int)(at * Rate); i < n; i++)
+                {
+                    float t = i / (float)Rate - at;
+                    d[i] += (Mathf.Sin(2f * Mathf.PI * 310f * t) * 0.6f + Mathf.Sin(2f * Mathf.PI * 1240f * t) * 0.2f) * Mathf.Exp(-t * 70f) * (at > 0f ? 1f : 0.7f);
+                }
+            return Make("Tumbler", d);
+        }
+
         /// <summary>A rubber stamp coming down on paper.</summary>
         public static AudioClip Stamp()
         {

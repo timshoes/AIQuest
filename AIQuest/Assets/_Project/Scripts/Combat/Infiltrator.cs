@@ -46,6 +46,12 @@ namespace Ri.AIQuest.Combat
         public float LeaveSeconds = 12f;
         public Material TapeMaterial;         // a strip of tape round his left upper arm
         public Func<Infiltrator, Vector3, KeyValuePair<Vector3, Vector3>> WayOut;   // player's feet -> inside and outside of an opening
+        [Header("One who only looks in (see InfiltrationDirector.LookIn)")]
+        public float WatchSeconds;
+        public Vector3 EnterTo;               // where he comes in to if he notices the player
+        public Light Torch;                   // on his gun
+        public Func<bool> Noise;              // did the player just make a sound?
+        public bool Alerted { get; private set; }
         public Material ProjectileMaterial;
         public AudioClip HitClip, FireClip, SwingClip, WarnClip, StepClip;
 
@@ -213,6 +219,7 @@ namespace Ri.AIQuest.Combat
                 Vector3 dir = _space.TransformDirection(_motion.GunDir);
                 _gun.rotation = Quaternion.LookRotation(dir, Vector3.up);
                 _gun.position = hand.position + dir * 0.07f;
+                if (Torch != null) Torch.transform.SetPositionAndRotation(_muzzle.position, _gun.rotation);
             }
             bool warn = _warn > 0f;
             if (_warning.gameObject.activeSelf != warn) _warning.gameObject.SetActive(warn);
@@ -306,7 +313,16 @@ namespace Ri.AIQuest.Combat
             {
                 // Through the opening, low and quick.
                 _motion.Crouch = 0.25f;
-                yield return Walk(new List<Vector3> { _inside }, RunSpeed, false);
+                yield return Walk(new List<Vector3> { _inside }, WatchSeconds > 0f && !Alerted ? WalkSpeed : RunSpeed, false);
+                if (WatchSeconds > 0f)
+                {
+                    if (!Alerted) yield return Watch();
+                    if (!Alerted) yield break;                 // gone again
+                    _motion.Aim = 0f;
+                    if (Torch != null) Torch.enabled = false;
+                    _inside = EnterTo;
+                    yield return Walk(new List<Vector3> { _inside }, RunSpeed, false);
+                }
                 _entered = true;
             }
             if (HoldsFire) { yield return StandDown(); yield break; }
@@ -375,6 +391,45 @@ namespace Ri.AIQuest.Combat
             if (_counted) return;
             _counted = true;
             Left?.Invoke(this);
+        }
+
+        // ---------------------------------------------- the one who only looks in
+
+        /// <summary>
+        /// He stands at the opening and lets his light wander over the room. He notices a noise, or someone who
+        /// stays in the light for half a second. Otherwise he goes back the way he came.
+        /// </summary>
+        IEnumerator Watch()
+        {
+            Vector3 cameFrom = _motion.Root - RoomGeometry.DirOr(EnterTo - _motion.Root, Vector3.forward) * 5f;
+            float ahead = Heading(EnterTo - _motion.Root, _motion.Yaw), seen = 0f;
+            _motion.Crouch = 0f;
+            _motion.Aim = 1f;
+            for (float t = 0f; t < WatchSeconds && !Alerted; t += Time.deltaTime)
+            {
+                float turn = 34f * Mathf.Sin(t / WatchSeconds * Mathf.PI * 2f * 1.25f);
+                _motion.Yaw = Mathf.MoveTowardsAngle(_motion.Yaw, ahead + turn * 0.6f, 90f * Time.deltaTime);
+                _motion.AimAt = _motion.Root + Quaternion.Euler(0f, ahead + turn, 0f) * new Vector3(0f, 0.75f + 0.35f * Mathf.Sin(t * 1.7f), 3.2f);
+                if (Torch != null)
+                {
+                    Vector3 to = _space.TransformPoint(PlayerHead + Vector3.down * 0.25f) - Torch.transform.position;
+                    seen = Vector3.Angle(Torch.transform.forward, to) < Torch.spotAngle * 0.5f ? seen + Time.deltaTime : 0f;
+                }
+                if (seen > 0.5f || (Noise != null && Noise())) Notice(seen > 0.5f ? "sees the player in his light" : "heard something");
+                yield return null;
+            }
+            if (Alerted) yield break;
+            Debug.Log($"{Tag} {name} saw nothing and goes");
+            _motion.Aim = 0f;
+            yield return Walk(new List<Vector3> { cameFrom }, WalkSpeed, false);
+            Count();
+            Destroy(gameObject);
+        }
+
+        void Notice(string how)
+        {
+            Alerted = true;
+            Debug.Log($"{Tag} {name} {how}");
         }
 
         // ---------------------------------------------- gunner
@@ -683,6 +738,7 @@ namespace Ri.AIQuest.Combat
                          : kind == "throw" ? ThrowDamage
                          : (head ? HeadPunch : arm ? ArmPunch : BodyPunch) * power * (Held ? 1.4f : 1f);
             Health -= damage;
+            if (WatchSeconds > 0f && !Alerted) Notice("was hit");
             if (kind != "throw") WasHit?.Invoke(shot ? (head ? "headshot" : "gunshot") : "punch");
             if (HitClip != null) _audio.PlayOneShot(HitClip, 1f);
             Debug.Log($"{Tag} {name} hit: {kind} to the {region}, {damage:F0} damage, health {Mathf.Max(0f, Health):F0}");
@@ -852,6 +908,7 @@ namespace Ri.AIQuest.Combat
             StopAllCoroutines();
             _hand = null;
             _warning.gameObject.SetActive(false);
+            if (Torch != null) Torch.enabled = false;
             if (_visor != null) Tint(_visor, new Color(0.05f, 0.02f, 0.02f));
             _zones.Off();
             // A headshot drops him where he stands; a body shot takes his knees first; a punch topples him.

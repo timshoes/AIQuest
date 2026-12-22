@@ -224,7 +224,51 @@ namespace Ri.AIQuest.Combat
             _custom = null;
         }
 
-        IEnumerator SpawnThrough(string kind, string role, bool tenth = false)
+        /// <summary>
+        /// One guard comes to an opening, looks the room over with the light on his gun for
+        /// <paramref name="seconds"/> and goes, unless he hears <paramref name="noise"/> or finds the player in
+        /// his light. Then it is a fight; <paramref name="noticed"/> is called once.
+        /// </summary>
+        public IEnumerator LookIn(RoomModel room, Vector3 from, Vector3 opening, Vector3 enterTo, float seconds, Func<bool> noise, Action<Infiltrator, Light> ready, Action noticed)
+        {
+            _room = room;
+            _side = true;
+            _noCover = RoomPlan.ClearFloor(room) < 4f;
+            _sideDefeated = 0;
+            _custom = new Dictionary<string, KeyValuePair<Vector3, Vector3>> { ["look"] = new KeyValuePair<Vector3, Vector3>(from, opening) };
+            PrepareField(room, !_noCover);
+            Infiltrator who = null;
+            yield return SpawnThrough("look", "gunner", before: inf =>
+            {
+                who = inf;
+                inf.WatchSeconds = seconds;
+                inf.EnterTo = _noCover ? opening : _field.Path.NearestFree(enterTo);
+                inf.Noise = noise;
+                var torch = new GameObject("Guard's Light").AddComponent<Light>();
+                torch.transform.SetParent(inf.transform, false);
+                torch.type = LightType.Spot;
+                torch.spotAngle = 26f;
+                torch.innerSpotAngle = 14f;
+                torch.range = 7f;
+                torch.intensity = 3f;
+                torch.color = new Color(1f, 0.96f, 0.85f);
+                torch.shadows = LightShadows.None;
+                inf.Torch = torch;
+                inf.Left += gone => _alive.Remove(gone);
+                ready?.Invoke(inf, torch);
+            });
+            bool told = false;
+            while (_alive.Count > 0)
+            {
+                if (!told && who != null && who.Alerted) { told = true; noticed?.Invoke(); }
+                yield return null;
+            }
+            Debug.Log($"{Tag} the guard who looked in: {(told ? "fought" : "left")}");
+            _side = false;
+            _custom = null;
+        }
+
+        IEnumerator SpawnThrough(string kind, string role, bool tenth = false, Action<Infiltrator> before = null)
         {
             Vector3 player = PlayerLocal();
             if (!TryEntrance(kind, player, out var outside, out var inside, out var how))
@@ -280,6 +324,7 @@ namespace Ri.AIQuest.Combat
                 inf.WayOut = (who, at) => WayOut(cameTo, cameFrom, at, who.StopDistance);
                 inf.Left += OnLeft;
             }
+            before?.Invoke(inf);
             if (!_side) inf.WasHit += how => { if (how == "gunshot" || how == "headshot") Hits++; else Punches++; };
             if (!_side && cover != null && !cover.Cover.standIn && !CoverUsed.Contains(cover.Cover.label)) CoverUsed.Add(cover.Cover.label);
             var gun = Props.Spawn("pistol", go.transform, Vector3.zero, Quaternion.identity);

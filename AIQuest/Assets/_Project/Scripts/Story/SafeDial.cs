@@ -14,7 +14,9 @@ namespace Ri.AIQuest.Story
     ///   Headset: grip the knob and twist, or thumbstick left/right; hold still for a second or pull
     ///   the trigger to set a number.
     ///   Editor: left/right arrows or the mouse wheel to turn, Enter to set.
-    /// Every number clicks the same, so the code can't be found by feel. A wrong code only spins back.
+    /// Turned slowly, the right number for the position being set answers differently: a lower double click
+    /// and a longer buzz, clearer with the head close or a hand flat on the door. Turned fast, all numbers
+    /// click alike. A wrong code only spins back.
     /// </summary>
     public class SafeDial : MonoBehaviour
     {
@@ -29,6 +31,14 @@ namespace Ri.AIQuest.Story
         public int Value { get; private set; }
         /// <summary>Raised for every number set and every wrong try: the player is making progress.</summary>
         public event Action Touched;
+        /// <summary>Raised when a whole wrong code was tried.</summary>
+        public event Action Wrong;
+        /// <summary>Nothing turns while there is something else to deal with.</summary>
+        public bool Locked;
+        /// <summary>Seconds a number needs before the next one, for the dial to give itself away.</summary>
+        public float SlowSeconds = 0.4f;
+        public SafeKnocks Knocks;
+        public bool Twisting(Hand h) => _twisting == (int)h;
 
         int[] _code;
         int _min, _count;
@@ -41,7 +51,8 @@ namespace Ri.AIQuest.Story
         int _twisting = -1;
         Vector3 _prevUp;
         AudioSource _audio;
-        AudioClip _click, _clunk, _thud;
+        AudioClip _click, _clunk, _thud, _tumbler;
+        float _changedAt;
         InputAction _trigger, _stick;
 
         public void Init(int[] code, int min, int max, float holdSeconds)
@@ -70,6 +81,7 @@ namespace Ri.AIQuest.Story
             _audio.maxDistance = 10f;
             _audio.rolloffMode = AudioRolloffMode.Linear;
             _click = ProceduralSfx.FobClick();
+            _tumbler = ProceduralSfx.Tumbler();
             _clunk = ProceduralSfx.Clunk();
             _thud = ProceduralSfx.Thud();
 
@@ -102,6 +114,7 @@ namespace Ri.AIQuest.Story
         void Update()
         {
             if (_code == null || Open || _busy) return;
+            if (Locked) { _twisting = -1; return; }
             if (XRRig.XRActive) UpdateXR(); else UpdateEditor();
         }
 
@@ -151,7 +164,8 @@ namespace Ri.AIQuest.Story
             if (cam == null || Vector3.Distance(cam.transform.position, _dial.position) > ReachMetres) return;
             float x = _stick.ReadValue<float>();
             if (Mathf.Abs(x) > 0.6f && Time.time >= _nextStick) { _nextStick = Time.time + 0.25f; Turn(Mathf.Sign(x) * _step); }
-            if (_trigger.WasPressedThisFrame()) StartCoroutine(Commit());
+            bool onDoor = _twisting < 0 && Knocks != null && (Knocks.Touching(Hand.Left) || Knocks.Touching(Hand.Right));   // that trigger is a knock
+            if (_trigger.WasPressedThisFrame() && !onDoor) StartCoroutine(Commit());
         }
 
         /// <summary>Positive = clockwise as the player sees it (a positive turn about the axis pointing at them).</summary>
@@ -164,7 +178,10 @@ namespace Ri.AIQuest.Story
             Value = v;
             _moved = true;
             _still = 0f;
-            Click(0.25f);
+            bool slow = Time.time - _changedAt >= SlowSeconds * 0.95f;
+            _changedAt = Time.time;
+            if (slow && _entered.Count < _code.Length && v == _code[_entered.Count]) Tumble();
+            else Click(0.25f);
         }
 
         int ValueAt(float angle)
@@ -178,6 +195,18 @@ namespace Ri.AIQuest.Story
         {
             _angle = Mathf.Round(_angle / _step) * _step;
             _dial.localRotation = Quaternion.Euler(0f, 0f, _angle);
+        }
+
+        /// <summary>The right number, passed slowly. Close by it is plain; from arm's length it is easy to miss.</summary>
+        void Tumble()
+        {
+            var cam = Camera.main;
+            bool close = cam != null && Vector3.Distance(cam.transform.position, _dial.position) < 0.6f;
+            if (Knocks != null) for (int i = 0; i < 2; i++) close |= _twisting != i && Knocks.Touching((Hand)i);
+            _audio.PlayOneShot(_tumbler, close ? 1f : 0.5f);
+            Haptics.Pulse(Hand.Left, close ? 0.7f : 0.4f, 0.12f);
+            Haptics.Pulse(Hand.Right, close ? 0.7f : 0.4f, 0.12f);
+            Debug.Log($"{Tag} {Value} clicks twice{(close ? " (listening close)" : "")}");
         }
 
         void Click(float strength)
@@ -225,6 +254,7 @@ namespace Ri.AIQuest.Story
                     yield break;
                 }
                 WrongTries++;
+                Wrong?.Invoke();
                 Debug.Log($"{Tag} wrong code (try {WrongTries}): dial spins back");
                 _audio.PlayOneShot(_thud, 0.7f);
                 float from = Mathf.Repeat(_angle, 360f);

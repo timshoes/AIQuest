@@ -21,10 +21,13 @@ namespace Ri.AIQuest.World
         MaterialPropertyBlock _block;
         float _level, _target;
         static readonly int DarkId = Shader.PropertyToID("_Dark"), LitId = Shader.PropertyToID("_Lit"),
-                            ReachId = Shader.PropertyToID("_Reach"), HitId = Shader.PropertyToID("_Hit");
+                            ReachId = Shader.PropertyToID("_Reach"), HitId = Shader.PropertyToID("_Hit"),
+                            Lit2Id = Shader.PropertyToID("_Lit2"), Reach2Id = Shader.PropertyToID("_Reach2"), Hit2Id = Shader.PropertyToID("_Hit2");
 
         /// <summary>The light in the player's hand, or null when it is off.</summary>
         public Light Torch { get; set; }
+        /// <summary>Someone else's light in the room, or null.</summary>
+        public Light OtherTorch { get; set; }
 
         public void Show(bool on)
         {
@@ -55,20 +58,27 @@ namespace Ri.AIQuest.World
             if (_box == null) Build();
             _box.enabled = true;
             _box.transform.position = cam.transform.position;
+            _block.SetFloat(DarkId, Darkness * _level);
+            Pool(Torch, HitId, ReachId, LitId);
+            Pool(OtherTorch, Hit2Id, Reach2Id, Lit2Id);
+            _box.SetPropertyBlock(_block);
+        }
+
+        /// <summary>Where a light lands on the real room, and how wide it is there.</summary>
+        void Pool(Light torch, int hitId, int reachId, int litId)
+        {
             float lit = 0f;
-            if (Torch != null && Torch.enabled)
+            if (torch != null && torch.enabled)
             {
-                var ray = new Ray(Torch.transform.position, Torch.transform.forward);
+                var ray = new Ray(torch.transform.position, torch.transform.forward);
                 Vector3 hit = ray.origin + ray.direction * 2.5f;
                 float far = 2.5f;
                 if (RoomFx.Instance != null && RoomFx.Instance.Trace(ray, out var p, out _, out float d)) { hit = p; far = d; }
-                lit = Mathf.Clamp01(1.25f - far / Torch.range);
-                _block.SetVector(HitId, hit);
-                _block.SetFloat(ReachId, Mathf.Max(0.15f, far * Mathf.Tan(Torch.spotAngle * 0.5f * Mathf.Deg2Rad)));
+                lit = Mathf.Clamp01(1.25f - far / torch.range);
+                _block.SetVector(hitId, hit);
+                _block.SetFloat(reachId, Mathf.Max(0.15f, far * Mathf.Tan(torch.spotAngle * 0.5f * Mathf.Deg2Rad)));
             }
-            _block.SetFloat(DarkId, Darkness * _level);
-            _block.SetFloat(LitId, lit);
-            _box.SetPropertyBlock(_block);
+            _block.SetFloat(litId, lit);
         }
     }
 }
