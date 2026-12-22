@@ -42,9 +42,8 @@ namespace Ri.AIQuest.Combat
 
         public Placeholders Props;
         public WallBreacher Breacher;
-        public Material FadeMaterial;
         public Material ProjectileMaterial;
-        public AudioClip GlassClip, DoorClip, HitClip, FireClip, SwingClip;
+        public AudioClip GlassClip, DoorClip, HitClip, FireClip, SwingClip, WarnClip;
 
         public int Defeated { get; private set; }
         public int Total => Waves.Sum(w => w.Count);
@@ -63,7 +62,9 @@ namespace Ri.AIQuest.Combat
         Dictionary<string, KeyValuePair<Vector3, Vector3>> _custom;   // kind -> outside, inside
 
         RoomModel _room;
-        readonly List<Infiltrator> _alive = new List<Infiltrator>();
+        FightField _field;
+        List<Infiltrator> _alive = new List<Infiltrator>();
+        readonly List<Infiltrator> _bodies = new List<Infiltrator>();   // stay where they fell until the scene changes
 
         /// <summary>Where each infiltrator came in (room-local, inside point), for the room miniature later in the story.</summary>
         public readonly List<KeyValuePair<string, Vector3>> Entries = new List<KeyValuePair<string, Vector3>>();
@@ -79,6 +80,7 @@ namespace Ri.AIQuest.Combat
             if (HitClip == null) HitClip = ProceduralSfx.Hit();
             if (FireClip == null) FireClip = ProceduralSfx.Gunshot();
             if (SwingClip == null) SwingClip = ProceduralSfx.Punch();
+            if (WarnClip == null) WarnClip = ProceduralSfx.FobClick();
         }
 
         /// <summary>Removes everyone still standing (used when the Editor skips ahead to Tokyo).</summary>
@@ -86,10 +88,62 @@ namespace Ri.AIQuest.Combat
         {
             foreach (var inf in _alive) if (inf != null) Destroy(inf.gameObject);
             _alive.Clear();
+            ClearBodies();
             _side = false;
             _custom = null;
             Done = true;
             Debug.Log("[Combat] infiltration aborted");
+        }
+
+        /// <summary>Takes the fallen away. Call it while the screen is dark, between scenes.</summary>
+        public void ClearBodies()
+        {
+            if (_bodies.Count > 0) Debug.Log($"{Tag} {_bodies.Count} bodies cleared");
+            foreach (var b in _bodies) if (b != null) Destroy(b.gameObject);
+            _bodies.Clear();
+        }
+
+        void PrepareField(RoomModel room, bool handToHand)
+        {
+            _field = new FightField
+            {
+                Room = room,
+                Path = new RoomPath(room),
+                Fall = new FallSpace(room, InOpening),
+                HandToHand = handToHand,
+                Cover = CoverFor,
+            };
+            _alive = _field.Standing;
+            _taken.Clear();
+            _coverOf.Clear();
+        }
+
+        /// <summary>Is this point (room space) in a hole, window or door that is open? Falling bodies pass through there.</summary>
+        bool InOpening(Vector3 p)
+        {
+            foreach (var o in Breacher.Openings)
+            {
+                Vector3 d = p - o.Centre;
+                if (Mathf.Abs(Vector3.Dot(d, RoomGeometry.Along(o.Inward))) < o.Width * 0.5f && Mathf.Abs(d.y) < o.Height * 0.5f && Mathf.Abs(Vector3.Dot(d, o.Inward)) < 1f) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Where someone should hide now that the player may have moved: the same place if it still hides him, else the nearest free one.</summary>
+        HidingSpot CoverFor(Infiltrator who, bool change)
+        {
+            if (_side && _noCover) return null;
+            Vector3 player = PlayerLocal();
+            if (_coverOf.TryGetValue(who, out var mine)) { _taken.Remove(mine); _coverOf.Remove(who); }
+            var spots = HidingSpots.Find(_room, player).Where(s => !Taken(s.Hide) && RoomGeometry.Flat(s.Hide - player).magnitude > 1.8f).ToList();
+            bool Same(HidingSpot s) => who.CoverSpot != null && RoomGeometry.Flat(s.Hide - who.CoverSpot.Hide).magnitude < 0.3f;
+            var pick = change ? null : spots.FirstOrDefault(Same);
+            if (pick == null) pick = spots.Where(s => !Same(s)).OrderBy(s => RoomGeometry.Flat(s.Hide - who.Feet).magnitude).FirstOrDefault() ?? spots.FirstOrDefault();
+            if (pick == null) return null;
+            if (!Same(pick)) Debug.Log($"{Tag} {who.name} moves to cover behind {pick.Cover.label}");
+            _taken.Add(pick.Hide);
+            _coverOf[who] = pick.Hide;
+            return pick;
         }
 
         public IEnumerator Run(RoomModel room)
@@ -100,6 +154,7 @@ namespace Ri.AIQuest.Combat
             // two standing at once and no hand-to-hand; the total stays the same.
             float clear = RoomPlan.ClearFloor(room);
             bool small = clear < 4f;
+            PrepareField(room, !small);
             int maxStanding = small ? Mathf.Min(2, MaxStanding) : MaxStanding;
             Debug.Log($"{Tag} infiltration: {Waves.Length} waves, {Total} infiltrators, max {maxStanding} standing; clear floor {clear:F1} m2{(small ? " (small room: no hand-to-hand)" : "")}");
             for (int w = 0; w < Waves.Length; w++)
@@ -133,7 +188,7 @@ namespace Ri.AIQuest.Combat
             _noCover = noCover;
             _sideDefeated = 0;
             _custom = entrances;
-            _taken.Clear();
+            PrepareField(room, !noCover);
             Debug.Log($"{Tag} side fight: {waves.Sum(w => w.Count)} guards in {waves.Length} waves, max {maxStanding} standing");
             foreach (var wave in waves)
             {
@@ -169,23 +224,34 @@ namespace Ri.AIQuest.Combat
                     Debug.LogWarning($"{Tag} no entrance for '{kind}': coming in from the edge of the mapped floor");
                 }
             }
+            // Furniture under a window: he climbs over it and lands on clear floor.
+            inside = _field.Path.NearestFree(inside);
             if (how == "window-new") { PlayAt(GlassClip, inside, 1f); yield return new WaitForSeconds(0.25f); }
             if (how == "door-new") { PlayAt(DoorClip, inside, 1f); yield return new WaitForSeconds(0.25f); }
 
             var cover = role == "gunner" && !(_side && _noCover) ? PickCover(player) : null;
             _spawned++;
             var go = Props.Spawn("infiltrator", transform, outside, Quaternion.identity);
+            var rig = BodyRig.Build(go.transform, out string problem);
+            if (rig == null)
+            {
+                Debug.LogError($"{Tag} the infiltrator model can't be moved ({problem}). Using the stand-in body");
+                Destroy(go);
+                go = Props.Spawn("infiltrator", transform, outside, Quaternion.identity, standIn: true);
+                rig = BodyRig.Build(go.transform, out _);
+            }
             go.name = $"Infiltrator {_spawned} ({role}, via {kind})";
             var inf = go.AddComponent<Infiltrator>();
-            inf.FadeMaterial = FadeMaterial;
             inf.ProjectileMaterial = ProjectileMaterial;
             inf.HitClip = HitClip;
             inf.FireClip = FireClip;
             inf.SwingClip = SwingClip;
+            inf.WarnClip = WarnClip;
             inf.Died += OnDied;
             if (!_side) inf.WasHit += how => { if (how == "gunshot" || how == "headshot") Hits++; else Punches++; };
             if (!_side && cover != null && !cover.Cover.standIn && !CoverUsed.Contains(cover.Cover.label)) CoverUsed.Add(cover.Cover.label);
-            inf.Init(transform, outside, inside, cover, role);
+            var gun = Props.Spawn("pistol", go.transform, Vector3.zero, Quaternion.identity);
+            inf.Init(transform, outside, inside, cover, role, rig, gun, _field);
             _alive.Add(inf);
             if (cover != null) _coverOf[inf] = cover.Hide;
             if (!_side) Entries.Add(new KeyValuePair<string, Vector3>(how, inside));
@@ -195,6 +261,7 @@ namespace Ri.AIQuest.Combat
         void OnDied(Infiltrator inf)
         {
             _alive.Remove(inf);
+            _bodies.Add(inf);
             if (_coverOf.TryGetValue(inf, out var hide)) { _taken.Remove(hide); _coverOf.Remove(inf); }
             if (_side) { _sideDefeated++; return; }
             Defeated++;

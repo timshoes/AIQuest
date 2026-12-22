@@ -525,7 +525,6 @@ namespace Ri.AIQuest.EditorTools
             infiltration.transform.SetParent(roomRoot, false);
             infiltration.Props = props;
             infiltration.Breacher = breacher;
-            infiltration.FadeMaterial = mats["Fade"];
             infiltration.ProjectileMaterial = mats["Projectile"];
 
             var panel = new GameObject("SPAI Panel", typeof(RectTransform)).AddComponent<SpeechPanel>();
@@ -662,7 +661,7 @@ namespace Ri.AIQuest.EditorTools
         {
             ("phone", "The phone (dossier and ticket). Lying flat, screen up (+Y), top toward +Z, about 7.5 x 15.5 cm. Pivot at the bottom centre."),
             ("pistol", "The one allowed pistol mesh, as held: barrel along +Z, pivot at the grip. Needs a child named Muzzle at the barrel tip."),
-            ("infiltrator", "Enemy, about 1.8 m, feet at the pivot, facing +Z. Optional child names for animation: ArmL, ArmR, Visor, Weapon."),
+            ("infiltrator", "Enemy, about 1.8 m, feet at the pivot, facing +Z, T-pose or A-pose, rigged (Mixamo or Tripo bone names). No gun and no animations needed: the game moves the bones. Optional child mesh Visor."),
             ("intruder_shadow", "Dark silhouette seen through the window. Must use a Ri/Dissolve material to fade in and out."),
             ("glint", "Small sparkle that marks the hidden weapon."),
             ("envelope", "Tokyo: envelope slid under the door. Lying flat, face up (+Y), about 23 x 12 cm. Optional child named Flap (hinged at its +Z edge)."),

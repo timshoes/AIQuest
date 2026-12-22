@@ -26,14 +26,14 @@ namespace Ri.AIQuest.Story
         public Material Wood;        // URP Lit, dark polished wood (mansion doors, clock case)
 
         /// <summary>Spawn the object for <paramref name="key"/> under <paramref name="parent"/> (local space).</summary>
-        public GameObject Spawn(string key, Transform parent, Vector3 localPos, Quaternion localRot, bool pickable = false)
+        public GameObject Spawn(string key, Transform parent, Vector3 localPos, Quaternion localRot, bool pickable = false, bool standIn = false)
         {
             var root = new GameObject($"{key}").transform;
             root.SetParent(parent, false);
             root.localPosition = localPos;
             root.localRotation = localRot;
 
-            var entry = Library != null ? Library.Find(key) : null;
+            var entry = Library != null && !standIn ? Library.Find(key) : null;
             Transform model;
             if (entry != null && entry.Prefab != null)
             {
@@ -84,15 +84,8 @@ namespace Ri.AIQuest.Story
                     muzzle.SetParent(m, false);
                     muzzle.localPosition = new Vector3(0f, 0.035f, 0.17f);
                     break;
-                case "infiltrator":   // about 1.8 m, feet at the pivot, facing +Z; parts named for animation
-                    Part(m, PrimitiveType.Capsule, Tactical, new Vector3(0f, 0.8f, 0f), new Vector3(0.44f, 0.8f, 0.32f)).name = "Body";
-                    Part(m, PrimitiveType.Sphere, Tactical, new Vector3(0f, 1.62f, 0f), new Vector3(0.25f, 0.27f, 0.27f)).name = "Head";
-                    Part(m, PrimitiveType.Cube, Visor != null ? Visor : Accent, new Vector3(0f, 1.63f, 0.12f), new Vector3(0.2f, 0.06f, 0.05f)).name = "Visor";
-                    var armL = Part(m, PrimitiveType.Capsule, Tactical, new Vector3(-0.27f, 1.12f, 0.05f), new Vector3(0.12f, 0.3f, 0.12f));
-                    armL.name = "ArmL";
-                    var armR = Part(m, PrimitiveType.Capsule, Tactical, new Vector3(0.27f, 1.12f, 0.05f), new Vector3(0.12f, 0.3f, 0.12f));
-                    armR.name = "ArmR";
-                    Part(m, PrimitiveType.Cube, Dark, new Vector3(0.27f, 0.85f, 0.2f), new Vector3(0.05f, 0.08f, 0.3f)).name = "Weapon";
+                case "infiltrator":   // about 1.8 m, feet at the pivot, facing +Z
+                    BuildFighter(m);
                     break;
                 case "debris":
                     Part(m, PrimitiveType.Cube, Paper, new Vector3(0f, 0.04f, 0f), new Vector3(0.12f, 0.08f, 0.09f));
@@ -208,6 +201,53 @@ namespace Ri.AIQuest.Story
                     break;
             }
             return m;
+        }
+
+        /// <summary>A jointed figure in a T-pose, with the bone names a real character has (see BodyRig).</summary>
+        void BuildFighter(Transform m)
+        {
+            Transform Bone(string name, Transform parent, float x, float y, float z = 0f)
+            {
+                var b = new GameObject(name).transform;
+                b.SetParent(m, false);
+                b.localPosition = new Vector3(x, y, z);
+                b.SetParent(parent, true);
+                return b;
+            }
+            var skin = Skin != null ? Skin : Paper;
+            var hips = Bone("Hips", m, 0f, 0.95f);
+            Part(hips, PrimitiveType.Cube, Tactical, new Vector3(0f, 0.03f, 0f), new Vector3(0.3f, 0.17f, 0.2f));
+            Part(hips, PrimitiveType.Cube, Dark, new Vector3(0f, 0.11f, 0f), new Vector3(0.32f, 0.045f, 0.22f));        // belt
+            var spine = Bone("Spine", hips, 0f, 1.08f);
+            Part(spine, PrimitiveType.Capsule, Tactical, new Vector3(0f, 0.08f, 0f), new Vector3(0.29f, 0.15f, 0.2f));
+            var chest = Bone("Chest", spine, 0f, 1.24f);
+            Part(chest, PrimitiveType.Capsule, Tactical, new Vector3(0f, 0.08f, 0f), new Vector3(0.35f, 0.18f, 0.23f));
+            Part(chest, PrimitiveType.Cube, Dark, new Vector3(0f, 0.04f, 0.02f), new Vector3(0.3f, 0.28f, 0.24f));      // vest
+            var neck = Bone("Neck", chest, 0f, 1.46f);
+            Part(neck, PrimitiveType.Capsule, Tactical, new Vector3(0f, 0.04f, 0f), new Vector3(0.11f, 0.07f, 0.11f));
+            var head = Bone("Head", neck, 0f, 1.56f);
+            Part(head, PrimitiveType.Sphere, Tactical, new Vector3(0f, 0.1f, 0.01f), new Vector3(0.19f, 0.25f, 0.22f)); // balaclava
+            Part(head, PrimitiveType.Cube, skin, new Vector3(0f, 0.115f, 0.1f), new Vector3(0.13f, 0.035f, 0.04f));     // the eyes' slit
+            Part(head, PrimitiveType.Cube, Visor != null ? Visor : Accent, new Vector3(0f, 0.118f, 0.115f), new Vector3(0.11f, 0.014f, 0.02f)).name = "Visor";
+            for (int i = 0; i < 2; i++)
+            {
+                float s = i == 0 ? -1f : 1f;
+                string side = i == 0 ? "Left" : "Right";
+                var flat = Quaternion.Euler(0f, 0f, 90f);
+                var upperArm = Bone(side + "UpperArm", chest, s * 0.19f, 1.41f);
+                Part(upperArm, PrimitiveType.Capsule, Tactical, new Vector3(s * 0.14f, 0f, 0f), new Vector3(0.115f, 0.17f, 0.115f), flat);
+                var lowerArm = Bone(side + "LowerArm", upperArm, s * 0.48f, 1.41f);
+                Part(lowerArm, PrimitiveType.Capsule, Tactical, new Vector3(s * 0.13f, 0f, 0f), new Vector3(0.09f, 0.155f, 0.09f), flat);
+                var hand = Bone(side + "Hand", lowerArm, s * 0.75f, 1.41f);
+                Part(hand, PrimitiveType.Cube, Dark, new Vector3(s * 0.045f, 0f, 0f), new Vector3(0.1f, 0.055f, 0.085f));   // gloved fist
+                var upperLeg = Bone(side + "UpperLeg", hips, s * 0.1f, 0.95f);
+                Part(upperLeg, PrimitiveType.Capsule, Tactical, new Vector3(0f, -0.2f, 0f), new Vector3(0.165f, 0.26f, 0.175f));
+                var lowerLeg = Bone(side + "LowerLeg", upperLeg, s * 0.1f, 0.51f);
+                Part(lowerLeg, PrimitiveType.Capsule, Tactical, new Vector3(0f, -0.2f, 0f), new Vector3(0.12f, 0.25f, 0.125f));
+                Part(lowerLeg, PrimitiveType.Cube, Dark, new Vector3(0f, -0.01f, 0.055f), new Vector3(0.1f, 0.12f, 0.035f)); // knee pad
+                var foot = Bone(side + "Foot", lowerLeg, s * 0.1f, 0.08f);
+                Part(foot, PrimitiveType.Cube, Dark, new Vector3(0f, -0.035f, 0.055f), new Vector3(0.095f, 0.085f, 0.26f));  // boot
+            }
         }
 
         static Transform Part(Transform parent, PrimitiveType type, Material mat, Vector3 pos, Vector3 scale)

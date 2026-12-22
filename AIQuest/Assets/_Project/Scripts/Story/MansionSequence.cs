@@ -391,6 +391,7 @@ namespace Ri.AIQuest.Story
             _view = null;
             if (Breacher != null) Breacher.ClearAll();
             if (Views != null) Views.ClearAll();
+            if (Guards != null) Guards.ClearBodies();
             Debug.Log($"{Tag} into {to}");
             yield return new WaitForSeconds(0.8f);
         }
@@ -734,6 +735,7 @@ namespace Ri.AIQuest.Story
             _pieces.Clear(); _sheets.Clear(); _taken.Clear();
             _view = null;
             if (Views != null) Views.ClearAll();
+            if (Guards != null) Guards.ClearBodies();
             if (_torch != null) Destroy(_torch.gameObject);
             if (_lightingSaved)
             {

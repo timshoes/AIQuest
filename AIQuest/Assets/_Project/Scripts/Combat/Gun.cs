@@ -9,7 +9,7 @@ namespace Ri.AIQuest.Combat
     /// <summary>
     /// The pistol in the player's right hand: the right controller becomes the gun once picked up.
     /// Right trigger fires (Editor: left mouse, aiming with the mouse). Hitscan along the barrel;
-    /// headshots count triple; enemy tracers can be shot down. Muzzle flash, tracer line, sound,
+    /// where it hits decides what happens (<see cref="HitZone"/>); enemy tracers can be shot down. Muzzle flash, tracer line, sound,
     /// rumble. Does not fire while the pointer is on a button (so the phone stays usable).
     /// </summary>
     public class Gun : MonoBehaviour
@@ -112,15 +112,16 @@ namespace Ri.AIQuest.Combat
             else ray = Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue());
 
             Vector3 end = ray.origin + ray.direction * Range;
+            foreach (var other in FindObjectsByType<Infiltrator>(FindObjectsSortMode.None)) other.Whizz(ray);
             if (Physics.Raycast(ray, out var hit, Range, ~0, QueryTriggerInteraction.Collide))
             {
                 end = hit.point;
-                var inf = hit.collider.GetComponentInParent<Infiltrator>();
+                var zone = hit.collider.GetComponent<HitZone>();
                 var shot = hit.collider.GetComponent<Projectile>();
-                if (inf != null)
+                if (zone != null)
                 {
-                    bool head = hit.collider is SphereCollider;
-                    inf.Hit(head ? 3 : 1, head ? "headshot" : "gunshot", ray.direction);
+                    if (zone.Owner.Shielded(ray, hit.distance)) Debug.Log($"{Tag} shot stopped by the furniture he is behind");
+                    else zone.Owner.Hit("gunshot", zone.Region, ray.direction, hit.point, 1f);
                 }
                 else if (shot != null) { shot.Intercept(); Debug.Log($"{Tag} tracer shot down"); }
                 WallBreacher.Burst(hit.point, FlashMaterial, 5, 0.15f, 0.03f, 0.08f, new Color(1f, 0.8f, 0.4f, 1f), 1.5f, 0.01f);
