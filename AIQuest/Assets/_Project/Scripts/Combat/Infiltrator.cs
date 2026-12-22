@@ -42,7 +42,7 @@ namespace Ri.AIQuest.Combat
         [Header("Held")]
         public float HoldSeconds = 2.2f;      // before he breaks free
         public Material ProjectileMaterial;
-        public AudioClip HitClip, FireClip, SwingClip, WarnClip;
+        public AudioClip HitClip, FireClip, SwingClip, WarnClip, StepClip;
 
         public bool Dead { get; private set; }
         public bool Held => _hand != null;
@@ -69,6 +69,7 @@ namespace Ri.AIQuest.Combat
         Transform _hand;           // the player's, while holding him
         Vector3 _handFrom;
         float _freeAt;
+        readonly Transform[] _shadows = new Transform[3];
         static readonly int ColourId = Shader.PropertyToID("_BaseColor");
         static readonly Color VisorRest = new Color(0.8f, 0.1f, 0.05f), VisorHot = new Color(1f, 0.9f, 0.6f);
 
@@ -115,6 +116,7 @@ namespace Ri.AIQuest.Combat
             glow.SetActive(false);
 
             _zones = new HitZones(this);
+            for (int i = 0; i < 3 && RoomFx.Instance != null; i++) _shadows[i] = RoomFx.Instance.NewShadow();
             Move(1f / 72f);
             StartCoroutine(Fight());
         }
@@ -166,7 +168,11 @@ namespace Ri.AIQuest.Combat
 
             _motion.Block = Time.time < _blockUntil ? 1f : 0f;
             _motion.Clutch = Time.time < _clutchUntil ? 1f : 0f;
+            float over = 0f;
+            foreach (var p in _field.Fallen) if (RoomGeometry.Flat(p - _motion.Root).sqrMagnitude < 0.5f * 0.5f) over = 1f;
+            _motion.StepOver = Mathf.MoveTowards(_motion.StepOver, over, 5f * dt);
             _motion.Step(dt);
+            if (_motion.Landed > 0f && StepClip != null) _audio.PlayOneShot(StepClip, _motion.Landed * (_motion.Crouch > 0.6f ? 0.25f : 0.6f));
             for (int i = 0; i < J.Count; i++)
             {
                 _speed[i] = (_motion.Pose.P[i] - _was[i]) / dt;
@@ -192,6 +198,10 @@ namespace Ri.AIQuest.Combat
                     ? _space.TransformPoint(_motion.Pose.P[_motion.StrikeHand == 0 ? J.HaL : J.HaR]) : _muzzle.position;
                 _warning.localScale = Vector3.one * Mathf.Lerp(0.02f, 0.07f, _warn);
             }
+            // Close to the feet the floor is darkest; the hips throw a wide, faint shadow.
+            Shade(0, _motion.Pose.P[J.FtL], 0.42f, 0.24f);
+            Shade(1, _motion.Pose.P[J.FtR], 0.42f, 0.24f);
+            Shade(2, _motion.Pose.P[J.Hips], 1.05f, 1.3f);
             if (_visor != null) Tint(_visor, Color.Lerp(VisorRest, VisorHot, _warn));
         }
         Vector3 _thrownLast;
@@ -202,9 +212,33 @@ namespace Ri.AIQuest.Combat
             {
                 _fall.Step(dt);
                 _rig.Apply(_fall.Pose, _space);
+                var p = _fall.Pose.P;
+                Shade(0, p[J.Chest], 0.85f, 0.6f);
+                Shade(1, (p[J.KnL] + p[J.KnR]) * 0.5f, 0.8f, 0.6f);
+                Shade(2, p[J.Hips], 1.0f, 0.6f);
+                if (_fall.Settled) { _field.Fallen.Add(p[J.Chest]); _field.Fallen.Add(p[J.Hips]); }
             }
             if (!_gunDown) DropGun(dt);
             if (_fall.Settled && _gunDown) enabled = false;   // lies there, costing nothing
+        }
+
+        /// <summary>A soft shadow under a point of the body: smaller the higher the point is, gone above <paramref name="reach"/>.</summary>
+        void Shade(int i, Vector3 above, float size, float reach)
+        {
+            var t = _shadows[i];
+            if (t == null) return;
+            float ground = _inside.y + _field.Fall.Height(above);
+            float k = 1f - Mathf.Clamp01((above.y - ground) / reach) * 0.75f;
+            bool show = _entered && above.y - ground < reach * 1.2f;
+            if (t.gameObject.activeSelf != show) t.gameObject.SetActive(show);
+            if (!show) return;
+            t.localPosition = new Vector3(above.x, ground + 0.013f + i * 0.001f, above.z);
+            t.localScale = new Vector3(size * k, size * k, 1f);
+        }
+
+        void OnDestroy()
+        {
+            foreach (var t in _shadows) if (t != null) Destroy(t.gameObject);
         }
 
         void DropGun(float dt)

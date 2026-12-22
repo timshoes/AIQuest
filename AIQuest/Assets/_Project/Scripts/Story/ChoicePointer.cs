@@ -50,7 +50,11 @@ namespace Ri.AIQuest.Story
 
             Ray ray;
             bool xr = XRRig.XRActive && Hand != null;
-            if (xr) ray = new Ray(Hand.position, Hand.forward);
+            if (xr)
+            {
+                var aim = GrabInput.Instance != null ? GrabInput.Instance.Mount(Core.Hand.Right) : Hand;
+                ray = new Ray(aim.position, aim.forward);
+            }
             else
             {
                 var cam = Camera.main;

@@ -66,7 +66,7 @@ Follow `relay/README.md` to deploy the relay on Netlify, then in Unity choose **
 ## SPAI 01 · Home attack (story steps 3-14) · Editor first
 
 **AIQuest > Setup All** now builds the Room Probe and **SPAI_01_HomeAttack**, and leaves the home attack open. Press Play.
-The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v12`.
+The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v14`. **Run Setup All again after every pull:** the scene is made on your machine, so new parts (the hands) only appear then.
 
 Editor controls: hold the right mouse button to look, WASD to walk (also to dodge). **Left-click** buttons, the phone and the gun; once armed, left-click fires where the mouse points. **F** punches the infiltrator in reach (look at the head to hit the head), hold **R** to grab him and let go to throw, hold **Space** to block. Keys 1-2 pick panel answers.
 Headset: grip (or pinch) near the phone picks it up, let go and it goes back to the table. Point the right controller and pull the trigger for buttons, or touch them with the other hand. Once armed, the right trigger fires.
@@ -86,6 +86,16 @@ Headset: grip (or pinch) near the phone picks it up, let go and it goes back to 
 | H10 | 11 | Head: drops at once. Body: staggers back, hand on the wound, three shots. Arm: that arm hangs and the gun changes hands. Leg: down on a knee, then limps. Bodies fall over furniture and stay until the scene goes dark for Tokyo (in the mansion, until the next room) | The phone's status counts HOSTILES down from 10 to CLEAR |
 | H11 | 13 | The phone beeps: "Are you alive?" and a blue THUMBS UP button | Press it (pointer, click, or touch it with the other hand) |
 | H12 | 14 | "Get to Tokyo." and a boarding pass | Pressing it starts Tokyo (below) |
+
+**Your hands and the room (new, v14)**
+
+| # | Editor | Headset `[UNVERIFIED]` |
+|---|---|---|
+| HA1 | Pick up the phone: a black glove holds it on the left. Take the gun: a glove holds it on the right, finger at the trigger, and the gun turns toward the mouse | Tracked hands: the gloves move with every finger. Controllers: grip closes the hand, grip without trigger points a finger, a fast hand makes a fist |
+| HA2 | F: the left fist goes out to where you punch. Hold R: the hand holds him. Hold Space: both fists come up | A controller left lying still for 5 s loses its glove, and gets it back when it moves |
+| HA3 | Fire: the gun kicks, lights up what is close, throws out a brass casing that bounces on the floor or table | Does the gun point where your hand points? It now uses the headset's own aim direction |
+| HA4 | Shoot a wall or furniture: a dark mark, dust and a crack. Marks and casings go when the bodies go. Enemy misses mark the wall behind you | Do the marks sit on the real wall, or float? |
+| HA5 | Infiltrators have a soft shadow under them, their steps can be heard from where they are, and they lift their feet over the fallen | Do they stand on the real floor? |
 
 Getting hit: a red vignette and a rumble. At zero health you are "knocked down", health refills and the phone says "Get up."
 

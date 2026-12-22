@@ -305,6 +305,7 @@ namespace Ri.AIQuest.Story
             var keyProp = keys.AddComponent<HandProp>();
             keyProp.Init(transform, keyRest, Quaternion.LookRotation(along));
             keyProp.Blocked = prop.HeldBy;           // the other hand takes the key
+            keyProp.HalfWidth = 0.02f;
             keyProp.EditorHoldPos = new Vector3(0.17f, -0.14f, 0.3f);
             keyProp.EditorHoldEuler = new Vector3(-60f, 0f, 0f);
             bool pressed = false;
@@ -325,7 +326,7 @@ namespace Ri.AIQuest.Story
                     if (grab != null && button != null)
                     {
                         var other = keyProp.HeldBy == Hand.Left ? Hand.Right : Hand.Left;
-                        if (Vector3.Distance(grab.Anchor(other).position, button.position) < 0.03f) pressed = true;   // thumb or fingertip of the other hand
+                        if (Vector3.Distance(grab.Fingertip(other), button.position) < 0.025f) pressed = true;   // thumb or fingertip of the other hand
                     }
                 }
                 yield return null;
@@ -435,7 +436,7 @@ namespace Ri.AIQuest.Story
                 var grab = GrabInput.Instance;
                 if (XRRig.XRActive && grab != null && button != null)
                     for (int i = 0; i < 2; i++)
-                        if (Vector3.Distance(grab.Anchor((Hand)i).position, button.position) < 0.05f) _startPressed = true;
+                        if (Vector3.Distance(grab.Fingertip((Hand)i), button.position) < 0.04f) _startPressed = true;
                 if (!XRRig.XRActive && Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame) _startPressed = true;
                 waited += Time.deltaTime;
                 if (button == null && waited > 8f) { Debug.Log($"{Tag} car model has no StartButton: starting after 8 s"); _startPressed = true; }

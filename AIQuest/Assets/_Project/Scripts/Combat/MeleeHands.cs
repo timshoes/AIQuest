@@ -1,5 +1,6 @@
 using System.Linq;
 using Ri.AIQuest.Core;
+using Ri.AIQuest.Hands;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -67,6 +68,11 @@ namespace Ri.AIQuest.Combat
                 if (Vector3.Distance(grab.Anchor((Hand)i).position, at) < 0.28f) { Haptics.Pulse((Hand)i, 0.9f, 0.1f); return true; }
             return false;
         }
+
+        /// <summary>Does this hand have hold of an infiltrator?</summary>
+        public static bool Holding(Hand h) => s_Instance != null && s_Instance._held[(int)h] != null;
+        /// <summary>Editor: Space is down.</summary>
+        public static bool DesktopBlocking => s_Instance != null && s_Instance._blockKey.IsPressed();
 
         void Update()
         {
@@ -152,6 +158,7 @@ namespace Ri.AIQuest.Combat
             if (_punchKey.WasPressedThisFrame())
             {
                 var inf = Nearest(cam.transform);
+                PlayerHands.ShowPunch(inf != null ? inf.transform.position + Vector3.up * 1.2f : cam.transform.position + cam.transform.forward);
                 if (inf == null) return;
                 inf.SeePunch();
                 // Look at his head to punch his head.
@@ -162,6 +169,7 @@ namespace Ri.AIQuest.Combat
                     var zone = hit.collider.GetComponent<HitZone>();
                     if (zone != null && zone.Owner == inf) { region = zone.Region; at = hit.point; }
                 }
+                PlayerHands.ShowPunch(at);
                 Land(inf, region, at, cam.transform.forward * 2.5f, Hand.Right);
             }
         }

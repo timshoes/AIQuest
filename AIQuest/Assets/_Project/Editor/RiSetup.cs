@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Ri.AIQuest.Core;
+using Ri.AIQuest.Hands;
 using Ri.AIQuest.Net;
 using Ri.AIQuest.Platform.Pico;
 using Ri.AIQuest.Platform.Sim;
@@ -48,7 +49,7 @@ namespace Ri.AIQuest.EditorTools
         const string BuildDir = "../Builds";
         public const string PackageId = "com.ruscellaimmersive.aiquest";
         /// <summary>Printed by Setup All and every build so Tim can see which script version Unity is running.</summary>
-        public const string ScriptVersion = "2026-12-22 v13 (realistic enemies, the Tripo infiltrator)";
+        public const string ScriptVersion = "2026-12-22 v14 (player hands, bullet marks, shadows)";
         const string OpenXRSettingsPath = "Assets/XR/Settings/OpenXR Package Settings.asset";
 
         // ------------------------------------------------------------------ menu + batch entry points
@@ -481,6 +482,12 @@ namespace Ri.AIQuest.EditorTools
             var grab = new GameObject("Grab Input").AddComponent<GrabInput>();
             grab.LeftController = leftHand;
             grab.RightController = rightHand;
+            var hands = new GameObject("Player Hands").AddComponent<PlayerHands>();
+            hands.transform.SetParent(offset.transform, false);
+            hands.LeftMesh = SaveMesh(GloveMesh.Build(true));
+            hands.RightMesh = SaveMesh(GloveMesh.Build(false));
+            hands.GloveMaterial = mats["Glove"];
+            hands.GuardMaterial = mats["GloveGuard"];
             var pointer = new GameObject("Choice Pointer").AddComponent<ChoicePointer>();
             pointer.Hand = rightHand;
             var line = pointer.gameObject.AddComponent<LineRenderer>();
@@ -526,6 +533,14 @@ namespace Ri.AIQuest.EditorTools
             infiltration.Props = props;
             infiltration.Breacher = breacher;
             infiltration.ProjectileMaterial = mats["Projectile"];
+
+            var roomFx = new GameObject("Room Fx").AddComponent<RoomFx>();
+            roomFx.transform.SetParent(roomRoot, false);
+            roomFx.DustMaterial = mats["Smoke"];
+            roomFx.SparkMaterial = mats["Spark"];
+            roomFx.MarkMaterial = mats["DarkPatch"];
+            roomFx.CasingMaterial = mats["Brass"];
+            roomFx.Breacher = breacher;
 
             var panel = new GameObject("SPAI Panel", typeof(RectTransform)).AddComponent<SpeechPanel>();
 
@@ -800,6 +815,10 @@ namespace Ri.AIQuest.EditorTools
                 ["Spark"] = Mat("SparkAdditive", soft, new Color(1f, 1f, 1f, 1f)),
                 ["Debris"] = Mat("Debris", lit, new Color(0.75f, 0.72f, 0.66f), 0.05f),
                 ["ScreenFlash"] = Mat("ScreenFlash", screenFlash, new Color(0.8f, 0f, 0f, 1f)),
+                ["Glove"] = Mat("PlayerGlove", lit, new Color(0.055f, 0.057f, 0.062f), 0.22f),
+                ["GloveGuard"] = Mat("PlayerGloveGuard", lit, new Color(0.02f, 0.02f, 0.022f), 0.55f),
+                ["DarkPatch"] = Mat("DarkPatch", soft, new Color(0f, 0f, 0f, 0.5f)),
+                ["Brass"] = Mat("Brass", lit, new Color(0.72f, 0.52f, 0.2f), 0.75f),
                 // SPAI Tokyo
                 ["FurnitureMark"] = Mat("FurnitureStencilMark", stencilMark, Color.white),
                 ["City"] = Mat("TokyoCity", city, Color.white),
@@ -838,6 +857,9 @@ namespace Ri.AIQuest.EditorTools
             C("BreachHall", "_SmokeColor", new Color(0.14f, 0.13f, 0.13f)); C("BreachHall", "_FireColor", new Color(0.25f, 0.1f, 0.03f));
             // Particles: smoke alpha-blended, sparks and flashes additive.
             F("Smoke", "_SrcBlend", (float)BlendMode.SrcAlpha); F("Smoke", "_DstBlend", (float)BlendMode.OneMinusSrcAlpha); F("Smoke", "_Softness", 0.9f);
+            // Bullet marks and the shadows under people: black, soft, drawn before any smoke.
+            F("DarkPatch", "_SrcBlend", (float)BlendMode.SrcAlpha); F("DarkPatch", "_DstBlend", (float)BlendMode.OneMinusSrcAlpha); F("DarkPatch", "_Noise", 0f); F("DarkPatch", "_Softness", 0.85f);
+            m["DarkPatch"].renderQueue = 2960;
             F("Spark", "_SrcBlend", (float)BlendMode.SrcAlpha); F("Spark", "_DstBlend", (float)BlendMode.One); F("Spark", "_Noise", 0f); F("Spark", "_Softness", 0.5f);
             C("Fade", "_EdgeColor", new Color(1f, 0.45f, 0.1f, 1f));
             // Tokyo street lights and traffic: additive glows, only through an opened wall (stencil == 1).
@@ -849,7 +871,19 @@ namespace Ri.AIQuest.EditorTools
             EditorUtility.SetDirty(m["Garage"]);
             C("StandInFade", "_EdgeColor", new Color(0.6f, 0.62f, 0.55f, 1f));
             EditorUtility.SetDirty(m["StandInFade"]);
-            foreach (var key in new[] { "BreachMask", "BreachEdge", "Smoke", "Spark", "Fade", "CityGlow" }) EditorUtility.SetDirty(m[key]);
+            foreach (var key in new[] { "BreachMask", "BreachEdge", "Smoke", "Spark", "Fade", "CityGlow", "DarkPatch" }) EditorUtility.SetDirty(m[key]);
+        }
+
+        /// <summary>Keeps a mesh made in code as an asset, next to the generated materials.</summary>
+        static Mesh SaveMesh(Mesh mesh)
+        {
+            var path = $"{MaterialsDir}/{mesh.name}.asset";
+            var old = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (old == null) { AssetDatabase.CreateAsset(mesh, path); return mesh; }
+            EditorUtility.CopySerialized(mesh, old);
+            Object.DestroyImmediate(mesh);
+            EditorUtility.SetDirty(old);
+            return old;
         }
 
         static Material Mat(string name, Shader shader, Color color, float smoothness = 0f)

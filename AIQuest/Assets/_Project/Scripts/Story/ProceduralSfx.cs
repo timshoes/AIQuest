@@ -375,6 +375,37 @@ namespace Ri.AIQuest.Story
             return Make("EngineStart", d);
         }
 
+        /// <summary>A bullet into a wall: a sharp crack and falling plaster.</summary>
+        public static AudioClip PlasterHit()
+        {
+            var rng = new System.Random(41);
+            int n = (int)(Rate * 0.35f);
+            var d = new float[n];
+            float lp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += (noise - lp) * 0.35f;
+                float grit = rng.NextDouble() < 0.02 ? noise * Mathf.Exp(-t * 9f) : 0f;
+                d[i] = (noise * Mathf.Exp(-t * 140f) + lp * Mathf.Exp(-t * 35f) + grit * 0.6f) * 0.8f;
+            }
+            return Make("PlasterHit", d);
+        }
+
+        /// <summary>A brass casing on a hard floor.</summary>
+        public static AudioClip Casing()
+        {
+            int n = (int)(Rate * 0.25f);
+            var d = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                d[i] = (Mathf.Sin(2f * Mathf.PI * 5200f * t) * 0.5f + Mathf.Sin(2f * Mathf.PI * 7900f * t) * 0.35f + Mathf.Sin(2f * Mathf.PI * 3100f * t) * 0.2f) * Mathf.Exp(-t * 32f) * 0.7f;
+            }
+            return Make("Casing", d);
+        }
+
         static AudioClip Make(string name, float[] data)
         {
             var clip = AudioClip.Create(name, data.Length, 1, Rate, false);

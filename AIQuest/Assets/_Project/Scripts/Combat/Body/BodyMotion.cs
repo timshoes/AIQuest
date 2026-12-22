@@ -47,6 +47,11 @@ namespace Ri.AIQuest.Combat
         /// <summary>Where the gun points (unit, room space).</summary>
         public Vector3 GunDir = Vector3.forward;
 
+        /// <summary>How hard a foot came down in this step: 0 when none did. For the sound of it.</summary>
+        public float Landed;
+        /// <summary>1 = lifting the feet over someone on the floor.</summary>
+        public float StepOver;
+
         struct Foot { public Vector3 Pos, From; public float T, Yaw, FromYaw; public bool Swing; }
         readonly Foot[] _feet = new Foot[2];
         readonly Vector3[] _hand = new Vector3[2];     // in the torso's frame, eased
@@ -103,6 +108,7 @@ namespace Ri.AIQuest.Combat
         {
             dt = Mathf.Min(dt, 0.05f);   // a long frame must not blow up the springs
             _time += dt;
+            Landed = 0f;
             for (int i = 0; i < 3; i++)
             {
                 Spring(ref _torso, ref _torsoV, 130f, 15f, dt / 3f);
@@ -185,9 +191,9 @@ namespace Ri.AIQuest.Combat
                 float t = Mathf.Min(1f, _feet[i].T);
                 Vector3 to = Home(i, moving) + v * (swing * (1f - t) + swing * 0.5f);
                 _feet[i].Pos = Vector3.Lerp(_feet[i].From, to, Smooth(t));
-                _feet[i].Pos.y += (1f - 0.6f * Low) * Mathf.Sin(t * Mathf.PI) * (sore ? 0.02f : 0.05f + 0.045f * speed);
+                _feet[i].Pos.y += (1f - 0.6f * Low) * Mathf.Sin(t * Mathf.PI) * (sore ? 0.02f : 0.05f + 0.045f * speed) + Mathf.Sin(t * Mathf.PI) * 0.17f * StepOver;
                 _feet[i].Yaw = Mathf.LerpAngle(_feet[i].FromYaw, Yaw, Smooth(t));
-                if (t >= 1f) { _feet[i].Swing = false; _feet[i].Pos.y = Root.y; }
+                if (t >= 1f) { Landed = Mathf.Clamp01(0.35f + speed * 0.35f); _feet[i].Swing = false; _feet[i].Pos.y = Root.y; }
             }
         }
 

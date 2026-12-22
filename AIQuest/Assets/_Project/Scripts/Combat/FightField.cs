@@ -14,6 +14,8 @@ namespace Ri.AIQuest.Combat
         /// <summary>False in small rooms: nobody comes to punch, but they still defend themselves up close.</summary>
         public bool HandToHand = true;
         public readonly List<Infiltrator> Standing = new List<Infiltrator>();
+        /// <summary>Where the fallen lie (hips and chest), so the others step over them.</summary>
+        public readonly List<Vector3> Fallen = new List<Vector3>();
         /// <summary>A free place to hide from where the player is now: (who asks, true = not the one they have).</summary>
         public Func<Infiltrator, bool, HidingSpot> Cover;
 

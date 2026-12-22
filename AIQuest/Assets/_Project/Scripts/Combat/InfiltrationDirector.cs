@@ -43,7 +43,7 @@ namespace Ri.AIQuest.Combat
         public Placeholders Props;
         public WallBreacher Breacher;
         public Material ProjectileMaterial;
-        public AudioClip GlassClip, DoorClip, HitClip, FireClip, SwingClip, WarnClip;
+        public AudioClip GlassClip, DoorClip, HitClip, FireClip, SwingClip, WarnClip, StepClip;
 
         public int Defeated { get; private set; }
         public int Total => Waves.Sum(w => w.Count);
@@ -78,6 +78,7 @@ namespace Ri.AIQuest.Combat
             if (GlassClip == null) GlassClip = ProceduralSfx.GlassShatter();
             if (DoorClip == null) DoorClip = ProceduralSfx.Thud();
             if (HitClip == null) HitClip = ProceduralSfx.Hit();
+            if (StepClip == null) StepClip = ProceduralSfx.Footstep(5);
             if (FireClip == null) FireClip = ProceduralSfx.Gunshot();
             if (SwingClip == null) SwingClip = ProceduralSfx.Punch();
             if (WarnClip == null) WarnClip = ProceduralSfx.FobClick();
@@ -101,6 +102,7 @@ namespace Ri.AIQuest.Combat
             if (_bodies.Count > 0) Debug.Log($"{Tag} {_bodies.Count} bodies cleared");
             foreach (var b in _bodies) if (b != null) Destroy(b.gameObject);
             _bodies.Clear();
+            if (RoomFx.Instance != null) RoomFx.Instance.Clear();
         }
 
         void PrepareField(RoomModel room, bool handToHand)
@@ -245,6 +247,7 @@ namespace Ri.AIQuest.Combat
             inf.ProjectileMaterial = ProjectileMaterial;
             inf.HitClip = HitClip;
             inf.FireClip = FireClip;
+            inf.StepClip = StepClip;
             inf.SwingClip = SwingClip;
             inf.WarnClip = WarnClip;
             inf.Died += OnDied;

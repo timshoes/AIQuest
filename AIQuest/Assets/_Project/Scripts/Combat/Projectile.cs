@@ -20,7 +20,16 @@ namespace Ri.AIQuest.Combat
         void Update()
         {
             _age += Time.deltaTime;
-            transform.position += _dir * (Speed * Time.deltaTime);
+            float step = Speed * Time.deltaTime;
+            var fx = RoomFx.Instance;
+            // A miss ends in the real wall behind the player.
+            if (_age > 0.15f && fx != null && fx.Trace(new Ray(transform.position, _dir), out Vector3 at, out Vector3 normal, out float d) && d < step)
+            {
+                fx.Impact(at, normal, 0.8f);
+                Destroy(gameObject);
+                return;
+            }
+            transform.position += _dir * step;
             if (_dir.sqrMagnitude > 0f) transform.rotation = Quaternion.LookRotation(_dir);
             var player = PlayerHealth.Instance;
             if (player != null && Vector3.Distance(transform.position, player.HeadPosition) < player.HitRadius)

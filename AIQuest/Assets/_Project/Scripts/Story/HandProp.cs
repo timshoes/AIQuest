@@ -1,5 +1,6 @@
 using System;
 using Ri.AIQuest.Core;
+using Ri.AIQuest.Hands;
 using UnityEngine;
 
 namespace Ri.AIQuest.Story
@@ -20,6 +21,9 @@ namespace Ri.AIQuest.Story
         public Vector3 EditorHoldEuler = new Vector3(-70f, 0f, 0f);
         public Vector3 XRHoldPos = new Vector3(0f, 0.01f, 0.05f);
         public Vector3 XRHoldEuler = new Vector3(-50f, 0f, 0f);
+
+        [Tooltip("Half its width (m): where the thumb goes.")]
+        public float HalfWidth = 0.04f;
 
         public bool Held { get; private set; }
         public Hand HeldBy { get; private set; }
@@ -72,7 +76,7 @@ namespace Ri.AIQuest.Story
                     if (Blocked.HasValue && Blocked.Value == h) continue;
                     if (grab.GrabStarted(h) && Vector3.Distance(grab.Anchor(h).position, transform.position) < GrabRadius)
                     {
-                        Hold(grab.Anchor(h), h, true);
+                        Hold(grab.HoldFrame(h), h, true);
                         break;
                     }
                 }
@@ -85,8 +89,13 @@ namespace Ri.AIQuest.Story
             Held = true;
             HeldBy = hand;
             transform.SetParent(anchor, false);
-            transform.localPosition = xr ? XRHoldPos : EditorHoldPos;
-            transform.localRotation = Quaternion.Euler(xr ? XRHoldEuler : EditorHoldEuler);
+            if (xr) PlayerHands.PlaceFlat(hand, transform, HalfWidth, XRHoldPos, XRHoldEuler);
+            else
+            {
+                transform.localPosition = EditorHoldPos;
+                transform.localRotation = Quaternion.Euler(EditorHoldEuler);
+            }
+            PlayerHands.HoldFlat(hand, transform, HalfWidth);
             Debug.Log($"{Tag} {name} picked up ({hand}{(xr ? "" : ", Editor")})");
             PickedUp?.Invoke();
         }
@@ -95,6 +104,7 @@ namespace Ri.AIQuest.Story
         {
             if (!Held) return;
             Held = false;
+            PlayerHands.LetGo(HeldBy, transform);
             transform.SetParent(_space, false);
             transform.localPosition = _restPos;
             transform.localRotation = _restRot;

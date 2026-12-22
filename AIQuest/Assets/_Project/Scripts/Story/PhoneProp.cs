@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using Ri.AIQuest.Core;
+using Ri.AIQuest.Hands;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -17,7 +18,7 @@ namespace Ri.AIQuest.Story
     public class PhoneProp : MonoBehaviour
     {
         const string Tag = "[Phone]";
-        const float CanvasW = 680f, CanvasH = 1450f;
+        const float CanvasW = 680f, CanvasH = 1450f, HalfWidth = 0.0375f;
 
         public float GrabRadius = 0.2f;
         public AudioClip RingClip, MessageClip;
@@ -197,7 +198,7 @@ namespace Ri.AIQuest.Story
                         if (Blocked.HasValue && Blocked.Value == h) continue;
                         if (grab.GrabStarted(h) && Vector3.Distance(grab.Anchor(h).position, transform.position) < GrabRadius)
                         {
-                            Hold(grab.Anchor(h), h, true);
+                            Hold(grab.HoldFrame(h), h, true);
                             break;
                         }
                     }
@@ -215,7 +216,7 @@ namespace Ri.AIQuest.Story
             {
                 var h = (Hand)i;
                 if (Held && h == HeldBy) continue;   // the holding hand cannot poke its own phone
-                int n = Physics.OverlapSphereNonAlloc(grab.Anchor(h).position, 0.02f, _poke, ~0, QueryTriggerInteraction.Collide);
+                int n = Physics.OverlapSphereNonAlloc(grab.Fingertip(h), 0.012f, _poke, ~0, QueryTriggerInteraction.Collide);
                 for (int k = 0; k < n; k++)
                 {
                     var c = _poke[k].GetComponent<Choosable>();
@@ -245,14 +246,14 @@ namespace Ri.AIQuest.Story
             transform.SetParent(anchor, false);
             if (xr)
             {
-                transform.localPosition = new Vector3(0f, 0.02f, 0.06f);
-                transform.localRotation = Quaternion.Euler(-45f, 0f, 0f);   // screen tilted toward the face [UNVERIFIED for tracked hands]
+                PlayerHands.PlaceFlat(hand, transform, HalfWidth, new Vector3(0f, 0.02f, 0.06f), new Vector3(-45f, 0f, 0f));   // screen toward the face
             }
             else
             {
                 transform.localPosition = new Vector3(-0.1f, -0.08f, 0.3f);
                 transform.localRotation = Quaternion.Euler(-75f, 0f, 0f);   // screen toward the camera
             }
+            PlayerHands.HoldFlat(hand, transform, HalfWidth);
             Ring(false);
             if (_pickCollider != null) _pickCollider.enabled = false;   // so the screen buttons can be clicked
             Debug.Log($"{Tag} picked up ({hand}{(xr ? "" : ", Editor")})");
@@ -263,6 +264,7 @@ namespace Ri.AIQuest.Story
         {
             Held = false;
             _editorHeld = false;
+            PlayerHands.LetGo(HeldBy, transform);
             transform.SetParent(_space, false);
             transform.localPosition = _restPos;
             transform.localRotation = _restRot;
