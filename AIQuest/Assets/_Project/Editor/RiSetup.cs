@@ -49,7 +49,7 @@ namespace Ri.AIQuest.EditorTools
         const string BuildDir = "../Builds";
         public const string PackageId = "com.ruscellaimmersive.aiquest";
         /// <summary>Printed by Setup All and every build so Tim can see which script version Unity is running.</summary>
-        public const string ScriptVersion = "2026-12-22 v14 (player hands, bullet marks, shadows)";
+        public const string ScriptVersion = "2026-12-22 v15 (the phone speaks five times; night over the real room)";
         const string OpenXRSettingsPath = "Assets/XR/Settings/OpenXR Package Settings.asset";
 
         // ------------------------------------------------------------------ menu + batch entry points
@@ -574,6 +574,7 @@ namespace Ri.AIQuest.EditorTools
             tokyo.Gun = gun;
             tokyo.Infiltration = infiltration;
             tokyo.BandMaterial = mats["Spark"];
+            tokyo.Panel = panel;
             seq.Tokyo = tokyo;
 
             // The mansion (steps 26 onward): views behind openings, and the mansion sequence.
@@ -596,6 +597,10 @@ namespace Ri.AIQuest.EditorTools
             mansion.Guards = infiltration;
             mansion.Player = health;
             mansion.Panel = panel;
+            mansion.BrassMaterial = mats["Brass"];
+            mansion.Night = new GameObject("Night Veil").AddComponent<NightVeil>();
+            mansion.Night.transform.SetParent(roomRoot, false);
+            mansion.Night.Material = mats["Night"];
             tokyo.Mansion = mansion;
             seq.Mansion = mansion;
 
@@ -774,8 +779,9 @@ namespace Ri.AIQuest.EditorTools
             var stencilMark = Shader.Find("Ri/StencilMark");
             var city = Shader.Find("Ri/City");
             var nightSky = Shader.Find("Ri/NightSky");
+            var night = Shader.Find("Ri/Night");
             var glass = Shader.Find("Ri/Glass");
-            if (stencilMark == null || city == null || nightSky == null || glass == null)
+            if (stencilMark == null || city == null || nightSky == null || glass == null || night == null)
                 Debug.LogError("[Setup] a Ri/* Tokyo shader is missing or failed to compile: check the Console for shader errors");
             if (roomVisible == null || breach == null || breachVoid == null || soft == null || screenFlash == null)
                 Debug.LogError("[Setup] a Ri/* home-attack shader is missing or failed to compile: check the Console for shader errors");
@@ -830,6 +836,7 @@ namespace Ri.AIQuest.EditorTools
                 // SPAI Mansion
                 ["Wood"] = Mat("MansionWood", lit, new Color(0.2f, 0.11f, 0.06f), 0.6f),
                 ["DustSheet"] = Mat("DustSheet", lit, new Color(0.78f, 0.77f, 0.73f), 0.05f),
+                ["Night"] = Mat("NightVeil", night, Color.black),
                 ["MansionView"] = Mat("MansionView", city, Color.white),
                 // Room plan stand-ins (walls, table stand, crates): visible, and cut by wall openings.
                 ["StandIn"] = Mat("StandIn", roomVisible != null ? roomVisible : lit, new Color(0.7f, 0.68f, 0.64f), 0.1f),
@@ -837,6 +844,8 @@ namespace Ri.AIQuest.EditorTools
             };
             ConfigureHomeAttackMaterials(m);
             if (m["Shadow"].HasProperty("_EdgeColor")) m["Shadow"].SetColor("_EdgeColor", new Color(0.05f, 0.05f, 0.08f, 0.6f));
+            m["Night"].renderQueue = (int)RenderQueue.Background;   // before everything else
+            EditorUtility.SetDirty(m["Night"]);
             return m;
         }
 

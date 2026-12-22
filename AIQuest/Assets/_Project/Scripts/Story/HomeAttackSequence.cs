@@ -52,6 +52,7 @@ namespace Ri.AIQuest.Story
         RoomModel Room => _provider?.Room;
         PhoneProp _phone;
         RoomEntity _phoneTable;
+        AudioClip _clatter;
 
         void Awake()
         {
@@ -69,6 +70,8 @@ namespace Ri.AIQuest.Story
             if (RingingClip == null) RingingClip = ProceduralSfx.EarRinging();
             if (Panel != null) Panel.gameObject.SetActive(false);
 
+            PlayerDeeds.Reset();
+            yield return FreerStory.Load();
             SetState("waiting for room");
             while (Room == null) yield return null;
             Debug.Log($"{Tag} room ready: {Room.Summary()}");
@@ -97,12 +100,13 @@ namespace Ri.AIQuest.Story
             {
                 Debug.Log($"{Tag} Editor shortcut: skipping to the mansion ({mansionRoom}) from '{State}'");
                 StopAllCoroutines();
+                StuckHelp.On(this).Stop();
                 if (Panel != null) Panel.Hide();
                 if (_phone != null) { _phone.Ring(false); _phone.ClearButtons(); }
                 if (Infiltration != null) Infiltration.Abort();
                 if (Breacher != null) Breacher.ClearAll();
                 if (Gun != null) Gun.Holster();
-                if (Tokyo != null) { Tokyo.StopAllCoroutines(); if (Tokyo.City != null) Tokyo.City.Teardown(); }
+                if (Tokyo != null) { Tokyo.StopAllCoroutines(); StuckHelp.On(Tokyo).Stop(); if (Tokyo.City != null) Tokyo.City.Teardown(); }
                 SetState("skipped to the mansion");
                 Mansion.Begin(_phone, mansionRoom);
                 return;
@@ -111,6 +115,7 @@ namespace Ri.AIQuest.Story
             if (Tokyo == null || Tokyo.Running || Room == null) return;
             Debug.Log($"{Tag} Editor shortcut {(toGarage ? "G" : "T")}: skipping to {(toGarage ? "the Tokyo garage" : "Tokyo")} from '{State}'");
             StopAllCoroutines();
+            StuckHelp.On(this).Stop();
             if (Panel != null) Panel.Hide();
             if (_phone != null) { _phone.Ring(false); _phone.ClearButtons(); }
             SetState("skipped to Tokyo");
@@ -168,6 +173,7 @@ namespace Ri.AIQuest.Story
             _phone.MessageClip = MessageClip;
             _phone.Init(transform, spot, rot);
             _phone.Show(Contact, "INCOMING", "");
+            _phone.Moment(1, Contact);
             _phone.Ring(true);
             Debug.Log($"{Tag} phone ringing on the {_phoneTable?.label ?? "floor"}");
             while (!_phone.Held) yield return null;
@@ -178,7 +184,7 @@ namespace Ri.AIQuest.Story
             SetState("take cover");
             _phone.Show(Contact, "", "");
             yield return new WaitForSeconds(0.6f);
-            _phone.AddMessage(Contact, "Take cover.");
+            _phone.Continue(Contact, "Take cover.");
             yield return new WaitForSeconds(3f);
         }
 
@@ -317,7 +323,6 @@ namespace Ri.AIQuest.Story
         IEnumerator FindTheGun()
         {
             SetState("find the gun");
-            _phone.AddMessage(Contact, "There's a gun. Take it.");
             _phone.Blocked = Hand.Right;
             Vector3 player = PlayerLocal();
             bool xr = XRRig.XRActive;
@@ -328,7 +333,12 @@ namespace Ri.AIQuest.Story
             var surface = GunSurface(player);
             Vector3 spot = surface != null ? new Vector3(surface.center.x, surface.TopY + 0.02f, surface.center.z) : new Vector3(player.x, Room.FloorY + 0.02f, player.z) + Vector3.forward;
             var gun = Props.Spawn("pistol", transform, spot, Quaternion.Euler(0f, Random.Range(0f, 360f), 90f), pickable: true);
-            var glint = Props.Spawn("glint", gun.transform, Vector3.zero, Quaternion.identity);
+            // The room shows it, not the phone: the smoke draws back from it, it rocks to rest with a
+            // clatter, and then it catches the light.
+            Breacher.ThinSmoke(spot, 0.6f, 14f);
+            Staging.PlayOnce(transform, _clatter = _clatter != null ? _clatter : ProceduralSfx.Clatter(), spot, 1f);
+            GameObject glint = null;
+            float since = 0f;
             bool taken = false;
             var pick = gun.AddComponent<Choosable>();
             pick.PulseOnHover = gun.transform.Find("Model");
@@ -340,8 +350,12 @@ namespace Ri.AIQuest.Story
             if (xr && RightHand != null) beacon = Props.Spawn("glint", RightHand, Vector3.zero, Quaternion.identity);
 
             bool viaController = false;
+            var stuck = StuckHelp.On(this);
+            stuck.Watch(() => (gun != null ? gun.transform : null, _clatter));
             while (!taken)
             {
+                since += Time.deltaTime;
+                if (glint == null && since > 1.6f) glint = Props.Spawn("glint", gun.transform, Vector3.zero, Quaternion.identity);
                 float s = 0.6f + 0.7f * Mathf.Abs(Mathf.Sin(Time.time * 4f));
                 if (glint != null) glint.transform.localScale = Vector3.one * s;
                 if (beacon != null)
@@ -362,6 +376,7 @@ namespace Ri.AIQuest.Story
                 }
                 yield return null;
             }
+            stuck.Stop();
             if (beacon != null) Destroy(beacon);
             if (glint != null) Destroy(glint);
 
@@ -391,13 +406,9 @@ namespace Ri.AIQuest.Story
         IEnumerator Fight()
         {
             SetState("infiltration");
-            Infiltration.Progress += (done, total) => { if (_phone != null) _phone.SetStatus($"{total - done} HOSTILES"); };
-            if (Player != null) Player.KnockedDown += () => _phone?.AddMessage(Contact, "Get up. You're not done.");
-            _phone.SetStatus($"{Infiltration.Total} HOSTILES");
             yield return Infiltration.Run(Room);
             Debug.Log($"{Tag} room cleared: {Infiltration.Defeated} infiltrators, {Gun.Shots} shots, {Player?.Knockdowns ?? 0} knockdowns");
-            _phone.SetStatus("CLEAR");
-            yield return new WaitForSeconds(3f);
+            yield return new WaitForSeconds(5f);   // quiet, before anything asks for the player
         }
 
         // ------------------------------------------------------------------ 13-14. are you alive?
@@ -406,24 +417,29 @@ namespace Ri.AIQuest.Story
         {
             SetState("are you alive");
             _phone.Blocked = null;   // either hand may pick it up now (the gun hand can hold it too)
-            _phone.AddMessage(Contact, "Are you alive?");
+            _phone.Moment(2, Contact, "Are you alive?");
             if (!_phone.Held) _phone.Ring(true);
             bool ok = false;
             _phone.AddButton("THUMBS UP", "button", () => ok = true);
             while (!ok) yield return null;
             _phone.Ring(false);
             _phone.ClearButtons();
-            _phone.AddMessage("YOU", "(thumbs up)");
+            _phone.Echo("(thumbs up)");
             yield return new WaitForSeconds(1.2f);
 
             SetState("get to Tokyo");
-            _phone.AddMessage(Contact, "Get to Tokyo.");
+            _phone.Moment(3, Contact, "Get to Tokyo.");
             bool ticket = false;
-            _phone.AddButton("BOARDING PASS\nTOKYO HANEDA  ·  SP 025\nSEAT 2A  ·  TONIGHT 23:40", "ticket", () => ticket = true);
+            // The booking date is on the ticket for anyone who looks: from the device's own calendar.
+            string issued = System.DateTime.Now.AddDays(-FreerStory.Current.ticket.issued_days_before).ToString("dd MMM yyyy", System.Globalization.CultureInfo.InvariantCulture).ToUpperInvariant();
+            string pass = $"BOARDING PASS\nTOKYO HANEDA  ·  SP 025\nSEAT 2A  ·  TONIGHT 23:40\nISSUED {issued}";
+            _phone.AddButton(pass, "ticket", () => ticket = true);
             while (!ticket) yield return null;
             _phone.ClearButtons();
-            _phone.AddMessage(Contact, "Boarding pass saved. Go.");
-            Debug.Log($"{Tag} ticket accepted: the Tokyo hotel scene comes next (not built yet)");
+            _phone.TicketOpened += () => PlayerDeeds.Set("ticket_date");
+            _phone.KeepTicket(pass.Replace("\n", "\n\n"), ProceduralSfx.Stamp());
+            Debug.Log($"{Tag} ticket accepted (issued {issued})");
+            yield return new WaitForSeconds(2.4f);
         }
 
         // ------------------------------------------------------------------ helpers

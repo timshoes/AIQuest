@@ -48,6 +48,7 @@ namespace Ri.AIQuest.Combat
                 Knockdowns++;
                 Health = MaxHealth;
                 Debug.Log($"{Tag} player knocked down ({Knockdowns}); health refilled");
+                if (ScreenFx.Instance != null) ScreenFx.Instance.Daze(1.5f);
                 KnockedDown?.Invoke();
             }
         }

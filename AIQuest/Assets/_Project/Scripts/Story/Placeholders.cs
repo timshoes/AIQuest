@@ -117,17 +117,18 @@ namespace Ri.AIQuest.Story
                     Part(m, PrimitiveType.Cube, Accent, new Vector3(0.36f, 1.12f, 0.035f), new Vector3(0.012f, 0.012f, 0.01f)); // key-card light
                     Part(m, PrimitiveType.Cube, Glint, new Vector3(0f, 1.6f, 0.03f), new Vector3(0.1f, 0.04f, 0.005f));        // room number plate
                     break;
-                case "mansion_door":   // stands on the floor against a wall, facing +Z into the room, 1.0 x 2.1 m (scaled to the data's size)
+                case "mansion_door":   // stands on the floor against a wall, facing +Z into the room, 1.0 x 2.1 m (scaled to the data's size); Leaf hinged at -X, Handle on it
                 {
                     var wood = Wood != null ? Wood : Suit;
-                    Part(m, PrimitiveType.Cube, wood, new Vector3(0f, 1.05f, 0.015f), new Vector3(1.0f, 2.1f, 0.03f));
+                    var leaf = new GameObject("Leaf").transform; leaf.SetParent(m, false); leaf.localPosition = new Vector3(-0.5f, 0f, 0f);
+                    Part(leaf, PrimitiveType.Cube, wood, new Vector3(0.5f, 1.05f, 0.015f), new Vector3(1.0f, 2.1f, 0.03f));
                     foreach (var y in new[] { 0.5f, 1.45f })                                                                   // raised panels
-                        foreach (var x in new[] { -0.22f, 0.22f })
-                            Part(m, PrimitiveType.Cube, wood, new Vector3(x, y, 0.035f), new Vector3(0.34f, y < 1f ? 0.6f : 0.95f, 0.012f));
+                        foreach (var x in new[] { 0.28f, 0.72f })
+                            Part(leaf, PrimitiveType.Cube, wood, new Vector3(x, y, 0.035f), new Vector3(0.34f, y < 1f ? 0.6f : 0.95f, 0.012f));
+                    Part(leaf, PrimitiveType.Sphere, Glint, new Vector3(0.88f, 1.0f, 0.07f), new Vector3(0.07f, 0.07f, 0.07f)).name = "Handle";
                     Part(m, PrimitiveType.Cube, Dark, new Vector3(0f, 2.13f, 0.025f), new Vector3(1.14f, 0.07f, 0.05f));          // frame
                     Part(m, PrimitiveType.Cube, Dark, new Vector3(-0.535f, 1.05f, 0.025f), new Vector3(0.07f, 2.16f, 0.05f));
                     Part(m, PrimitiveType.Cube, Dark, new Vector3(0.535f, 1.05f, 0.025f), new Vector3(0.07f, 2.16f, 0.05f));
-                    Part(m, PrimitiveType.Sphere, Glint, new Vector3(0.38f, 1.0f, 0.07f), new Vector3(0.07f, 0.07f, 0.07f)).name = "Handle";
                     break;
                 }
                 case "wall_clock":   // hangs on a wall, centre at the pivot, face toward +Z, 35 cm across; hands at 12 (turned by the story)

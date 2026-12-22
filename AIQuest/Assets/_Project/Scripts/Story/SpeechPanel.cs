@@ -24,6 +24,7 @@ namespace Ri.AIQuest.Story
         Coroutine _typing;
         Action<int> _onAnswer;
         bool _built;
+        int _turn;   // goes up with every line and every Hide, so an interrupted line can't add its buttons later
 
         public bool IsTyping => _typing != null;
 
@@ -61,14 +62,17 @@ namespace Ri.AIQuest.Story
             _name.text = speaker;
             Resize(0);
             if (_typing != null) StopCoroutine(_typing);
+            int turn = ++_turn;
             _typing = StartCoroutine(Type(line));
-            while (_typing != null) yield return null;
+            while (_typing != null && turn == _turn) yield return null;
         }
 
         /// <summary>Show a line with answer buttons; <paramref name="onAnswer"/> gets the picked index.</summary>
         public IEnumerator Ask(string speaker, string line, IList<string> options, Action<int> onAnswer)
         {
+            int turn = _turn + 1;
             yield return Say(speaker, line);
+            if (turn != _turn) yield break;   // hidden, or someone else spoke, before the line was out
             _onAnswer = onAnswer;
             for (int i = 0; i < options.Count && i < 4; i++) AddButton(i, options[i]);
             Resize(_buttons.Count);
@@ -78,6 +82,8 @@ namespace Ri.AIQuest.Story
         public void Hide()
         {
             ClearButtons();
+            _turn++;
+            if (_typing != null) { StopCoroutine(_typing); _typing = null; }
             gameObject.SetActive(false);
         }
 

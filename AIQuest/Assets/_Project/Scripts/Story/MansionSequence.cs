@@ -38,6 +38,8 @@ namespace Ri.AIQuest.Story
         public Material SheetMaterial;      // URP Lit, dust sheets (tinted)
         public Material GlowMaterial;       // URP Unlit (Glint): light under the door, SPAI's core
         public Material HaloMaterial;       // Ri/SoftParticle additive: SPAI's halo
+        public Material BrassMaterial;      // the name plate
+        public NightVeil Night;             // dims the real room in the headset
         public Gun Gun;
         public Transform RightHand;
         public InfiltrationDirector Guards; // the same people as the home attack
@@ -55,7 +57,7 @@ namespace Ri.AIQuest.Story
         public float LitSeconds = 1f;       // a clue counts as found after being lit this long
 
         [Header("Sounds (empty = synthesised placeholder)")]
-        public AudioClip FootstepClip, DoorClip, RattleClip, EngineIdleClip, PhotoClip;
+        public AudioClip FootstepClip, DoorClip, EngineIdleClip, PhotoClip, CreakClip, RustleClip, TickClip, SafeKnockClip;
 
         public bool Running { get; private set; }
         public string State { get; private set; } = "idle";
@@ -66,15 +68,17 @@ namespace Ri.AIQuest.Story
         MansionData _data;
         string _startAt = "front_door";
         Light _torch;
-        float _sinceProgress;
-        int _hintsSent;
-        int _hintsUsed;
+        StuckHelp _stuck;
+        int _helpedBefore;
         float _startedAt;
+        readonly HashSet<string> _found = new HashSet<string>();          // clues lit so far, kept between rooms
         RoomEntity _lastDoorWall;
         readonly List<GameObject> _pieces = new List<GameObject>();       // this room's pieces, cleared on each change
         readonly List<GameObject> _sheets = new List<GameObject>();       // dust sheets, kept until the end
         readonly List<(Vector3 p, float half, RoomEntity wall)> _taken = new List<(Vector3, float, RoomEntity)>();
-        Door _exit;
+        readonly List<Door> _doors = new List<Door>();                    // this room's doors
+        Door _exit;                                                       // the way on
+        Door _opened;                                                     // the one the player opened
         (Vector3 centre, Vector3 inward)? _view;                          // this room's view opening, if it has one
         int _galleryKnockdowns;
         Transform _safe;
@@ -91,9 +95,12 @@ namespace Ri.AIQuest.Story
         class Door
         {
             public GameObject Root;
-            public Transform Handle;
+            public Transform Leaf, Handle;
+            public string To;                 // the room behind it
+            public GlowStrip Strip;           // light under it
+            public GameObject Shine;          // the handle catching the light
+            public bool Armed;                // opens to a touch only after the hands have been away from it
             public bool Unlocked;
-            public bool Opened;
             public RoomEntity Wall;
             public Vector3 Base, Inward;
         }
@@ -123,7 +130,10 @@ namespace Ri.AIQuest.Story
         {
             if (FootstepClip == null) FootstepClip = ProceduralSfx.Footstep(3);
             if (DoorClip == null) DoorClip = ProceduralSfx.Clunk();
-            if (RattleClip == null) RattleClip = ProceduralSfx.Knock();
+            if (CreakClip == null) CreakClip = ProceduralSfx.Creak();
+            if (RustleClip == null) RustleClip = ProceduralSfx.PaperSlide();
+            if (TickClip == null) TickClip = ProceduralSfx.FobClick();
+            if (SafeKnockClip == null) SafeKnockClip = ProceduralSfx.SafeKnock();
             if (EngineIdleClip == null) EngineIdleClip = ProceduralSfx.EngineIdle();
             if (PhotoClip == null) PhotoClip = ProceduralSfx.FobClick();
             while (Room == null) yield return null;
@@ -132,21 +142,22 @@ namespace Ri.AIQuest.Story
             if (_data == null) { SetState("stopped: no mansion data"); Running = false; yield break; }
 
             _startedAt = Time.time;
+            _helpedBefore = StuckHelp.Given;
+            _stuck = StuckHelp.On(this);
             DimLights();
             BuildTorch();
             BuildSheets();
             EnsurePhone();
             _phone.Show(Contact, Header, "");
+            _phone.AddLight(_startAt != "front_door");
 
-            var order = new[] { "front_door", "study", "gallery", "basement" };
-            int from = System.Array.IndexOf(order, _startAt);
-            if (from < 0) from = 0;
             var black = ScreenFx.Instance;
-            if (from > 0 && black != null) yield return black.Fade(0f, 1f, 0.4f);   // Editor skip into a later room
-            for (int i = from; i < order.Length; i++)
+            if (_startAt != "front_door" && black != null) yield return black.Fade(0f, 1f, 0.4f);   // Editor skip into a later room
+            string at = _startAt;
+            while (true)
             {
-                var room = _data.Room(order[i]);
-                if (room == null) { Debug.LogWarning($"{Tag} no data for room '{order[i]}': skipped"); continue; }
+                var room = _data.Room(at);
+                if (room == null) { Debug.LogError($"{Tag} no data for room '{at}': stopped"); yield break; }
                 switch (room.id)
                 {
                     case "front_door": yield return FrontDoor(room); break;
@@ -156,11 +167,16 @@ namespace Ri.AIQuest.Story
                         yield return Basement(room);
                         yield return Spai();
                         yield break;
-                    default: Debug.LogWarning($"{Tag} unknown room '{room.id}': skipped"); continue;
+                    default: Debug.LogError($"{Tag} unknown room '{room.id}': stopped"); yield break;
                 }
-                yield return ChangeRoom(i + 1 < order.Length ? order[i + 1] : "the end");
+                yield return ChangeRoom(_opened.To);
+                at = _opened.To;
+                _opened = null;
             }
         }
+
+        static readonly string[] Order = { "front_door", "study", "gallery", "basement" };
+        static string After(string room) => Order[Mathf.Min(System.Array.IndexOf(Order, room) + 1, Order.Length - 1)];
 
         // ------------------------------------------------------------------ 26. the front door
 
@@ -170,7 +186,9 @@ namespace Ri.AIQuest.Story
             Vector3 player = PlayerLocal();
             var piece = room.Piece("door");
             // The front door goes on the real door when there is one (role "entrance"), else on a clear stretch.
-            _exit = PlaceDoor(piece, player, preferEntrance: true);
+            _exit = PlaceDoor(piece, player, preferEntrance: true, After(room.id));
+            NamePlate(_exit);
+            var window = UpstairsWindow(_exit);
 
             // Headlights from behind the player, onto the door, then off.
             var lights = new List<Light>();
@@ -201,7 +219,6 @@ namespace Ri.AIQuest.Story
 
             var fx = ScreenFx.Instance;
             if (fx != null) yield return fx.Fade(1f, 0f, 1.5f);
-            if (room.hints.Length > 0) _phone.AddMessage(Contact, room.hints[0]);
             yield return new WaitForSeconds(3f);
             // Engine off, headlights fade: only the phone light now.
             for (float t = 0f; t < 1.5f; t += Time.deltaTime)
@@ -211,9 +228,82 @@ namespace Ri.AIQuest.Story
                 yield return null;
             }
             engine.Stop();
-            _phone.AddMessage(Contact, "Use your phone's light. Stay quiet.");
+            // The house is dark, except for one torch crossing a window upstairs. Someone is in there.
+            if (window != null) StartCoroutine(TorchCrosses(window));
+            _phone.GlowLight();
             Unlock(_exit);
-            yield return WaitForExit(room);
+            _stuck.Notice(window != null ? window.transform : null);
+            _stuck.Watch(() => _phone != null && !_phone.LightOn ? (_phone.transform, PhotoClip) : (_exit.Handle, CreakClip));
+            yield return UntilDoorOpens(null);
+        }
+
+        /// <summary>A brass plate beside the door: whose house this is.</summary>
+        void NamePlate(Door door)
+        {
+            Vector3 along = RoomGeometry.Along(door.Inward);
+            float side = 0.78f;
+            if (door.Wall != null && Vector3.Dot(door.Base - door.Wall.center, along) + side > RoomGeometry.HalfWidth(door.Wall) - 0.15f) side = -side;
+            Vector3 at = door.Base + along * side + Vector3.up * 1.5f + door.Inward * 0.012f;
+            var plate = Box("Brass Plate", at, Quaternion.LookRotation(door.Inward), new Vector3(0.24f, 0.09f, 0.012f), BrassMaterial != null ? BrassMaterial : SheetMaterial);
+            plate.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            var canvas = WorldCanvas("Name", transform, at + door.Inward * 0.0075f, Quaternion.LookRotation(-door.Inward), new Vector2(2300f, 800f), 0.0001f, out _);
+            var name = WorldText("KURODA", canvas, new Vector2(2300f, 800f), Vector2.zero, 420, new Color(0.1f, 0.07f, 0.03f));
+            name.alignment = TextAnchor.MiddleCenter;
+            name.fontStyle = FontStyle.Bold;
+            _pieces.Add(canvas.gameObject);
+        }
+
+        /// <summary>
+        /// A dark window high on the house wall, above and beside the door. It is a surface, not an opening:
+        /// only the light behind it moves. Null if the wall is too low or too short for one.
+        /// </summary>
+        GlowStrip UpstairsWindow(Door door)
+        {
+            if (door.Wall == null) return null;
+            float top = Mathf.Min(door.Wall.TopY, Room.FloorY + 3.2f);
+            const float w = 0.8f, h = 0.42f;
+            float centre = top - h * 0.5f - 0.08f;
+            Vector3 along = RoomGeometry.Along(door.Inward);
+            foreach (float side in new[] { -1.25f, 1.25f, -1.6f, 1.6f, 0f })
+            {
+                Vector3 p = door.Base + along * side;
+                if (Mathf.Abs(Vector3.Dot(p - door.Wall.center, along)) > RoomGeometry.HalfWidth(door.Wall) - w * 0.5f - 0.05f) continue;
+                if (Room.WithLabel("WINDOW").Any(f => RoomGeometry.Flat(f.center - p).magnitude < w * 0.5f + RoomGeometry.HalfWidth(f))) continue;
+                if (side == 0f && centre - h * 0.5f < Room.FloorY + 2.4f) continue;   // it would sit on the door
+                Vector3 at = p + Vector3.up * (centre - p.y);
+                var face = Quaternion.LookRotation(door.Inward);
+                var tint = new MaterialPropertyBlock();
+                tint.SetColor("_BaseColor", new Color(0.02f, 0.025f, 0.04f));
+                Box("Upstairs Pane", at + door.Inward * 0.004f, face, new Vector3(w, h, 0.006f), SheetMaterial).GetComponent<MeshRenderer>().SetPropertyBlock(tint);
+                tint.SetColor("_BaseColor", new Color(0.3f, 0.28f, 0.25f));
+                foreach (var (o, s) in new[] { (new Vector3(0f, h * 0.5f, 0f), new Vector3(w + 0.08f, 0.04f, 0.03f)), (new Vector3(0f, -h * 0.5f, 0f), new Vector3(w + 0.08f, 0.04f, 0.04f)),
+                                               (new Vector3(-w * 0.5f, 0f, 0f), new Vector3(0.04f, h, 0.03f)), (new Vector3(w * 0.5f, 0f, 0f), new Vector3(0.04f, h, 0.03f)), (Vector3.zero, new Vector3(0.025f, h, 0.03f)) })
+                    Box("Upstairs Frame", at + face * o + door.Inward * 0.015f, face, s, SheetMaterial).GetComponent<MeshRenderer>().SetPropertyBlock(tint);
+                var glow = GlowStrip.Make("Upstairs Window", transform, at + door.Inward * 0.012f, Quaternion.LookRotation(-door.Inward), w - 0.05f, h - 0.04f, HaloMaterial, false);
+                glow.Pool = -1f;
+                _pieces.Add(glow.gameObject);
+                return glow;
+            }
+            Debug.Log($"{Tag} no room on the wall for an upstairs window");
+            return null;
+        }
+
+        IEnumerator TorchCrosses(GlowStrip window)
+        {
+            yield return new WaitForSeconds(1.5f);
+            while (window != null && State == "front door")
+            {
+                Debug.Log($"{Tag} a torch crosses the upstairs window");
+                window.Level = 0.85f;
+                float dir = Random.value < 0.5f ? 1f : -1f;
+                for (float t = 0f; t < 4.5f && window != null; t += Time.deltaTime)
+                {
+                    window.Pool = dir * (Mathf.Lerp(-0.75f, 0.75f, t / 4.5f) + 0.07f * Mathf.Sin(t * 3.1f));   // walking: the beam sways
+                    yield return null;
+                }
+                if (window != null) window.Level = 0f;
+                yield return new WaitForSeconds(14f);
+            }
         }
 
         // ------------------------------------------------------------------ 27. the study
@@ -222,7 +312,7 @@ namespace Ri.AIQuest.Story
         {
             SetState("study");
             Vector3 player = PlayerLocal();
-            _exit = PlaceDoor(room.Piece("door"), player, preferEntrance: false);
+            _exit = PlaceDoor(room.Piece("door"), player, preferEntrance: false, After(room.id));
             OpenView(room, player, _exit.Wall);
 
             var clues = new List<(string name, Transform t, float lit)>();
@@ -243,31 +333,32 @@ namespace Ri.AIQuest.Story
             var fx = ScreenFx.Instance;
             if (fx != null) yield return fx.Fade(1f, 0f, 1f);
 
-            // Search: each clue counts once it has been lit for a second. The door opens when all are found.
-            ResetHints();
-            var found = new HashSet<string>();
-            while (found.Count < clues.Count)
+            // The door is open from the start: what the player finds here is up to them. A clue counts once it
+            // has been lit for a second.
+            Unlock(_exit);
+            foreach (var c in clues) _stuck.Notice(c.t);
+            _stuck.Watch(() =>
+            {
+                if (_phone != null && !_phone.LightOn) return (_phone.transform, PhotoClip);
+                var c = clues.Find(x => !_found.Contains(x.name));
+                return c.t != null ? (c.t, c.name == "clock" ? TickClip : RustleClip) : (_exit.Handle, CreakClip);
+            });
+            yield return UntilDoorOpens(() =>
             {
                 for (int i = 0; i < clues.Count; i++)
                 {
                     var c = clues[i];
-                    if (c.t == null || found.Contains(c.name)) continue;
+                    if (c.t == null) continue;
                     float lit = Lit(c.t.position);
-                    if (c.name == "letter" && _letterText != null) _letterText.color = new Color(0.1f, 0.08f, 0.06f, Mathf.Clamp01(lit * 1.6f));
+                    if (c.name == "letter" && _letterText != null) _letterText.color = new Color(0.07f, 0.1f, 0.36f, Mathf.Clamp01(lit * 1.6f));   // blue ink
+                    if (_found.Contains(c.name)) continue;
                     c.lit = lit > 0f ? c.lit + Time.deltaTime : 0f;
                     clues[i] = c;
-                    if (c.lit >= LitSeconds)
-                    {
-                        found.Add(c.name);
-                        Found(c.name);
-                    }
+                    if (c.lit < LitSeconds) continue;
+                    Found(c.name, c.t.position, c.name == "clock" ? 0.4f : 0.25f);
+                    if (clues.All(x => _found.Contains(x.name))) StartCoroutine(Beckon(_exit));
                 }
-                Hints(room);
-                yield return null;
-            }
-            _phone.AddMessage(Contact, "Good. The gallery is next. Through that door.");
-            Unlock(_exit);
-            yield return WaitForExit(room);
+            });
         }
 
         Text _letterText;
@@ -276,32 +367,54 @@ namespace Ri.AIQuest.Story
         {
             // Footsteps outside the study door and a light under it, about every 12 s.
             var steps = NewSource("Footsteps Outside", door.Base - door.Inward * 0.8f + Vector3.up * 0.2f, 1f);
-            var glow = Box("Light Under Door", door.Base + door.Inward * 0.01f + Vector3.up * 0.01f, Quaternion.LookRotation(door.Inward), new Vector3(0.9f, 0.01f, 0.01f), GlowMaterial);
             _pieces.Add(steps.gameObject);
-            var r = glow.GetComponent<MeshRenderer>();
-            r.enabled = false;
-            while (State == "study" && !door.Opened)
+            while (State == "study" && _opened == null)
             {
                 yield return new WaitForSeconds(12f);
-                if (State != "study" || door.Opened) break;
+                if (State != "study" || _opened != null || steps == null) break;
                 Debug.Log($"{Tag} a guard passes outside the study door");
-                r.enabled = true;
-                for (int i = 0; i < 6; i++)
+                float rest = door.Strip.Level, nextStep = 0f;
+                for (float t = 0f; t < 3.4f && door.Strip != null; t += Time.deltaTime)
                 {
-                    steps.PlayOneShot(FootstepClip, 0.6f);
-                    glow.transform.localScale = new Vector3(0.9f * (0.4f + 0.6f * Mathf.Sin(i / 5f * Mathf.PI)), 0.01f, 0.01f);
-                    yield return new WaitForSeconds(0.55f);
+                    float u = t / 3.4f;
+                    door.Strip.Level = Mathf.Max(rest, 0.7f * Mathf.Sin(u * Mathf.PI));
+                    door.Strip.Feet = Mathf.Lerp(-0.7f, 0.7f, u);
+                    if (t >= nextStep && steps != null) { nextStep = t + 0.55f; steps.PlayOneShot(FootstepClip, 0.6f); }
+                    yield return null;
                 }
-                r.enabled = false;
+                if (door.Strip != null) { door.Strip.Level = rest; door.Strip.Feet = null; }
+            }
+        }
+
+        /// <summary>The way on shows itself: light under the door, a low voice behind it, and the handle catches the light.</summary>
+        IEnumerator Beckon(Door door)
+        {
+            Debug.Log($"{Tag} light under the door to {door.To}, a voice behind it");
+            var voice = NewSource("Voice Behind Door", door.Base - door.Inward * 1.2f + Vector3.up * 1.5f, 1f);
+            _pieces.Add(voice.gameObject);
+            if (door.Handle != null)
+            {
+                door.Shine = Props.Spawn("glint", transform, transform.InverseTransformPoint(door.Handle.position) + door.Inward * 0.03f, Quaternion.identity);
+                _pieces.Add(door.Shine);
+            }
+            float next = 1f;
+            for (float t = 0f; _opened == null && door.Strip != null; t += Time.deltaTime)
+            {
+                if (!door.Strip.Feet.HasValue) door.Strip.Level = Mathf.MoveTowards(door.Strip.Level, 0.6f, Time.deltaTime * 0.3f);
+                // A slow glance of light on the brass, not a beacon.
+                if (door.Shine != null) door.Shine.transform.localScale = Vector3.one * (0.75f * Mathf.Pow(Mathf.Max(0f, Mathf.Sin(t * 1.1f)), 8f));
+                next -= Time.deltaTime;
+                if (next <= 0f && voice != null) { next = Random.Range(7f, 12f); voice.PlayOneShot(ProceduralSfx.Murmur(Random.Range(1, 99)), 0.7f); }
+                yield return null;
             }
         }
 
         // ------------------------------------------------------------------ pieces
 
-        Door PlaceDoor(MansionPiece piece, Vector3 player, bool preferEntrance)
+        Door PlaceDoor(MansionPiece piece, Vector3 player, bool preferEntrance, string to)
         {
             float w = piece != null ? piece.Width(1.0f) : 1.0f, h = piece != null ? piece.Height(2.1f) : 2.1f;
-            var d = new Door();
+            var d = new Door { To = to };
             var real = RoomPlan.Current != null ? RoomPlan.Current.Entrance() : Room.WithLabel("DOOR").FirstOrDefault();
             if (preferEntrance && real != null)
             {
@@ -322,8 +435,12 @@ namespace Ri.AIQuest.Story
             }
             d.Root = Props.Spawn("mansion_door", transform, d.Base, Quaternion.LookRotation(d.Inward));
             d.Root.transform.localScale = new Vector3(w / 1.0f, h / 2.1f, 1f);
-            d.Handle = d.Root.transform.Find("Model/Handle");
+            d.Leaf = d.Root.transform.Find("Model/Leaf");
+            d.Handle = d.Root.transform.Find("Model/Leaf/Handle") ?? d.Root.transform.Find("Model/Handle");
+            d.Strip = GlowStrip.UnderDoor(transform, d.Base, d.Inward, w * 0.9f, HaloMaterial);
             _pieces.Add(d.Root);
+            _pieces.Add(d.Strip.gameObject);
+            _doors.Add(d);
             _taken.Add((d.Base, w * 0.5f + 0.15f, d.Wall));
             if (d.Wall != null) _lastDoorWall = d.Wall;
             return d;
@@ -347,45 +464,48 @@ namespace Ri.AIQuest.Story
                 col.radius = 1.2f;   // the handle is 7 cm: a generous click target
                 var c = d.Handle.gameObject.AddComponent<Choosable>();
                 c.PulseOnHover = d.Handle;
-                c.Chosen = () => d.Opened = true;
+                c.Chosen = () => _opened = _opened ?? d;
             }
             Debug.Log($"{Tag} door unlocked");
         }
 
-        IEnumerator WaitForExit(MansionRoom room)
+        /// <summary>Waits until the player opens one of this room's doors, running <paramref name="tick"/> every frame.</summary>
+        IEnumerator UntilDoorOpens(System.Action tick)
         {
-            // The room's clues are done, so its hints no longer apply: only nudge toward the handle.
-            float waited = 0f;
-            int nudges = 0;
-            while (!_exit.Opened)
+            _opened = null;
+            while (_opened == null)
             {
-                var grab = GrabInput.Instance;
-                if (XRRig.XRActive && grab != null && _exit.Handle != null)
-                    for (int i = 0; i < 2; i++)
-                        if (Vector3.Distance(grab.Anchor((Hand)i).position, _exit.Handle.position) < 0.08f) _exit.Opened = true;
-                waited += Time.deltaTime;
-                if (nudges < 2 && waited > (nudges == 0 ? _data.hints.first_seconds : _data.hints.second_seconds))
+                tick?.Invoke();
+                foreach (var d in _doors)
                 {
-                    nudges++;
-                    _hintsUsed++;
-                    _phone.AddMessage(Contact, "The door. Touch the handle.");
-                    Debug.Log($"{Tag} hint: {room.id} door handle");
+                    if (!d.Unlocked || d.Handle == null || !XRRig.XRActive || GrabInput.Instance == null) continue;
+                    float near = Mathf.Min(HandTo(d.Handle.position, Hand.Left), HandTo(d.Handle.position, Hand.Right));
+                    if (near > 0.25f) d.Armed = true;
+                    if (d.Armed && near < 0.08f) _opened = d;
                 }
                 yield return null;
             }
-            Debug.Log($"{Tag} door opened");
+            _stuck.Stop();
+            Debug.Log($"{Tag} door to {_opened.To} opened");
+        }
+
+        static float HandTo(Vector3 world, Hand h)
+        {
+            var grab = GrabInput.Instance;
+            return Mathf.Min(Vector3.Distance(grab.Anchor(h).position, world), Vector3.Distance(grab.Fingertip(h), world));
         }
 
         /// <summary>Fade to black fast (nobody walks into the wall), clear this room's pieces, wait.</summary>
         IEnumerator ChangeRoom(string to)
         {
-            var src = NewSource("Door", _exit.Base + Vector3.up * 1f, 1f);
+            var src = NewSource("Door", _opened.Base + Vector3.up * 1f, 1f);
             src.PlayOneShot(DoorClip, 0.8f);
             Destroy(src.gameObject, 2f);
             var fx = ScreenFx.Instance;
             if (fx != null) yield return fx.Fade(0f, 1f, 0.45f);
             foreach (var p in _pieces) if (p != null) Destroy(p);
             _pieces.Clear();
+            _doors.Clear();
             _taken.Clear();
             _letterText = null;
             _view = null;
@@ -564,33 +684,16 @@ namespace Ri.AIQuest.Story
             return go;
         }
 
-        // ------------------------------------------------------------------ clues and hints
+        // ------------------------------------------------------------------ clues
 
-        void Found(string name)
+        /// <summary>A clue was lit for long enough: the phone keeps a photo of it. The meaning is never written down.</summary>
+        void Found(string name, Vector3 world, float size)
         {
+            if (!_found.Add(name)) return;
             Debug.Log($"{Tag} clue found: {name}");
-            _phone.AddMessage("Photo", $"[ photo: the {name} ]");   // never the number as text: working it out is the puzzle
-            if (_phone != null && PhotoClip != null)
-            {
-                var src = NewSource("Photo", PlayerLocal(), 0f);
-                src.PlayOneShot(PhotoClip, 0.6f);
-                Destroy(src.gameObject, 1f);
-            }
-            _sinceProgress = 0f;
-        }
-
-        void ResetHints() { _sinceProgress = 0f; _hintsSent = 0; }
-
-        void Hints(MansionRoom room)
-        {
-            _sinceProgress += Time.deltaTime;
-            if (room.hints == null || _hintsSent >= room.hints.Length || _hintsSent >= 2) return;
-            float due = _hintsSent == 0 ? _data.hints.first_seconds : _data.hints.second_seconds;
-            if (_sinceProgress < due) return;
-            _phone.AddMessage(Contact, room.hints[_hintsSent]);
-            Debug.Log($"{Tag} hint {_hintsSent + 1} sent in {room.id}: {room.hints[_hintsSent]}");
-            _hintsSent++;
-            _hintsUsed++;
+            Staging.PlayOnce(transform, PhotoClip, PlayerLocal(), 0.6f);
+            StartCoroutine(Staging.Photo(world, size, picture => { if (_phone != null) _phone.AddPhoto(picture, "the " + name); }));
+            _stuck.Progress();
         }
 
         // ------------------------------------------------------------------ phone light
@@ -608,11 +711,14 @@ namespace Ri.AIQuest.Story
             _torch.intensity = 2.5f;
             _torch.color = new Color(1f, 0.97f, 0.9f);
             _torch.shadows = LightShadows.None;
+            _torch.enabled = false;
         }
 
         void LateUpdate()
         {
             if (_torch == null) return;
+            _torch.enabled = _phone != null && _phone.LightOn;
+            if (Night != null) Night.Torch = _torch;
             // Headset with the phone in hand: from the phone's back. Controllers alone: the left controller.
             // Editor: from just below the eyes, where the camera looks.
             var cam = Camera.main;
@@ -635,7 +741,7 @@ namespace Ri.AIQuest.Story
         /// <summary>0 when outside the light, up to 1 in its centre.</summary>
         float Lit(Vector3 world)
         {
-            if (_torch == null) return 0f;
+            if (_torch == null || !_torch.enabled) return 0f;
             Vector3 to = world - _torch.transform.position;
             float dist = to.magnitude;
             if (dist > LightRange * 0.8f) return 0f;
@@ -705,7 +811,7 @@ namespace Ri.AIQuest.Story
             r.SetPropertyBlock(block);
         }
 
-        /// <summary>Night: the virtual world goes dark blue; the phone light does the rest. (Passthrough is not changed.)</summary>
+        /// <summary>Night: the virtual world goes dark blue, the real room dims in the headset, and the phone light does the rest.</summary>
         void DimLights()
         {
             if (_lightingSaved) return;
@@ -717,6 +823,7 @@ namespace Ri.AIQuest.Story
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.05f, 0.06f, 0.1f);
             _lightingSaved = true;
+            if (Night != null) Night.Show(true);
         }
 
         /// <summary>Back to normal light; sheets, views and pieces gone. (Used by the ending, and by Editor skips.)</summary>
@@ -732,6 +839,8 @@ namespace Ri.AIQuest.Story
         {
             foreach (var p in _pieces) if (p != null) Destroy(p);
             foreach (var s in _sheets) if (s != null) Destroy(s);
+            if (_stuck != null) _stuck.Stop();
+            _doors.Clear(); _found.Clear();
             _pieces.Clear(); _sheets.Clear(); _taken.Clear();
             _view = null;
             if (Views != null) Views.ClearAll();
@@ -743,6 +852,7 @@ namespace Ri.AIQuest.Story
                 RenderSettings.ambientMode = _oldAmbientMode;
                 if (_sun != null) { _sun.intensity = _oldSunIntensity; _sun.color = _oldSunColour; }
                 _lightingSaved = false;
+                if (Night != null) Night.Show(false);
             }
         }
 

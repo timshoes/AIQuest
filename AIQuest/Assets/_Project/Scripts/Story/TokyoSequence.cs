@@ -16,14 +16,17 @@ namespace Ri.AIQuest.Story
     ///   17 the view fades out and in: the damage at home is gone, and the room is now a hotel room on
     ///      the 25th floor. Two walls (a corner if there is one) turn into floor-to-ceiling glass, one
     ///      at a time, onto Tokyo at night; the street is ~78 m below, so leaning in shows it far down
-    ///   18 a knock at the door (the real door if mapped, else a hotel door placed on a clear wall)
+    ///   18 a knock at the door (the real door if mapped, else a hotel door placed on a clear wall), feet in
+    ///      the light under it, and a courier who answers too fast
     ///   19 an envelope slides under it   20 inside: a photo of a mansion, its address, and a car key;
     ///      on the back: "Basement. Open the safe." (no code: the player works it out at the mansion)
-    ///   21 pressing the key: a car chirps somewhere far below
+    ///   21 pressing the key: a car chirps somewhere far below; a lift bell and light at the door. Going to
+    ///      the door leads down
     ///   22-23 fade: the open walls now look into a dim parking garage, and an open-top car stands
     ///      around the player's chair (else sofa, else bed, else where they stand)
     ///   24-25 sit down (headset) or press START: the engine starts, soft light bands pass overhead
     ///      for ~10 s while nothing moves (no driving scene), then a fade: arrival at the mansion
+    /// The phone says nothing in Tokyo: the room, the door and the car lead the player.
     /// The photo, address and note are data (fields below), so the destination can change.
     /// Positions are local to this object, which sits at the room root (tracking space).
     /// </summary>
@@ -40,6 +43,7 @@ namespace Ri.AIQuest.Story
         public InfiltrationDirector Infiltration;
         public Material BandMaterial;      // Ri/SoftParticle additive: the soft light bands while "driving"
         public MansionSequence Mansion;    // steps 26 onward
+        public SpeechPanel Panel;          // the voice behind the door
 
         [Header("Story data (swappable)")]
         public string Contact = "UNLISTED";
@@ -58,7 +62,6 @@ namespace Ri.AIQuest.Story
         public AudioClip WhooshClip, KnockClip, SlideClip, FobClip, ChirpClip, EngineStartClip, EngineIdleClip;
 
         [Header("Garage and car (steps 22-25)")]
-        public string ArrivalMessage = "Kuroda residence. Lights off. Go in quiet.";
         public float DriveSeconds = 10f;
 
         public string State { get; private set; } = "idle";
@@ -162,9 +165,7 @@ namespace Ri.AIQuest.Story
             Vector3 player = PlayerLocal();
             if (City.Built) yield return City.OpenGlass(Room, player, 3f);
             _phone.Show(Contact, LocalTime, "");
-            _phone.AddMessage(Contact, $"Welcome to Tokyo. Room {RoomNumber}.");
-            yield return new WaitForSeconds(2.5f);
-            _phone.AddMessage(Contact, "Stay in the room. Someone will bring you what you need.");
+            RoomCard(player);
 
             // Time to take in the view. Moves on sooner once the player has stood at the glass.
             float atGlassFor = 0f;
@@ -175,6 +176,24 @@ namespace Ri.AIQuest.Story
                 yield return null;
             }
             Debug.Log($"{Tag} looked around ({(atGlassFor >= 6f ? "stood at the glass" : "time up")})");
+        }
+
+        /// <summary>A folded card on the main surface, beside the phone: where the player is. The city is the rest.</summary>
+        void RoomCard(Vector3 player)
+        {
+            var surface = RoomPlan.Current != null ? RoomPlan.Current.MainSurface(player) : null;
+            Vector3 at = surface != null ? Staging.OnSurface(surface, player, 0.2f, 0f)
+                                         : new Vector3(player.x + 0.25f, Room.FloorY, player.z) + Vector3.forward;
+            Vector3 away = RoomGeometry.DirOr(at - player, Vector3.forward);
+            var card = MansionSequence.WorldCanvas("Room Card", transform, at + Vector3.up * 0.042f, Quaternion.LookRotation(away) * Quaternion.Euler(18f, 0f, 0f), new Vector2(1300f, 850f), 0.0001f, out _);
+            var back = UiChild<Image>("Paper", card, new Vector2(1300f, 850f), Vector2.zero);
+            back.color = new Color(0.95f, 0.94f, 0.9f, 1f);
+            var number = MansionSequence.WorldText(RoomNumber, card, new Vector2(1200f, 420f), new Vector2(0f, 90f), 330, new Color(0.12f, 0.12f, 0.14f));
+            number.alignment = TextAnchor.MiddleCenter;
+            var floor = MansionSequence.WorldText("25th floor", card, new Vector2(1200f, 160f), new Vector2(0f, -240f), 110, new Color(0.45f, 0.38f, 0.22f));
+            floor.alignment = TextAnchor.MiddleCenter;
+            _tokyoProps.Add(card.gameObject);
+            Debug.Log($"{Tag} room card on the {(surface != null ? surface.label : "floor")}");
         }
 
         bool NearGlass(Vector3 player, float within)
@@ -231,22 +250,93 @@ namespace Ri.AIQuest.Story
             Debug.Log($"{Tag} no DOOR in the room data: hotel door placed on {doorWall.label} {doorWall.id}");
         }
 
+        GlowStrip _underDoor;
+        float _doorWidth = 0.85f;
+
         IEnumerator Knock()
         {
             SetState("knock at the door");
+            // Someone stops outside: the light under the door comes up with two feet in it.
+            _underDoor = GlowStrip.UnderDoor(transform, _doorBase, _doorInward, _doorWidth, BandMaterial);
+            _tokyoProps.Add(_underDoor.gameObject);
+            for (float t = 0f; t < 1.2f; t += Time.deltaTime)
+            {
+                _underDoor.Level = 0.55f * t / 1.2f;
+                _underDoor.Feet = Mathf.Lerp(0.6f, 0f, t / 1.2f);
+                yield return null;
+            }
+            yield return new WaitForSeconds(0.6f);
             var src = NewSource("Knock", _doorBase - _doorInward * 0.15f + Vector3.up * 1.3f, 1f);
             src.PlayOneShot(KnockClip, 1f);
+            Destroy(src.gameObject, KnockClip.length + 1f);
             yield return new WaitForSeconds(KnockClip.length + 0.8f);
-            _phone.AddMessage(Contact, "That's your contact. Don't open the door.");
-            yield return new WaitForSeconds(2f);
-            var steps = ProceduralSfx.Footstep(9);
-            for (int i = 0; i < 3; i++)   // the contact bends down outside
+            yield return Courier();
+        }
+
+        /// <summary>
+        /// A line through the door and two ways to answer it, or none. The envelope comes whatever the player
+        /// says: what they get is how he answers.
+        /// </summary>
+        IEnumerator Courier()
+        {
+            var data = FreerStory.Current.courier;
+            if (Panel == null) yield break;
+            var voice = NewSource("Courier", _doorBase - _doorInward * 0.3f + Vector3.up * 1.5f, 1f);
+            _tokyoProps.Add(voice.gameObject);
+            voice.PlayOneShot(ProceduralSfx.Murmur(5, 1.1f), 1f);
+            PlacePanel();
+            int pick = -1;
+            StartCoroutine(Panel.Ask("BEHIND THE DOOR", data.opens, new[] { data.replies.who, data.replies.leave }, i => pick = i));
+            for (float t = 0f; t < data.silence_seconds + 1f && pick < 0; t += Time.deltaTime) yield return null;
+            Debug.Log($"{Tag} courier: {(pick == 0 ? "asked who sent it" : pick == 1 ? "told to leave it" : "the player said nothing")}");
+            if (pick == 0)
             {
-                src.transform.localPosition = _doorBase - _doorInward * 0.4f + Vector3.up * 0.1f;
-                src.PlayOneShot(steps, 0.5f);
-                yield return new WaitForSeconds(0.35f);
+                // No pause to think: he had this ready, and he is already turning away as he says it.
+                voice.PlayOneShot(ProceduralSfx.Murmur(8, 1.4f), 1f);
+                StartCoroutine(Panel.Say("BEHIND THE DOOR", data.answers.who));
+                _courierHurry = false;
+                _panelUntil = Time.time + 5f;
+                PlayerDeeds.Set("ticket_date");
             }
-            Destroy(src.gameObject, 2f);
+            else { Panel.Hide(); _courierHurry = pick == 1; }
+        }
+
+        bool _courierHurry;
+        float _panelUntil;
+
+        void PlacePanel()
+        {
+            var cam = Camera.main;
+            Vector3 eyes = cam != null ? cam.transform.position : transform.position;
+            Vector3 beside = _doorBase + _doorInward * 0.25f + RoomGeometry.Along(_doorInward) * 0.75f + Vector3.up * 1.6f;
+            Panel.transform.position = transform.TransformPoint(beside);
+            Panel.transform.rotation = Quaternion.LookRotation(RoomGeometry.DirOr(Panel.transform.position - eyes, Vector3.forward), Vector3.up);
+        }
+
+        /// <summary>His shadow leaves the light and his steps go off along the corridor.</summary>
+        IEnumerator CourierLeaves()
+        {
+            var steps = NewSource("Courier Steps", _doorBase - _doorInward * 0.6f + Vector3.up * 0.1f, 1f);
+            var clip = ProceduralSfx.Footstep(9);
+            float gap = _courierHurry ? 0.27f : 0.45f;
+            for (int i = 0; i < 9; i++)
+            {
+                steps.transform.localPosition += RoomGeometry.Along(_doorInward) * (_courierHurry ? 0.9f : 0.6f);
+                steps.PlayOneShot(clip, 0.7f * (1f - i / 10f));
+                for (float t = 0f; t < gap; t += Time.deltaTime)
+                {
+                    if (_underDoor != null && _underDoor.Feet.HasValue)
+                    {
+                        _underDoor.Feet += Time.deltaTime * (_courierHurry ? 1.6f : 0.8f);
+                        if (_underDoor.Feet > 0.7f) _underDoor.Feet = null;
+                    }
+                    yield return null;
+                }
+            }
+            Destroy(steps.gameObject, 1f);
+            for (float t = 0f; t < 1f && _underDoor != null; t += Time.deltaTime) { _underDoor.Level = 0.55f * (1f - t); yield return null; }
+            while (Time.time < _panelUntil) yield return null;
+            if (Panel != null) Panel.Hide();
         }
 
         // ------------------------------------------------------------------ 19-21. the envelope and the key
@@ -267,13 +357,14 @@ namespace Ri.AIQuest.Story
             }
             env.transform.localPosition = to;
             Destroy(slide.gameObject, 2f);
+            StartCoroutine(CourierLeaves());
             var glint = Props.Spawn("glint", env.transform, Vector3.up * 0.02f, Quaternion.identity);
             Debug.Log($"{Tag} envelope under the door");
 
             var prop = env.AddComponent<HandProp>();
             prop.Init(transform, to, lying);
-            yield return new WaitForSeconds(1.5f);
-            _phone.AddMessage(Contact, "Open it.");
+            var stuck = StuckHelp.On(this);
+            stuck.Watch(() => (env != null && !prop.Held ? env.transform : null, SlideClip));
             while (!prop.Held) { Pulse(glint); yield return null; }
             Destroy(glint);
 
@@ -290,7 +381,7 @@ namespace Ri.AIQuest.Story
             _tokyoProps.Add(reveal.gameObject);
             _tokyoProps.Add(env);
             Card(reveal, PhotoTitle, Address, new Vector3(-0.068f, 0f, 0f), PhotoLabel);
-            Card(reveal, BackTitle, BackNote, new Vector3(0.068f, 0f, 0f), null);
+            Card(reveal, BackTitle, BackNote, new Vector3(0.068f, 0f, 0f), null, pencil: true);
             StartCoroutine(FollowEnvelope(reveal, env.transform));
             string addr = Address.Replace("\n", ", "), note = BackNote.Replace("\n", " ");
             Debug.Log($"{Tag} envelope: photo of the house, address '{addr}', note '{note}', car key");
@@ -308,15 +399,23 @@ namespace Ri.AIQuest.Story
             keyProp.HalfWidth = 0.02f;
             keyProp.EditorHoldPos = new Vector3(0.17f, -0.14f, 0.3f);
             keyProp.EditorHoldEuler = new Vector3(-60f, 0f, 0f);
-            bool pressed = false;
+            bool pressed = false, buttonGlows = false;
             keyProp.ClickedWhileHeld += () => pressed = true;
-            yield return new WaitForSeconds(2.5f);
-            _phone.AddMessage(Contact, "The key is for your car. Press it.");
+            KeyTag(keys.transform);
+            var jingle = ProceduralSfx.Casing();
+            stuck.Watch(() => (keys != null ? keys.transform : null, jingle));
 
             while (!pressed)
             {
-                if (!keyProp.Held) Pulse(keyGlint);
-                else if (keyGlint != null) { Destroy(keyGlint); keyGlint = null; }
+                // On the floor the whole key catches the light; in the hand its one button glows softly.
+                if (keyProp.Held && !buttonGlows)
+                {
+                    buttonGlows = true;
+                    var at = keys.transform.Find("Model/Button");
+                    keyGlint.transform.position = at != null ? at.position : keys.transform.position;
+                }
+                if (!buttonGlows) Pulse(keyGlint);
+                else keyGlint.transform.localScale = Vector3.one * (0.32f + 0.1f * Mathf.Sin(Time.time * 2.5f));
                 if (keyProp.Held && XRRig.XRActive)
                 {
                     var trigger = keyProp.HeldBy == Hand.Left ? _leftTrigger : _rightTrigger;
@@ -332,6 +431,7 @@ namespace Ri.AIQuest.Story
                 yield return null;
             }
             if (keyGlint != null) Destroy(keyGlint);
+            stuck.Stop();
 
             // 21: the fob clicks, and a car answers from somewhere far below.
             SetState("car key pressed");
@@ -347,8 +447,70 @@ namespace Ri.AIQuest.Story
             Debug.Log($"{Tag} car chirped below, beyond the door");
             Destroy(car.gameObject, 3f);
             Destroy(fob.gameObject, 1f);
-            yield return new WaitForSeconds(1.6f);
-            _phone.AddMessage(Contact, "Your car is in the garage. Level B2. Go.");
+            yield return new WaitForSeconds(2f);
+            yield return ToTheLift();
+        }
+
+        /// <summary>A small tag on the key ring: the level the car is on.</summary>
+        void KeyTag(Transform keys)
+        {
+            var tag = MansionSequence.WorldCanvas("Key Tag", keys, new Vector3(0f, 0.004f, -0.066f), Quaternion.Euler(90f, 0f, 0f), new Vector2(300f, 300f), 0.0001f, out _);
+            UiChild<Image>("Tag", tag, new Vector2(300f, 300f), Vector2.zero).color = new Color(0.93f, 0.9f, 0.8f, 1f);
+            var t = MansionSequence.WorldText("B2", tag, new Vector2(300f, 300f), Vector2.zero, 190, new Color(0.1f, 0.1f, 0.12f));
+            t.alignment = TextAnchor.MiddleCenter;
+            t.fontStyle = FontStyle.Bold;
+        }
+
+        /// <summary>
+        /// The lift arrives outside: its bell, and a line of light at the door. The player goes when they like,
+        /// by walking up to the door, touching it, or pointing at it.
+        /// </summary>
+        IEnumerator ToTheLift()
+        {
+            SetState("lift at the door");
+            var bell = ProceduralSfx.LiftBell();
+            Vector3 middle = _doorBase + Vector3.up * 1.0f;
+            Staging.PlayOnce(transform, bell, middle - _doorInward * 2f, 0.9f);
+            if (_underDoor == null)
+            {
+                _underDoor = GlowStrip.UnderDoor(transform, _doorBase, _doorInward, _doorWidth, BandMaterial);
+                _tokyoProps.Add(_underDoor.gameObject);
+            }
+            var touch = new GameObject("Hotel Door Touch");
+            touch.transform.SetParent(transform, false);
+            touch.transform.localPosition = middle;
+            touch.transform.localRotation = Quaternion.LookRotation(_doorInward);
+            _tokyoProps.Add(touch);
+            var box = touch.AddComponent<BoxCollider>();
+            box.size = new Vector3(0.95f, 2f, 0.14f);
+            box.isTrigger = true;
+            bool go = false;
+            touch.AddComponent<Choosable>().Chosen = () => go = true;
+            var stuck = StuckHelp.On(this);
+            stuck.Watch(() => (touch != null ? touch.transform : null, bell));
+
+            float at = 0f, level = 0f;
+            while (!go)
+            {
+                _underDoor.Feet = null;
+                _underDoor.Level = level = Mathf.MoveTowards(level, 0.8f, Time.deltaTime * 0.8f);
+                Vector3 d = PlayerLocal() - _doorBase;
+                var cam = Camera.main;
+                bool facing = cam != null && Vector3.Dot(transform.InverseTransformDirection(cam.transform.forward), -_doorInward) > 0.6f;
+                bool near = Mathf.Abs(Vector3.Dot(d, _doorInward)) < 0.9f && Mathf.Abs(Vector3.Dot(d, RoomGeometry.Along(_doorInward))) < 0.6f && facing;
+                at = near ? at + Time.deltaTime : 0f;
+                if (at > 1f) go = true;
+                var grab = GrabInput.Instance;
+                if (XRRig.XRActive && grab != null)
+                    for (int i = 0; i < 2; i++)
+                    {
+                        Vector3 h = transform.InverseTransformPoint(grab.Fingertip((Hand)i)) - middle;
+                        if (Mathf.Abs(Vector3.Dot(h, _doorInward)) < 0.1f && Mathf.Abs(Vector3.Dot(h, RoomGeometry.Along(_doorInward))) < 0.45f && Mathf.Abs(h.y) < 1f) go = true;
+                    }
+                yield return null;
+            }
+            stuck.Stop();
+            Debug.Log($"{Tag} to the lift");
         }
 
         // ------------------------------------------------------------------ 22-25. the garage and the car
@@ -360,7 +522,6 @@ namespace Ri.AIQuest.Story
 
         IEnumerator Garage()
         {
-            yield return new WaitForSeconds(3f);
             SetState("garage, level B2");
             var fx = ScreenFx.Instance;
             if (fx != null) yield return fx.Fade(0f, 1f, 1.2f);
@@ -385,7 +546,7 @@ namespace Ri.AIQuest.Story
                 yield return new WaitForSeconds(0.2f);
             }
             Destroy(chirp.gameObject, 2f);
-            _phone.AddMessage(Contact, _seatIsReal ? "Your car. Get in and press START." : "Your car. Stand at the wheel and press START.");
+            WakeDashboard();
         }
 
         /// <summary>
@@ -417,6 +578,28 @@ namespace Ri.AIQuest.Story
             Debug.Log($"{Tag} car placed at the {(seat != null ? seat.label + " " + seat.id : "player (no chair, sofa or bed)")}, facing ({fwd.x:F2}, {fwd.z:F2})");
         }
 
+        /// <summary>The dashboard lights up and START glows: the car says what it wants.</summary>
+        void WakeDashboard()
+        {
+            var button = _car.transform.Find("Model/StartButton");
+            Vector3 at = button != null ? button.position : _car.transform.TransformPoint(new Vector3(0f, 0.9f, 0.7f));
+            var glow = new GameObject("Dashboard Light").AddComponent<Light>();
+            glow.transform.SetParent(_car.transform, false);
+            glow.transform.position = at + Vector3.up * 0.08f - _car.transform.forward * 0.12f;
+            glow.type = LightType.Point;
+            glow.range = 1.1f;
+            glow.intensity = 0.9f;
+            glow.color = new Color(0.55f, 0.8f, 1f);
+            glow.shadows = LightShadows.None;
+            _startGlow = Props.Spawn("glint", _car.transform, _car.transform.InverseTransformPoint(at), Quaternion.identity);
+            var label = MansionSequence.WorldCanvas("Start Label", _car.transform, _car.transform.InverseTransformPoint(at) + new Vector3(0f, 0.045f, 0.01f), Quaternion.Euler(20f, 0f, 0f), new Vector2(900f, 300f), 0.0001f, out _);
+            var t = MansionSequence.WorldText("START", label, new Vector2(900f, 300f), Vector2.zero, 200, new Color(1f, 0.45f, 0.3f));
+            t.alignment = TextAnchor.MiddleCenter;
+            t.fontStyle = FontStyle.Bold;
+            StuckHelp.On(this).Watch(() => (_startGlow != null ? _startGlow.transform : null, FobClip));
+        }
+
+        GameObject _startGlow;
         bool _startPressed;
 
         IEnumerator Drive()
@@ -438,12 +621,14 @@ namespace Ri.AIQuest.Story
                     for (int i = 0; i < 2; i++)
                         if (Vector3.Distance(grab.Fingertip((Hand)i), button.position) < 0.04f) _startPressed = true;
                 if (!XRRig.XRActive && Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame) _startPressed = true;
+                Pulse(_startGlow);
                 waited += Time.deltaTime;
                 if (button == null && waited > 8f) { Debug.Log($"{Tag} car model has no StartButton: starting after 8 s"); _startPressed = true; }
                 yield return null;
             }
 
             SetState("engine on");
+            StuckHelp.On(this).Stop();
             var engine = NewSource("Engine", _seat + Vector3.up * 0.6f + _car.transform.localRotation * Vector3.forward * 1.6f, 0.8f);
             engine.PlayOneShot(EngineStartClip, 1f);
             Haptics.Pulse(Hand.Left, 0.5f, 0.4f);
@@ -457,7 +642,6 @@ namespace Ri.AIQuest.Story
             // "Driving": soft light bands slide overhead from front to back. Nothing else moves:
             // no world motion, no strobing (about one band a second, slow fade in and out).
             SetState("driving (light bands only)");
-            _phone.AddMessage(Contact, "Drive.");
             Vector3 fwd = _car.transform.localRotation * Vector3.forward;
             var bands = new System.Collections.Generic.List<Transform>();
             var block = new MaterialPropertyBlock();
@@ -491,8 +675,7 @@ namespace Ri.AIQuest.Story
             if (fx != null) yield return fx.Fade(0f, 1f, 1.5f);
             engine.Stop();
             Destroy(engine.gameObject);
-            _phone.AddMessage(Contact, ArrivalMessage);
-            Debug.Log($"{Tag} arrived: {ArrivalMessage}");
+            Debug.Log($"{Tag} arrived at the mansion");
             yield return new WaitForSeconds(1f);
             if (Mansion != null)
             {
@@ -550,7 +733,7 @@ namespace Ri.AIQuest.Story
         // ------------------------------------------------------------------ helpers
 
         /// <summary>A small printed card (12 x 16 cm) with a title, an optional photo box, and text.</summary>
-        void Card(Transform parent, string title, string body, Vector3 offset, string photoLabel)
+        void Card(Transform parent, string title, string body, Vector3 offset, string photoLabel, bool pencil = false)
         {
             var go = new GameObject($"Card {title}", typeof(RectTransform));
             go.transform.SetParent(parent, false);
@@ -579,7 +762,9 @@ namespace Ri.AIQuest.Story
             }
             var text = UiChild<Text>("Body", go.transform, new Vector2(1080f, photo ? 560f : 1200f), new Vector2(0f, photo ? textY : -40f));
             Style(text, 88, FontStyle.Normal, new Color(0.08f, 0.08f, 0.1f));
-            text.text = body;
+            if (!pencil) { text.text = body; return; }
+            text.enabled = false;
+            Staging.RedPencil(go.transform, body, new Vector2(-520f, 420f), 1040f, 190);
         }
 
         static T UiChild<T>(string name, Transform parent, Vector2 size, Vector2 pos) where T : Graphic

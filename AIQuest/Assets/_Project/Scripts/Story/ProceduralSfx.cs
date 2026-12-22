@@ -406,6 +406,112 @@ namespace Ri.AIQuest.Story
             return Make("Casing", d);
         }
 
+        /// <summary>Metal knocked against wood, then rocking to rest: something heavy and small nearby.</summary>
+        public static AudioClip Clatter()
+        {
+            var rng = new System.Random(17);
+            int n = (int)(Rate * 0.9f);
+            var d = new float[n];
+            float[] at = { 0f, 0.13f, 0.23f, 0.31f, 0.37f, 0.42f };
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate, v = 0f;
+                float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+                for (int k = 0; k < at.Length; k++)
+                {
+                    float u = t - at[k];
+                    if (u < 0f) continue;
+                    float ring = Mathf.Sin(2f * Mathf.PI * (1650f + k * 90f) * u) * 0.4f + Mathf.Sin(2f * Mathf.PI * (2870f - k * 60f) * u) * 0.25f;
+                    v += (ring * Mathf.Exp(-u * 30f) + (Mathf.Sin(2f * Mathf.PI * 190f * u) + noise * 0.5f) * Mathf.Exp(-u * 70f)) * Mathf.Pow(0.72f, k);
+                }
+                d[i] = v * 0.6f;
+            }
+            return Make("Clatter", d);
+        }
+
+        /// <summary>Old wood under strain: a run of tiny slips that speeds up and slows down.</summary>
+        public static AudioClip Creak(int seed = 23)
+        {
+            var rng = new System.Random(seed);
+            int n = (int)(Rate * 1.1f);
+            var d = new float[n];
+            float next = 0f, last = -1f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate, u = t / 1.1f;
+                if (t >= next) { last = t; next = t + Mathf.Lerp(0.017f, 0.009f, Mathf.Sin(u * Mathf.PI)) * (0.85f + 0.3f * (float)rng.NextDouble()); }
+                float s = t - last;
+                d[i] = (Mathf.Sin(2f * Mathf.PI * 620f * s) * 0.6f + Mathf.Sin(2f * Mathf.PI * 1140f * s) * 0.35f) * Mathf.Exp(-s * 260f) * Mathf.Sin(u * Mathf.PI) * 0.55f;
+            }
+            return Make("Creak", d);
+        }
+
+        /// <summary>A lift arriving: one soft two-note bell.</summary>
+        public static AudioClip LiftBell()
+        {
+            int n = (int)(Rate * 1.6f);
+            var d = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate, u = t - 0.28f;
+                float v = (Mathf.Sin(2f * Mathf.PI * 1318f * t) + 0.3f * Mathf.Sin(2f * Mathf.PI * 2636f * t)) * Mathf.Exp(-t * 4f);
+                if (u > 0f) v += (Mathf.Sin(2f * Mathf.PI * 1047f * u) + 0.3f * Mathf.Sin(2f * Mathf.PI * 2094f * u)) * Mathf.Exp(-u * 3.5f);
+                d[i] = v * 0.28f * Mathf.Clamp01(t / 0.004f);
+            }
+            return Make("LiftBell", d);
+        }
+
+        /// <summary>A man's voice through a wall: the tune and rhythm of speech, no words.</summary>
+        public static AudioClip Murmur(int seed = 5, float seconds = 1.8f)
+        {
+            var rng = new System.Random(seed);
+            int n = (int)(Rate * seconds);
+            var d = new float[n];
+            float phase = 0f, lp = 0f, lp2 = 0f, syl = 0f, sylLen = 0.2f, pitch = 115f, target = 115f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                if (t >= syl + sylLen) { syl = t; sylLen = 0.12f + 0.16f * (float)rng.NextDouble(); target = 95f + 45f * (float)rng.NextDouble(); }
+                pitch += (target - pitch) * 0.0015f;
+                phase += pitch / Rate;
+                float saw = 2f * (phase - Mathf.Floor(phase)) - 1f;
+                float env = Mathf.Pow(Mathf.Sin(Mathf.Clamp01((t - syl) / sylLen) * Mathf.PI), 0.7f);
+                lp += (saw * env - lp) * 0.11f;
+                lp2 += (lp - lp2) * 0.13f;     // two gentle low-passes: the wall
+                d[i] = lp2 * 1.5f * Mathf.Clamp01((seconds - t) / 0.15f);
+            }
+            return Make("Murmur", d);
+        }
+
+        /// <summary>One slow, heavy knock on thick steel, from the inside.</summary>
+        public static AudioClip SafeKnock()
+        {
+            int n = (int)(Rate * 0.8f);
+            var d = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                d[i] = (Mathf.Sin(2f * Mathf.PI * 92f * t) * Mathf.Exp(-t * 16f) + (Mathf.Sin(2f * Mathf.PI * 233f * t) * 0.35f + Mathf.Sin(2f * Mathf.PI * 547f * t) * 0.12f) * Mathf.Exp(-t * 9f)) * 0.8f * Mathf.Clamp01(t / 0.002f);
+            }
+            return Make("SafeKnock", d);
+        }
+
+        /// <summary>A rubber stamp coming down on paper.</summary>
+        public static AudioClip Stamp()
+        {
+            var rng = new System.Random(29);
+            int n = (int)(Rate * 0.25f);
+            var d = new float[n];
+            float lp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                lp += ((float)(rng.NextDouble() * 2.0 - 1.0) - lp) * 0.3f;
+                d[i] = (lp * Mathf.Exp(-t * 60f) + Mathf.Sin(2f * Mathf.PI * 130f * t) * Mathf.Exp(-t * 32f) * 0.7f) * 0.9f;
+            }
+            return Make("Stamp", d);
+        }
+
         static AudioClip Make(string name, float[] data)
         {
             var clip = AudioClip.Create(name, data.Length, 1, Rate, false);

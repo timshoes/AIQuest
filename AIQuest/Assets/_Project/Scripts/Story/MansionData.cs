@@ -8,10 +8,9 @@ namespace Ri.AIQuest.Story
 {
     // The mansion as data: StreamingAssets/story/mansion.json (from the design thread's build sheet,
     // docs/design/mansion.md). Rooms, pieces, clues, the code, hints and SPAI's lines can all change
-    // without code. Field names match the JSON (snake_case); everything AI-facing is a string.
+    // without code. The timed "hints" texts in the file are no longer shown (freer-story.md). Field names match the JSON (snake_case); everything AI-facing is a string.
 
     [Serializable] public class MansionDial { public int min = 1; public int max = 12; public float hold_seconds = 1f; }
-    [Serializable] public class MansionHints { public float first_seconds = 60f; public float second_seconds = 110f; }
 
     [Serializable]
     public class MansionPiece
@@ -44,7 +43,6 @@ namespace Ri.AIQuest.Story
         public float fight_delay_seconds = 3f;
         public string[] clues = new string[0];
         public string letter;
-        public string[] hints = new string[0];
 
         public MansionPiece Piece(string kind) => Array.Find(pieces ?? new MansionPiece[0], p => p.kind == kind);
     }
@@ -73,7 +71,6 @@ namespace Ri.AIQuest.Story
         public int version;
         public int[] code = { 7, 4, 10 };
         public MansionDial dial = new MansionDial();
-        public MansionHints hints = new MansionHints();
         public MansionRoom[] rooms = new MansionRoom[0];
         public SpaiScript spai = new SpaiScript();
         public MansionEndings endings = new MansionEndings();

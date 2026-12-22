@@ -44,6 +44,7 @@ namespace Ri.AIQuest.World
         static readonly int SeedId = Shader.PropertyToID("_Seed");
         static readonly int ApertureId = Shader.PropertyToID("_Aperture");
         bool _floorCollider;
+        ParticleSystem _smoke;
         readonly List<GameObject> _mess = new List<GameObject>();   // debris and smoke, cleared by ClearAll
 
         /// <summary>Cut an opening. <paramref name="centre"/> is on the wall plane; size in metres.</summary>
@@ -178,9 +179,34 @@ namespace Ri.AIQuest.World
             pr.shadowCastingMode = ShadowCastingMode.Off;
             smoke.Play();
             _mess.Add(smoke.gameObject);
+            _smoke = smoke;
             Destroy(smoke.gameObject, 30f);
             Debug.Log($"{Tag} blast at ({centre.x:F2}, {centre.y:F2}, {centre.z:F2})");
             return o;
+        }
+
+        /// <summary>The smoke draws back from one spot (local), so what lies there shows first.</summary>
+        public void ThinSmoke(Vector3 localPos, float radius, float seconds) => StartCoroutine(Thin(transform.TransformPoint(localPos), radius, seconds));
+
+        IEnumerator Thin(Vector3 world, float radius, float seconds)
+        {
+            var smoke = _smoke;
+            if (smoke == null) yield break;
+            var p = new ParticleSystem.Particle[smoke.main.maxParticles];
+            for (float t = 0f; t < seconds && smoke != null; t += Time.deltaTime)
+            {
+                int n = smoke.GetParticles(p);
+                for (int i = 0; i < n; i++)
+                {
+                    Vector3 away = p[i].position - world;
+                    float near = 1f - Mathf.Clamp01((away.magnitude - radius * 0.5f) / radius);
+                    if (near <= 0f) continue;
+                    p[i].position += away.normalized * near * 0.6f * Time.deltaTime;
+                    p[i].remainingLifetime -= near * 6f * Time.deltaTime;
+                }
+                smoke.SetParticles(p, n);
+                yield return null;
+            }
         }
 
         /// <summary>Removes every opening, the debris and the smoke: the room is whole again.</summary>

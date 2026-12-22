@@ -19,17 +19,13 @@ namespace Ri.AIQuest.Story
         {
             SetState("gallery");
             Vector3 player = PlayerLocal();
-            _exit = PlaceDoor(room.Piece("door"), player, preferEntrance: false);
+            _exit = PlaceDoor(room.Piece("door"), player, preferEntrance: false, After(room.id));
             OpenView(room, player, _exit.Wall);
             var piece = room.Piece("painting");
             Transform painting = PlacePainting(piece, player, out var behind, out var number);
 
             var fx = ScreenFx.Instance;
             if (fx != null) yield return fx.Fade(1f, 0f, 1f);
-            _phone.AddMessage(Contact, "Company. Get your gun up.");
-            DrawGun();
-            yield return new WaitForSeconds(room.fight_delay_seconds);
-
             if (Guards != null && room.guards != null && room.guards.Length > 0)
             {
                 bool small = RoomPlan.ClearFloor(Room) < 4f;
@@ -49,60 +45,122 @@ namespace Ri.AIQuest.Story
                     Entrances = (g.entrances != null && g.entrances.Length > 0 ? g.entrances : new[] { "view" })
                         .Select(e => (small && _view != null) || e == "view" ? "view" : "furniture").ToArray(),
                 }).ToArray();
+                yield return GivenAway(room);
                 int knocksBefore = Player != null ? Player.Knockdowns : 0;
-                _phone.SetStatus($"{waves.Sum(w => w.Count)} GUARDS");
                 yield return Guards.Fight(Room, waves, Mathf.Max(1, room.max_standing), ways, small);
                 _galleryKnockdowns = Player != null ? Player.Knockdowns - knocksBefore : 0;
             }
-            _phone.SetStatus(Header);
+            _phone.Ring(false);
+            _phone.Show(Contact, Header, "");
             if (Gun != null) Gun.Holster();
             _phone.Blocked = null;
             yield return new WaitForSeconds(1.5f);
-            _phone.AddMessage(Contact, "Clear. The old man hid something in here. Look at the paintings.");
 
-            // The painting swings aside when touched, gripped or clicked; then the light has to find the number.
+            // Quiet again. The way down is open; one painting won't hang still. It swings aside when touched,
+            // gripped or clicked, and then the light can find what is behind it.
+            Unlock(_exit);
+            const string clue = "wall behind the painting";
+            _stuck.Notice(painting);
+            _stuck.Watch(() => painting != null && !_paintingMoved ? (painting, CreakClip)
+                             : behind != null && !_found.Contains(clue) ? (_phone != null && !_phone.LightOn ? _phone.transform : behind, PhotoClip)
+                             : (_exit.Handle, CreakClip));
+            System.Action tick = null;
             if (painting != null)
             {
-                bool moved = false;
+                _paintingMoved = false;
+                bool swung = false;
+                float lit = 0f;
                 var box = painting.gameObject.AddComponent<BoxCollider>();
                 box.size = new Vector3(0.6f, 0.45f, 0.08f);
-                var choose = painting.gameObject.AddComponent<Choosable>();
-                choose.Chosen = () => moved = true;
-                ResetHints();
-                while (!moved)
+                painting.gameObject.AddComponent<Choosable>().Chosen = () => _paintingMoved = true;
+                StartCoroutine(Restless(painting));
+                tick = () =>
                 {
-                    var grab = GrabInput.Instance;
-                    if (XRRig.XRActive && grab != null)
-                        for (int i = 0; i < 2; i++)
-                        {
-                            // Within 8 cm of the canvas, in the painting's own frame.
-                            Vector3 local = Quaternion.Inverse(painting.rotation) * (grab.Anchor((Hand)i).position - painting.position);
-                            if (Mathf.Abs(local.x) < 0.38f && Mathf.Abs(local.y) < 0.3f && Mathf.Abs(local.z) < 0.08f) moved = true;
-                        }
-                    Hints(room);
-                    yield return null;
-                }
-                Destroy(choose);
-                Destroy(box);
-                Debug.Log($"{Tag} painting swung aside");
-                yield return SwingAside(painting, piece);
-
-                float lit = 0f;
-                ResetHints();
-                while (lit < LitSeconds)
-                {
+                    if (!_paintingMoved)
+                    {
+                        var grab = GrabInput.Instance;
+                        if (XRRig.XRActive && grab != null)
+                            for (int i = 0; i < 2; i++)
+                            {
+                                // Within 8 cm of the canvas, in the painting's own frame.
+                                Vector3 local = Quaternion.Inverse(painting.rotation) * (grab.Anchor((Hand)i).position - painting.position);
+                                if (Mathf.Abs(local.x) < 0.38f && Mathf.Abs(local.y) < 0.3f && Mathf.Abs(local.z) < 0.08f) _paintingMoved = true;
+                            }
+                        return;
+                    }
+                    if (!swung)
+                    {
+                        swung = true;
+                        box.enabled = false;
+                        _stuck.Progress();
+                        Debug.Log($"{Tag} painting swung aside");
+                        StartCoroutine(SwingAside(painting, piece));
+                    }
+                    if (_found.Contains(clue)) return;
                     float l = Lit(behind.position);
                     number.alpha = Mathf.Clamp01(l * 1.6f);
                     lit = l > 0f ? lit + Time.deltaTime : 0f;
+                    if (lit < LitSeconds) return;
+                    number.alpha = 1f;
+                    Found(clue, behind.position, 0.5f);
+                    StartCoroutine(Beckon(_exit));
+                };
+            }
+            yield return UntilDoorOpens(tick);
+        }
+
+        bool _paintingMoved;
+
+        /// <summary>
+        /// The fourth time the phone speaks, and the only time it hurts: it rings while the guards don't know
+        /// the player is there. Nobody says anything when it is picked up.
+        /// </summary>
+        IEnumerator GivenAway(MansionRoom room)
+        {
+            SetState("gallery: not seen yet");
+            Vector3 there = _view != null ? _view.Value.centre - _view.Value.inward * 6f : _exit.Base - _exit.Inward * 2f + Vector3.up * 1.4f;
+            var voices = NewSource("Guards Talking", there, 1f);
+            _pieces.Add(voices.gameObject);
+            for (int i = 0; i < 3; i++)
+            {
+                voices.pitch = i % 2 == 0 ? 1f : 0.88f;
+                voices.PlayOneShot(ProceduralSfx.Murmur(20 + i, 1.7f), 0.8f);
+                yield return new WaitForSeconds(2.3f);
+            }
+            _phone.Show(Contact, "INCOMING", "");
+            _phone.Moment(4, Contact);
+            _phone.Ring(true);
+            yield return new WaitForSeconds(1.6f);
+            // The voices have stopped. Steps, coming this way.
+            for (int i = 0; i < 4; i++) { voices.transform.localPosition += (PlayerLocal() - voices.transform.localPosition) * 0.12f; voices.PlayOneShot(FootstepClip, 0.8f); yield return new WaitForSeconds(0.33f); }
+            DrawGun();
+            SetState("gallery: found");
+            StartCoroutine(StopRinging());
+            yield return new WaitForSeconds(Mathf.Max(0f, room.fight_delay_seconds - 1.5f));
+        }
+
+        IEnumerator StopRinging()
+        {
+            yield return new WaitForSeconds(4f);
+            _phone.Ring(false);
+            _phone.Show(Contact, "", "");
+        }
+
+        /// <summary>The crooked painting stirs on its nail now and then, with a creak.</summary>
+        IEnumerator Restless(Transform painting)
+        {
+            Quaternion rest = painting.localRotation;
+            yield return new WaitForSeconds(1.5f);
+            while (painting != null && !_paintingMoved && _opened == null)
+            {
+                Staging.PlayOnce(transform, CreakClip, painting.localPosition, 0.6f);
+                for (float t = 0f; t < 3f && painting != null && !_paintingMoved; t += Time.deltaTime)
+                {
+                    painting.localRotation = rest * Quaternion.Euler(0f, 0f, 4f * Mathf.Sin(t * 3.4f) * Mathf.Exp(-t * 1.1f));
                     yield return null;
                 }
-                number.alpha = 1f;
-                Found("wall behind the painting");
+                for (float t = 0f; t < 16f && !_paintingMoved; t += Time.deltaTime) yield return null;
             }
-            yield return new WaitForSeconds(1f);
-            _phone.AddMessage(Contact, "The basement. Go down.");
-            Unlock(_exit);
-            yield return WaitForExit(room);
         }
 
         void DrawGun()
@@ -208,7 +266,7 @@ namespace Ri.AIQuest.Story
             _safeInward = n;
             var dial = safe.AddComponent<SafeDial>();
             dial.Init(_data.code, _data.dial.min, _data.dial.max, _data.dial.hold_seconds);
-            dial.Touched += () => _sinceProgress = 0f;
+            dial.Touched += _stuck.Progress;
 
             var plan = room.Piece("home_plan");
             Transform planAt = null;
@@ -218,9 +276,10 @@ namespace Ri.AIQuest.Story
 
             var fx = ScreenFx.Instance;
             if (fx != null) yield return fx.Fade(1f, 0f, 1.2f);
-            _phone.AddMessage(Contact, "That's the safe. You've seen the numbers. Put them in.");
-
-            ResetHints();
+            StartCoroutine(KnockFromInside(safe.transform));
+            _stuck.Notice(safe.transform);
+            _stuck.Notice(planAt);
+            _stuck.Watch(() => planAt != null && !_found.Contains("plan on the wall") ? (planAt, RustleClip) : (_safe, SafeKnockClip));
             float lit = 0f;
             bool planFound = planAt == null;
             float nextSteps = 8f;
@@ -231,7 +290,7 @@ namespace Ri.AIQuest.Story
                     float l = Lit(planAt.position);
                     ink.alpha = Mathf.Max(0.04f, Mathf.Clamp01(l * 1.8f));
                     lit = l > 0f ? lit + Time.deltaTime : 0f;
-                    if (!planFound && lit >= LitSeconds) { planFound = true; Found("plan on the wall"); }
+                    if (!planFound && lit >= LitSeconds) { planFound = true; Found("plan on the wall", planAt.position, 0.6f); }
                 }
                 nextSteps -= Time.deltaTime;
                 if (nextSteps <= 0f)
@@ -239,10 +298,19 @@ namespace Ri.AIQuest.Story
                     nextSteps = 14f;   // someone walks overhead
                     StartCoroutine(Overhead(player));
                 }
-                Hints(room);
                 yield return null;
             }
+            _stuck.Stop();
             SetState("safe open");
+        }
+
+        /// <summary>One slow knock, from inside the safe. Nothing else in the room moves.</summary>
+        IEnumerator KnockFromInside(Transform safe)
+        {
+            yield return new WaitForSeconds(2.5f);
+            if (safe == null) yield break;
+            Debug.Log($"{Tag} one knock from inside the safe");
+            Staging.PlayOnce(transform, SafeKnockClip, safe.localPosition, 1f);
         }
 
         IEnumerator Overhead(Vector3 player)
@@ -422,7 +490,7 @@ namespace Ri.AIQuest.Story
             return t;
         }
 
-        static void Line(Transform canvas, Vector2 a, Vector2 b, float width, Color colour)
+        public static void Line(Transform canvas, Vector2 a, Vector2 b, float width, Color colour)
         {
             var go = new GameObject("Line", typeof(RectTransform));
             go.transform.SetParent(canvas, false);

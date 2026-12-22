@@ -68,6 +68,13 @@ namespace Ri.AIQuest.Combat
             FlashQuad.enabled = to > 0.001f;
         }
 
+        /// <summary>Knocked down: grey and dull, then sight and hearing come back over <paramref name="seconds"/>. No sound of its own.</summary>
+        public void Daze(float seconds)
+        {
+            Flash(new Color(0.42f, 0.42f, 0.44f, 1f), 0f, 0.85f, seconds);
+            Muffle(seconds);
+        }
+
         void Set(Color c, float edge, float strength)
         {
             FlashQuad.GetPropertyBlock(_block);
@@ -80,7 +87,6 @@ namespace Ri.AIQuest.Combat
         /// <summary>Muffle every sound and ring the ears, then recover over <paramref name="seconds"/>.</summary>
         public void Deafen(AudioClip ringing, float seconds)
         {
-            if (_lowPass == null) _lowPass = gameObject.AddComponent<AudioLowPassFilter>();
             if (_ringing == null)
             {
                 _ringing = gameObject.AddComponent<AudioSource>();
@@ -91,6 +97,12 @@ namespace Ri.AIQuest.Combat
             _ringing.clip = ringing;
             _ringing.volume = RingingVolume;
             _ringing.Play();
+            Muffle(seconds);
+        }
+
+        void Muffle(float seconds)
+        {
+            if (_lowPass == null) _lowPass = gameObject.AddComponent<AudioLowPassFilter>();
             if (_deaf != null) StopCoroutine(_deaf);
             _deaf = StartCoroutine(Recover(seconds));
         }

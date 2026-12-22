@@ -40,7 +40,7 @@ namespace Ri.AIQuest.Story
             if (Gun != null) ask.fight.shots = Gun.Shots;
             if (Player != null) ask.fight.knockdowns = Player.Knockdowns - _galleryKnockdowns;
             ask.mansion.seconds_so_far = Mathf.RoundToInt(Time.time - _startedAt);
-            ask.mansion.hints_used = _hintsUsed;
+            ask.mansion.hints_used = StuckHelp.Given - _helpedBefore;
             ask.mansion.gallery_knockdowns = _galleryKnockdowns;
 
             RelayResult result = default;
@@ -145,6 +145,7 @@ namespace Ri.AIQuest.Story
             string choice = null;
             _phone.ClearButtons();
             _phone.Show(Contact, "", "");
+            _phone.Moment(5, Contact);
             _phone.AddButton(script.send_button, "button", () => choice = choice ?? "send");
             var click = light.gameObject.AddComponent<SphereCollider>();
             click.radius = 0.12f;
@@ -185,7 +186,7 @@ namespace Ri.AIQuest.Story
 
         IEnumerator SpaiSays(string line)
         {
-            if (Panel == null) { _phone.AddMessage(data_name, line); yield return new WaitForSeconds(4f); yield break; }
+            if (Panel == null) { _phone.Echo(line); yield return new WaitForSeconds(4f); yield break; }
             _speaking = true;
             yield return Panel.Say(data_name, line);
             _speaking = false;
@@ -227,7 +228,7 @@ namespace Ri.AIQuest.Story
             if (fx != null) yield return fx.Fade(1f, 0f, 1.5f);
 
             yield return new WaitForSeconds(2f);
-            _phone.AddMessage(last.from, last.text);
+            _phone.Continue(last.from, last.text);
             Haptics.Pulse(Hand.Left, 0.6f, 0.4f);
             Haptics.Pulse(Hand.Right, 0.6f, 0.4f);
             Debug.Log($"{Tag} last text from {last.from}: {last.text}");
@@ -244,7 +245,7 @@ namespace Ri.AIQuest.Story
             _pieces.Add(canvas.gameObject);
             for (float u = 0f; u < 1f; u += Time.deltaTime / 1.5f) { group.alpha = u; yield return null; }
             group.alpha = 1f;
-            Debug.Log($"{Tag} the end: {Time.time - _startedAt:F0} s in the mansion, {_hintsUsed} hints");
+            Debug.Log($"{Tag} the end: {Time.time - _startedAt:F0} s in the mansion, helped {StuckHelp.Given - _helpedBefore} times");
         }
     }
 }

@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "stuck": { "sound_seconds": 60, "light_seconds": 110 },
+  "ticket": { "issued_days_before": 3 },
+  "tenth_man": {
+    "wave": 3, "leave_seconds": 12, "min_distance": 2.5,
+    "order_card": "Go in loud.\nThe owner must be able to travel.",
+    "opens": "I've never seen you before.",
+    "replies": { "lie": "You were in my house.", "downstairs": "What's downstairs?", "sent": "Who sent you?" },
+    "answers": {
+      "lie": "Yes. The order was loud, not dead. I don't do that to people in their own homes.",
+      "downstairs": "A safe. It opens, and nothing happens. The night shift says it knocks back.",
+      "sent": "A voice. No name. It knew when you'd be home."
+    }
+  },
+  "courier": {
+    "opens": "Envelope for 2507.", "silence_seconds": 10,
+    "replies": { "who": "Who sent it?", "leave": "Leave it." },
+    "answers": { "who": "Paid in advance. Three days ago." }
+  },
+  "safe": { "listen_seconds_per_number": 0.4, "knock_gap": 0.4, "knock_pause": 1.5, "wrong_codes_before_guard": 3 },
+  "spai_asks": {
+    "question": "Now one for you. Who do you think sent them?",
+    "replies": ["The crew in this house.", "Kuroda.", "The voice on my phone.", "I don't know."],
+    "right": 2,
+    "if_right": "Yes. You worked it out.",
+    "if_other": "I thought so too, once."
+  },
+  "deeds": {
+    "order": ["named_director", "called_the_lie", "tenth_man_spared", "safe_route", "watcher_seen", "ticket_date"],
+    "max": 3,
+    "free": {
+      "named_director": "You worked out who sent them before I said it.",
+      "called_the_lie": "He lied to you, and you saw it.",
+      "tenth_man_spared": "One man didn't fire. In all that smoke, you let him go.",
+      "safe_reason": "A clock, a painting, a plan of your own room. You put them together.",
+      "safe_feel": "You opened that door by listening.",
+      "safe_contact": "You knocked. Nobody ever had.",
+      "watcher_seen": "You noticed the one who was standing still.",
+      "ticket_date": "You checked the date on the ticket."
+    },
+    "send": {
+      "named_director": "Subject knew it was us. Opened the safe anyway.",
+      "called_the_lie": "Subject reads people well.",
+      "tenth_man_spared": "Subject let one of ours go. We will find him.",
+      "safe_reason": "Subject solved the code unaided.",
+      "safe_feel": "Subject opened the safe by touch.",
+      "safe_contact": "Subject made it answer. Nobody else has.",
+      "watcher_seen": "Subject notices when watched.",
+      "ticket_date": "Subject checks dates. Be more careful."
+    }
+  }
+}

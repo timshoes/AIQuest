@@ -1,0 +1,123 @@
+using System;
+using System.Collections;
+using Ri.AIQuest.Room;
+using UnityEngine;
+
+namespace Ri.AIQuest.Story
+{
+    /// <summary>Small things every scene needs: a place on a surface, a sound at a spot, a photo of what the player sees.</summary>
+    public static class Staging
+    {
+        /// <summary>
+        /// A point on top of a real surface, <paramref name="right"/> and <paramref name="toward"/> metres from its
+        /// middle as the player sees it, kept <paramref name="margin"/> inside the edges.
+        /// </summary>
+        public static Vector3 OnSurface(RoomEntity surface, Vector3 player, float right, float toward, float margin = 0.09f)
+        {
+            Vector3 f = RoomGeometry.DirOr(player - surface.center, Vector3.back);
+            Vector3 r = Vector3.Cross(Vector3.up, -f);
+            Vector3 local = Quaternion.Inverse(surface.rotation) * (r * right + f * toward);
+            Vector3 half = surface.size * 0.5f;
+            local.x = Mathf.Clamp(local.x, -Mathf.Max(0f, half.x - margin), Mathf.Max(0f, half.x - margin));
+            local.z = Mathf.Clamp(local.z, -Mathf.Max(0f, half.z - margin), Mathf.Max(0f, half.z - margin));
+            local.y = 0f;
+            Vector3 p = surface.center + surface.rotation * local;
+            p.y = surface.TopY;
+            return p;
+        }
+
+        public static AudioSource Source(Transform space, string name, Vector3 localPos, float spatial = 1f, float reach = 15f)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(space, false);
+            go.transform.localPosition = localPos;
+            var src = go.AddComponent<AudioSource>();
+            src.playOnAwake = false;
+            src.spatialBlend = spatial;
+            src.rolloffMode = AudioRolloffMode.Linear;
+            src.minDistance = 1f;
+            src.maxDistance = reach;
+            src.dopplerLevel = 0f;
+            return src;
+        }
+
+        public static void PlayOnce(Transform space, AudioClip clip, Vector3 localPos, float volume = 1f, float pitch = 1f)
+        {
+            if (clip == null) return;
+            var src = Source(space, clip.name, localPos);
+            src.pitch = pitch;
+            src.PlayOneShot(clip, volume);
+            UnityEngine.Object.Destroy(src.gameObject, clip.length / Mathf.Max(0.1f, pitch) + 0.5f);
+        }
+
+        /// <summary>
+        /// One person's handwriting: red pencil, pressed hard, a little uneven, the last word underlined twice.
+        /// The same hand wrote the note in the envelope, the order card and the plan on the basement wall.
+        /// <paramref name="topLeft"/> is in canvas units from the canvas centre.
+        /// </summary>
+        public static void RedPencil(Transform canvas, string words, Vector2 topLeft, float width, int fontSize)
+        {
+            var ink = new Color(0.74f, 0.1f, 0.08f, 1f);
+            var rng = new System.Random(words.Length * 7 + fontSize);
+            float x = 0f, y = 0f, space = fontSize * 0.34f, line = fontSize * 1.25f;
+            UnityEngine.UI.Text last = null;
+            foreach (var row in words.Split('\n'))
+            {
+                foreach (var word in row.Split(' '))
+                {
+                    if (word.Length == 0) continue;
+                    var t = MansionSequence.WorldText(word, canvas, new Vector2(fontSize * word.Length, line), Vector2.zero, fontSize, ink);
+                    t.fontStyle = FontStyle.BoldAndItalic;
+                    t.horizontalOverflow = HorizontalWrapMode.Overflow;
+                    t.alignment = TextAnchor.MiddleLeft;
+                    float w = t.preferredWidth;
+                    if (x > 0f && x + w > width) { x = 0f; y -= line; }
+                    var rt = (RectTransform)t.transform;
+                    rt.pivot = new Vector2(0f, 0.5f);
+                    rt.sizeDelta = new Vector2(w, line);
+                    rt.anchoredPosition = topLeft + new Vector2(x, y - line * 0.5f + ((float)rng.NextDouble() - 0.5f) * fontSize * 0.14f);
+                    rt.localRotation = Quaternion.Euler(0f, 0f, ((float)rng.NextDouble() - 0.4f) * 4f);
+                    x += w + space;
+                    last = t;
+                }
+                x = 0f;
+                y -= line;
+            }
+            if (last == null) return;
+            var r = (RectTransform)last.transform;
+            for (int i = 0; i < 2; i++)
+            {
+                Vector2 a = r.anchoredPosition + new Vector2(0f, -fontSize * (0.52f + i * 0.13f));
+                MansionSequence.Line(canvas, a, a + new Vector2(r.sizeDelta.x, fontSize * (0.04f - 0.05f * i)), fontSize * 0.055f, ink);
+            }
+        }
+
+        /// <summary>
+        /// A photo for the phone, taken from the player's eyes with the subject filling the frame: one extra
+        /// camera for one frame. Only the game's own things are in it (passthrough is black).
+        /// </summary>
+        public static IEnumerator Photo(Vector3 worldAt, float size, Action<Texture> done)
+        {
+            var eyes = Camera.main;
+            if (eyes == null) { done(null); yield break; }
+            var picture = new RenderTexture(480, 645, 24, RenderTextureFormat.ARGB32) { name = "Photo" };
+            var go = new GameObject("Photo Camera");
+            Vector3 to = worldAt - eyes.transform.position;
+            go.transform.SetPositionAndRotation(eyes.transform.position, Quaternion.LookRotation(to, Vector3.up));
+            var cam = go.AddComponent<Camera>();
+            cam.stereoTargetEye = StereoTargetEyeMask.None;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Color.black;
+            cam.nearClipPlane = 0.05f;
+            cam.farClipPlane = 20f;
+            cam.fieldOfView = Mathf.Clamp(2f * Mathf.Atan(size * 0.75f / Mathf.Max(0.2f, to.magnitude)) * Mathf.Rad2Deg, 8f, 70f);
+            cam.targetTexture = picture;
+            cam.depth = -10f;
+            yield return new WaitForEndOfFrame();
+            yield return new WaitForEndOfFrame();   // one whole frame with the camera in it
+            cam.targetTexture = null;
+            UnityEngine.Object.Destroy(go);
+            done(picture);
+        }
+    }
+}
