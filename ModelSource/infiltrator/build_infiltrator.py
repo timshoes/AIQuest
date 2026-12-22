@@ -18,7 +18,7 @@ def resize(arm,me):
 def export(path,objs,anim):
     bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in objs]
     bpy.ops.export_scene.fbx(filepath=path,use_selection=True,object_types={'ARMATURE','MESH'},add_leaf_bones=False,apply_scale_options='FBX_SCALE_UNITS',
-        bake_anim=anim,bake_anim_use_nla_strips=False,bake_anim_use_all_actions=anim,bake_anim_simplify_factor=.2,path_mode='STRIP',mesh_smooth_type='OFF',use_tspace=False)
+        bake_anim=anim,bake_anim_use_nla_strips=anim,bake_anim_use_all_actions=False,bake_anim_simplify_factor=.2,path_mode='STRIP',mesh_smooth_type='OFF',use_tspace=False)
 
 arm,me=load(args[0])
 img={}
@@ -91,4 +91,8 @@ if len(args)>1:
             if f.data_path.endswith('location'):
                 for kp in f.keyframe_points: kp.co.y*=SIZE; kp.handle_left.y*=SIZE; kp.handle_right.y*=SIZE
         print('[G] clip',a.name,'from',old[:40],tuple(a.frame_range),'object curves',sum('pose.bones' not in f.data_path for f in fc))
-    arm.animation_data_create(); export(os.path.abspath('game/InfiltratorMoves.fbx'),[arm],True)
+    ad=arm.animation_data_create(); ad.action=None      # one muted track per clip, so each becomes its own take
+    for a in list(bpy.data.actions):
+        t=ad.nla_tracks.new(); t.name=a.name; st=t.strips.new(a.name,1,a); st.name=a.name
+        if len(a.slots): st.action_slot=a.slots[0]
+    export(os.path.abspath('game/InfiltratorMoves.fbx'),[arm],True)

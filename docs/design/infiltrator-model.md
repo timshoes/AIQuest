@@ -53,3 +53,20 @@ mixamorig:Hips
 ```
 Every bone has the `mixamorig:` prefix. `LeftArm` is the upper arm, `LeftForeArm` the lower arm, `LeftUpLeg` the thigh and
 `LeftLeg` the shin. Rest pose is a T-pose with open hands. There is no visor and no weapon.
+
+## The moves
+`InfiltratorMoves.fbx`, same bones and transform paths as the prefab (sample or play them on the `Body` object). Loops: Idle, Walk, Run.
+Walk, Run and Shoot carry the hips forward, so take out the Hips Z movement when the game moves the body itself.
+
+| Clip | Length | Notes |
+|---|---|---|
+| Idle | 15.3 s | standing, shifting weight |
+| Walk | 2.3 s | 2.8 m, so about 1.2 m/s |
+| Run | 1.25 s | 5.4 m, so about 4.3 m/s: play it slower for the game's 1.7 m/s |
+| Crouch | 7.0 s | drops down (0 to 2 s), stays low (2 to 5 s), leans out and aims, still low (5 to 7 s) |
+| Shoot | 9.0 s | runs 4.8 m, drops to one knee and aims as if with a long gun |
+| Punch | 2.2 s | one punch from a guard, ends in guard |
+| HitHead | 1.8 s | head snaps back, returns to guard |
+| HitBody | 1.3 s | folds forward, returns to guard |
+| Hurt | 13.8 s | sitting on the floor holding a leg: suits a leg shot |
+| Fall | 3.0 s | falls and stays on the floor, ending about 1.4 m to his right |
