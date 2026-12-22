@@ -51,6 +51,10 @@ namespace Ri.AIQuest.World
                     Corridor(mb, floor, width);
                     ambient = new Color(0.2f, 0.2f, 0.21f); fog = new Color(0.02f, 0.02f, 0.02f); fogDensity = 0.15f;
                     break;
+                case "lift_shaft":
+                    Shaft(mb, floor, width);
+                    ambient = new Color(0.34f, 0.32f, 0.3f); fog = new Color(0.01f, 0.01f, 0.01f); fogDensity = 0.05f;
+                    break;
                 case "study_glimpse":
                     StudyGlimpse(mb, floor);
                     ambient = new Color(0.2f, 0.22f, 0.3f); fog = new Color(0.02f, 0.02f, 0.03f); fogDensity = 0.08f;
@@ -156,6 +160,56 @@ namespace Ri.AIQuest.World
             mb.Plane(-0.9f, 1.8f, 0.5f, 3.6f, floor + 0.006f, true, new Color(0.5f, 0.56f, 0.72f), 0f, 0f);                      // moonlight on the boards
             mb.Box(new Vector3(0.9f, floor, 3.6f), new Vector3(2.1f, floor + 0.75f, 4.3f), new Color(0.6f, 0.59f, 0.56f), 0f, 0f);  // a sheeted desk
             mb.Box(new Vector3(1.4f, floor + 0.75f, 3.85f), new Vector3(1.62f, floor + 1.1f, 4.05f), new Color(1f, 0.75f, 0.42f), 7f, 1f);   // the lamp
+        }
+
+        /// <summary>
+        /// A brick lift shaft, 1.2 m deep, with a small lamp every 2 m, and 4 m down the basement corridor.
+        /// The whole mesh moves up as the player pulls (<see cref="Story.RopeLift"/>).
+        /// </summary>
+        static void Shaft(TokyoCity.CityMesh mb, float floor, float openingWidth)
+        {
+            const float drop = 4f, top = 3.6f, course = 0.15f, brick = 0.3f, back = 1.2f;
+            float w = openingWidth * 0.5f + 0.12f, bottom = floor - drop, corridorTop = bottom + 2.5f;
+            float[] lamps = { floor + 3.3f, floor + 1.3f, floor - 0.7f };
+            var clay = new Color(0.5f, 0.3f, 0.23f);
+            var mortar = new Color(0.09f, 0.085f, 0.08f);
+            var rng = new System.Random(8);
+            // The city shader has no lamps of its own, so their pools of light are painted into the bricks.
+            Color Lit(Color c, float x, float y, float z)
+            {
+                float k = 0.22f + 0.1f * (float)rng.NextDouble();
+                foreach (float l in lamps) k += 1.5f * Mathf.Exp(-((y - l) * (y - l) + (x - w) * (x - w) * 0.4f + (z - 0.7f) * (z - 0.7f)) * 1.6f);
+                return c * Mathf.Min(k, 1.7f) * (0.85f + 0.3f * (float)rng.NextDouble());
+            }
+            mb.Box(new Vector3(-w - 0.1f, corridorTop, back), new Vector3(w + 0.1f, floor + top, back + 0.1f), mortar, 0f, 0f);
+            foreach (float s in new[] { -1f, 1f })
+                mb.Box(new Vector3(Mathf.Min(s * w, s * (w + 0.1f)), bottom, 0.08f), new Vector3(Mathf.Max(s * w, s * (w + 0.1f)), floor + top, back + 0.1f), mortar, 0f, 0f);
+            int row = 0;
+            for (float y = bottom; y < floor + top - course; y += course, row++)
+            {
+                float shift = row % 2 == 0 ? 0f : -brick * 0.5f;
+                if (y >= corridorTop)
+                    for (float x = -w + shift; x < w; x += brick)
+                    {
+                        float a = Mathf.Max(-w, x + 0.006f), b = Mathf.Min(w, x + brick - 0.006f);
+                        if (b - a > 0.03f) mb.Box(new Vector3(a, y + 0.006f, back - 0.012f), new Vector3(b, y + course - 0.006f, back), Lit(clay, (a + b) * 0.5f, y, back), 0f, 0f);
+                    }
+                for (float z = 0.1f + shift; z < back; z += brick)
+                {
+                    float a = Mathf.Max(0.1f, z + 0.006f), b = Mathf.Min(back - 0.012f, z + brick - 0.006f);
+                    if (b - a < 0.03f) continue;
+                    foreach (float s in new[] { -1f, 1f })
+                        mb.Box(new Vector3(Mathf.Min(s * w, s * (w - 0.012f)), y + 0.006f, a), new Vector3(Mathf.Max(s * w, s * (w - 0.012f)), y + course - 0.006f, b), Lit(clay, s * w, y, (a + b) * 0.5f), 0f, 0f);
+                }
+            }
+            // Lamps in small iron cages on the right-hand wall.
+            foreach (float l in lamps)
+            {
+                mb.Box(new Vector3(w - 0.09f, l - 0.05f, 0.66f), new Vector3(w - 0.03f, l + 0.05f, 0.74f), new Color(1f, 0.78f, 0.5f), 7f, 3f);
+                mb.Box(new Vector3(w - 0.11f, l + 0.05f, 0.64f), new Vector3(w, l + 0.07f, 0.76f), mortar, 0f, 0f);
+                mb.Box(new Vector3(w - 0.11f, l - 0.07f, 0.64f), new Vector3(w, l - 0.05f, 0.76f), mortar, 0f, 0f);
+            }
+            Corridor(mb, bottom, openingWidth);
         }
 
         /// <summary>Behind the hole in the player's own wall, at the end: a quiet street at night.</summary>

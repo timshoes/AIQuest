@@ -19,7 +19,8 @@ namespace Ri.AIQuest.Story
         {
             SetState("gallery");
             Vector3 player = PlayerLocal();
-            _exit = PlaceDoor(room.Piece("door"), player, preferEntrance: false, After(room.id));
+            if (!PlaceLift(player, After(room.id))) _exit = PlaceDoor(room.Piece("door"), player, preferEntrance: false, After(room.id));
+            var lift = _lift;
             OpenView(room, player, _exit.Wall);
             var piece = room.Piece("painting");
             Transform painting = PlacePainting(piece, player, out var behind, out var number);
@@ -59,8 +60,12 @@ namespace Ri.AIQuest.Story
 
             // Quiet again. From below, now and then, one slow knock. The way down is open; one painting won't hang still. It swings aside when touched,
             // gripped or clicked, and then the light can find what is behind it.
-            Unlock(_exit);
-            FarSide(_exit, small, () => (SafeKnockClip, 4.5f));
+            if (lift != null) StartCoroutine(DraughtInTheShaft(lift));
+            else
+            {
+                Unlock(_exit);
+                FarSide(_exit, small, () => (SafeKnockClip, 4.5f));
+            }
             const string clue = "wall behind the painting";
             _stuck.Notice(painting);
             if (visit) _visit = StartCoroutine(TenthManComes(small));
@@ -107,10 +112,14 @@ namespace Ri.AIQuest.Story
                     if (lit < LitSeconds) return;
                     number.alpha = 1f;
                     Found(clue, behind.position, 0.5f);
-                    StartCoroutine(Beckon(_exit));
+                    if (lift != null) lift.Stir(); else StartCoroutine(Beckon(_exit));
                 };
             }
-            yield return UntilDoorOpens(tick);
+            yield return UntilDoorOpens(() =>
+            {
+                if (lift != null) lift.Unlocked = !_visiting;      // nobody goes down with a man standing in the room
+                tick?.Invoke();
+            });
             EndVisit();
         }
 
@@ -241,10 +250,10 @@ namespace Ri.AIQuest.Story
             SetState("basement");
             Vector3 player = PlayerLocal();
             StartCoroutine(AskSpai());   // sent now, so the answer is waiting when the safe opens
-            // Footsteps going down, in the dark. Nothing moves visually.
+            // No lift: footsteps going down, in the dark. Nothing moves visually.
             var steps = NewSource("Stairs", player - Vector3.up, 0f);
             _pieces.Add(steps.gameObject);
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < 6 && _cameDown == null; i++)
             {
                 steps.pitch = 1f - i * 0.03f;
                 steps.PlayOneShot(FootstepClip, 0.7f);
@@ -289,6 +298,7 @@ namespace Ri.AIQuest.Story
             CanvasGroup ink = null;
             if (plan != null) planAt = PlaceHomePlan(plan, player, wall, p, n, out ink);
             OpenView(room, player, wall);
+            GateBehind();
 
             var fx = ScreenFx.Instance;
             if (fx != null) yield return fx.Fade(1f, 0f, 1.2f);

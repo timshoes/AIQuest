@@ -66,7 +66,7 @@ Follow `relay/README.md` to deploy the relay on Netlify, then in Unity choose **
 ## SPAI 01 · Home attack (story steps 3-14) · Editor first
 
 **AIQuest > Setup All** now builds the Room Probe and **SPAI_01_HomeAttack**, and leaves the home attack open. Press Play.
-The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v21` or later. **Run Setup All again after every pull:** the scene is made on your machine, so new parts (the hands) only appear then.
+The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v22` or later. **Run Setup All again after every pull:** the scene is made on your machine, so new parts (the hands) only appear then.
 
 Editor controls: hold the right mouse button to look, WASD to walk (also to dodge). **Left-click** buttons, the phone and the gun; once armed, left-click fires where the mouse points. **F** punches the infiltrator in reach (look at the head to hit the head), hold **R** to grab him and let go to throw, hold **Space** to block. Keys 1-2 pick panel answers.
 Headset: grip (or pinch) near the phone picks it up, let go and it goes back to the table. Point the right controller and pull the trigger for buttons, or touch them with the other hand. Once armed, the right trigger fires.
@@ -164,7 +164,7 @@ Same scene. Carries on from the study. Press **K** during the home attack to jum
 | L2 | 28 | About 3 s later: two guards from the hall, then two more, one from the hall and one fighter from behind furniture. Never more than two standing | No count on the phone. Small room (under 4 m2 clear): all four are gunners and stay in the hall opening |
 | L3 | 28 | Quiet. One painting stirs on its nail and creaks. The door on is already open. Click the painting (headset: touch it) | It drops off one nail and swings aside. It can't be moved during the fight |
 | L4 | 28 | Shine the light on the bare wall behind it | A dark red "4" shows and the phone takes a photo; light and a voice at the door |
-| L5 | 29 | Click the door knob. Dark, footsteps going down, then the basement: a safe on the wall, a concrete corridor behind another wall, footsteps overhead now and then. After a few seconds, one slow knock from inside the safe | The safe is within reach, not behind furniture |
+| L5 | 29 | Go down by the rope lift (R1-R3 below), or by the door if the room has no space for the lift. Then the basement: a safe on the wall, a concrete corridor behind another wall, footsteps overhead now and then. After a few seconds, one slow knock from inside the safe | The safe is within reach, not behind furniture |
 | L6 | 29 | A plan of YOUR room beside the safe (or lying on the table), readable in the light | Walls and furniture match the room. Exactly ten red crosses, each one countable |
 | L7 | 29 | The safe dial, 1 to 12. Editor: arrow keys or mouse wheel to turn, **Enter** to set a number (or stay on it for 1 s). Headset: grip and twist, or thumbstick, then trigger or hold still | 7, 4, 10 opens the door with a clunk. A wrong code gives a dull thud and the dial spins back |
 | L7b | 29 | **Listen (new).** Turn one number at a time, slower than 0.4 s each. On the right number for the position you are setting there is a lower double click and a longer buzz, clearer with your head within 60 cm of the dial or a hand flat on the door | Turned fast, every number sounds the same. Log `7 clicks twice`. **Can you hear the difference without knowing?** |
@@ -175,6 +175,19 @@ Same scene. Carries on from the study. Press **K** during the home attack to jum
 | L9 | 30 | It tells you who sent the men. Then the choice, with no timer: click the light (headset: hold the phone to it for 1 s) to free it, or press SEND TO DIRECTOR on the phone | Freed: the light flows into the phone. Sent: it goes out |
 | L10 | 30 | Black, then your own room again with the blast hole in its wall and night outside. A last text, then the title SPAI | Try both endings. After an Editor jump the hole is on a clear wall, because no blast happened |
 | L11 | 30 | **What you did (new).** Before the title, up to three short lines, 3 s each, about things you really did: let the tenth man go, opened the safe by listening, checked the ticket. Freed, SPAI says them. Sent, the same facts arrive on the phone like a file on you | Log `[Deeds] ending`. Every line must be true for that run. **Does the "sent" version feel cold enough?** |
+
+### The rope lift (new, idea 8)
+
+In the gallery the way down is a brick shaft behind a gate, with a rope hanging in front of it. Your floor never moves: only the shaft does, and only while you pull.
+
+| # | Do | Should happen |
+|---|---|---|
+| R1 | Editor: stand in front of the gate, look at it, hold the **down arrow**. Headset: grip the rope and pull down, hand over hand (or hold a thumbstick down) | The bricks slide up past a lamp every 2 m, with creaks. Let go: it stops dead. The hall opening closes as you start |
+| R2 | Pull during the fight, or while the masked man is in the room | A clunk: the brake is on |
+| R3 | Go down 4 m | It stops at a concrete corridor, the gate folds aside, a second of dark, and you are in the basement. The gate stands shut behind you if that wall is free |
+| R4 | A room with no clear stretch of wall | A door as before, and footsteps on stairs in the dark |
+
+**Questions for you:** did it feel like going down? Any unease? If it isn't good, we keep the stairs and drop the lift. The unease question only counts in a headset.
 
 ### The one who comes back, and the one who watches (new, idea 7)
 

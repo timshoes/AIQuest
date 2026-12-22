@@ -294,10 +294,13 @@ namespace Ri.AIQuest.Combat
             }
             else
             {
-                var spot = HidingSpots.Find(room, PlayerLocal()).FirstOrDefault(s => RoomGeometry.Flat(s.StepOut - PlayerLocal()).magnitude > TenthDistance && _field.Path.Free(s.StepOut));
+                // As far off as the room allows; in a small one he may stand as close as the others would.
+                float Away(HidingSpot s) => RoomGeometry.Flat(s.StepOut - PlayerLocal()).magnitude;
+                var spot = HidingSpots.Find(room, PlayerLocal()).Where(s => Away(s) > 1.6f && _field.Path.Free(s.StepOut)).OrderByDescending(Away).FirstOrDefault();
                 if (spot == null) { Debug.Log($"{Tag} nowhere for the tenth man to come from: he stays away"); came(null); yield break; }
                 plan.Dark = spot.Hide;
                 plan.Stand = spot.StepOut;
+                plan.TalkDistance = Mathf.Min(TenthDistance, Away(spot));
             }
             _side = true;
             _custom = new Dictionary<string, KeyValuePair<Vector3, Vector3>> { ["visit"] = new KeyValuePair<Vector3, Vector3>(plan.Dark, plan.Stand) };

@@ -209,6 +209,24 @@ namespace Ri.AIQuest.World
             }
         }
 
+        /// <summary>The wall closes over one opening again.</summary>
+        public IEnumerator Close(Opening o, float seconds)
+        {
+            Openings.Remove(o);
+            var block = new MaterialPropertyBlock();
+            for (float t = 0f; t < seconds && o.Root != null; t += Time.deltaTime)
+            {
+                foreach (var r in o.Root.GetComponentsInChildren<Renderer>())
+                {
+                    r.GetPropertyBlock(block);
+                    block.SetFloat(OpenId, Mathf.SmoothStep(1f, 0f, t / seconds));
+                    r.SetPropertyBlock(block);
+                }
+                yield return null;
+            }
+            if (o.Root != null) Destroy(o.Root);
+        }
+
         /// <summary>Removes every opening, the debris and the smoke: the room is whole again.</summary>
         public void ClearAll()
         {
