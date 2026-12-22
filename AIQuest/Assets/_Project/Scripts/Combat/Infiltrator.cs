@@ -41,6 +41,11 @@ namespace Ri.AIQuest.Combat
         public float PunchReach = 1.4f;        // he punches from about 1.2 m, so his fist stops short of the player
         [Header("Held")]
         public float HoldSeconds = 2.2f;      // before he breaks free
+        [Header("The one who doesn't fire (see InfiltrationDirector.TenthWave)")]
+        public bool HoldsFire;
+        public float LeaveSeconds = 12f;
+        public Material TapeMaterial;         // a strip of tape round his left upper arm
+        public Func<Infiltrator, Vector3, KeyValuePair<Vector3, Vector3>> WayOut;   // player's feet -> inside and outside of an opening
         public Material ProjectileMaterial;
         public AudioClip HitClip, FireClip, SwingClip, WarnClip, StepClip;
 
@@ -49,6 +54,11 @@ namespace Ri.AIQuest.Combat
         public HidingSpot CoverSpot { get; private set; }
         public Vector3 Feet => _motion.Root;
         public event Action<Infiltrator> Died;
+        /// <summary>He has gone (or his time is up): he no longer counts as standing. Raised once.</summary>
+        public event Action<Infiltrator> Left;
+        /// <summary>Middle of the chest, in world space, and whether the fallen body has come to rest.</summary>
+        public Vector3 ChestPosition => _space.TransformPoint(Dead && _fall != null ? _fall.Pose.P[J.Chest] : _motion.Pose.P[J.Chest]);
+        public bool AtRest => Dead && _fall != null && _fall.Settled;
         public event Action<string> WasHit;       // "headshot", "gunshot" or "punch"
 
         Transform _space;          // room root
@@ -115,6 +125,17 @@ namespace Ri.AIQuest.Combat
             _warning = glow.transform;
             glow.SetActive(false);
 
+            if (TapeMaterial != null)
+            {
+                var tape = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                tape.name = "Red Tape";
+                Destroy(tape.GetComponent<Collider>());
+                tape.transform.SetParent(transform, false);
+                tape.transform.localScale = new Vector3(0.176f, 0.024f, 0.176f);   // just wider than the model's sleeve, 5 cm tall
+                tape.GetComponent<MeshRenderer>().sharedMaterial = TapeMaterial;
+                _tape = tape.transform;
+            }
+
             _zones = new HitZones(this);
             for (int i = 0; i < 3 && RoomFx.Instance != null; i++) _shadows[i] = RoomFx.Instance.NewShadow();
             Move(1f / 72f);
@@ -161,13 +182,15 @@ namespace Ri.AIQuest.Combat
             _thrownLast = _thrown;
             // In the room nobody is pushed into furniture. On the way in he climbs over what stands under the window.
             float here = _field.Fall.Height(_motion.Root), next = _field.Fall.Height(_motion.Root + v * dt);
-            if (_entered && next > here + 0.05f) { v = Vector3.zero; _thrown = Vector3.zero; _thrownLast = Vector3.zero; next = here; }
+            if (_entered && !_leaving && next > here + 0.05f) { v = Vector3.zero; _thrown = Vector3.zero; _thrownLast = Vector3.zero; next = here; }
             _motion.Velocity = v;
             _motion.Root += v * dt;
             _motion.Root.y = Mathf.MoveTowards(_motion.Root.y, _inside.y + next, 2.4f * dt);
 
             _motion.Block = Time.time < _blockUntil ? 1f : 0f;
-            _motion.Clutch = Time.time < _clutchUntil ? 1f : 0f;
+            _motion.Clutch = Time.time < _clutchUntil || _handUp ? 1f : 0f;
+            if (_handUp && Time.time >= _clutchUntil)   // the open left hand, held out where it can be seen
+                _motion.ClutchAt = _motion.Pose.P[J.Chest] + Quaternion.Euler(0f, _motion.Yaw, 0f) * new Vector3(-0.3f, 0.02f, 0.4f);
             float over = 0f;
             foreach (var p in _field.Fallen) if (RoomGeometry.Flat(p - _motion.Root).sqrMagnitude < 0.5f * 0.5f) over = 1f;
             _motion.StepOver = Mathf.MoveTowards(_motion.StepOver, over, 5f * dt);
@@ -181,6 +204,7 @@ namespace Ri.AIQuest.Combat
             transform.localPosition = _motion.Root;
             transform.localRotation = Quaternion.Euler(0f, _motion.Yaw, 0f);
             _rig.Apply(_motion.Pose, _space);
+            Wrap(_motion.Pose);
             _zones.Follow(_motion.Pose, _space);
 
             if (_motion.HasGun && _gun != null)
@@ -212,6 +236,7 @@ namespace Ri.AIQuest.Combat
             {
                 _fall.Step(dt);
                 _rig.Apply(_fall.Pose, _space);
+                Wrap(_fall.Pose);
                 var p = _fall.Pose.P;
                 Shade(0, p[J.Chest], 0.85f, 0.6f);
                 Shade(1, (p[J.KnL] + p[J.KnR]) * 0.5f, 0.8f, 0.6f);
@@ -239,6 +264,16 @@ namespace Ri.AIQuest.Combat
         void OnDestroy()
         {
             foreach (var t in _shadows) if (t != null) Destroy(t.gameObject);
+        }
+
+        Transform _tape;
+
+        /// <summary>Keeps the tape round the middle of the left upper arm.</summary>
+        void Wrap(BodyPose pose)
+        {
+            if (_tape == null) return;
+            Vector3 a = _space.TransformPoint(pose.P[J.ShL]), b = _space.TransformPoint(pose.P[J.ElL]);
+            _tape.SetPositionAndRotation(Vector3.Lerp(a, b, 0.55f), Quaternion.FromToRotation(Vector3.up, b - a));
         }
 
         void DropGun(float dt)
@@ -274,12 +309,72 @@ namespace Ri.AIQuest.Combat
                 yield return Walk(new List<Vector3> { _inside }, RunSpeed, false);
                 _entered = true;
             }
+            if (HoldsFire) { yield return StandDown(); yield break; }
             while (!Dead)
             {
                 if (Role == "melee" || !_motion.HasGun || Distance < 1.7f) yield return Brawl();
                 else yield return Shoot();
                 yield return null;
             }
+        }
+
+        // ---------------------------------------------- the one who doesn't fire
+
+        bool _lowered, _handUp, _leaving, _counted;
+        float _inAt = -1f;
+
+        /// <summary>
+        /// Gun up, no warning light, no shot. He lowers it, shows an open left hand and backs out of an
+        /// opening. Hurt or grabbed, he starts again from the lowered gun: he never fights back.
+        /// </summary>
+        IEnumerator StandDown()
+        {
+            _motion.Guard = _motion.Lean = _motion.Kneel = 0f;
+            _motion.Crouch = 0.04f;
+            if (_inAt < 0f) _inAt = Time.time;
+            if (!_lowered)
+            {
+                _motion.Aim = 1f;
+                Debug.Log($"{Tag} {name} has the player in his sights and doesn't fire");
+                yield return Wait(2f, false);
+                _lowered = true;
+                Debug.Log($"{Tag} {name} lowers his gun");
+            }
+            _motion.Aim = 0f;
+            yield return Wait(0.5f, false);
+            _handUp = true;
+            yield return Wait(1.3f, false);
+
+            KeyValuePair<Vector3, Vector3> way;
+            while (true)
+            {
+                way = WayOut(this, PlayerFeet);
+                if (RoomGeometry.Flat(way.Key - _motion.Root).magnitude < 0.4f || Outside(way)) break;
+                yield return Go(way.Key, WalkSpeed * 0.85f, true);
+                if (RoomGeometry.Flat(way.Key - _motion.Root).magnitude < 0.4f) break;
+                // The player is in the way. He waits; if they stay there he comes as close as the others would, no closer.
+                yield return Wait(0.5f, false);
+                float waited = Time.time - _inAt - LeaveSeconds;
+                if (waited > 0f) StopDistance = Mathf.Min(StopDistance, 1.5f);
+                if (waited > 3f) Count();
+            }
+            _leaving = true;
+            Vector3 beside = way.Value + RoomGeometry.Along((way.Key - way.Value).normalized) * 1.6f;
+            yield return Walk(new List<Vector3> { way.Value }, WalkSpeed, true);
+            _handUp = false;
+            yield return Walk(new List<Vector3> { beside }, WalkSpeed, false);   // out of sight along the wall
+            Debug.Log($"{Tag} {name} left, {Time.time - _inAt:F0} s after coming in");
+            Count();
+            Destroy(gameObject);
+        }
+
+        bool Outside(KeyValuePair<Vector3, Vector3> way) => Vector3.Dot(_motion.Root - way.Key, way.Value - way.Key) > 0f && RoomGeometry.Flat(_motion.Root - way.Key).magnitude < 2f;
+
+        void Count()
+        {
+            if (_counted) return;
+            _counted = true;
+            Left?.Invoke(this);
         }
 
         // ---------------------------------------------- gunner
@@ -683,7 +778,7 @@ namespace Ri.AIQuest.Combat
             _motion.Held = true;
             _blockUntil = 0f;
             float hitBackAt = Time.time + UnityEngine.Random.Range(0.7f, 1.1f);
-            bool hitBack = UnityEngine.Random.value < 0.7f;
+            bool hitBack = !HoldsFire && UnityEngine.Random.value < 0.7f;
             Coroutine punch = null;
             while (_hand != null && Time.time < _freeAt)
             {
@@ -703,7 +798,12 @@ namespace Ri.AIQuest.Combat
             if (punch != null) StopCoroutine(punch);
             bool broke = _hand != null;
             LetGo();
-            if (broke)
+            if (broke && HoldsFire)
+            {
+                _thrown = -ToPlayer * 1.2f;      // pulls loose and steps back, nothing more
+                yield return Wait(0.35f, false);
+            }
+            else if (broke)
             {
                 // Free: shoves off and steps back, fists up.
                 Debug.Log($"{Tag} {name} broke free");

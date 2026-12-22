@@ -406,9 +406,60 @@ namespace Ri.AIQuest.Story
         IEnumerator Fight()
         {
             SetState("infiltration");
+            var tenth = FreerStory.Current.tenth_man;
+            Infiltration.TenthWave = tenth.wave;
+            Infiltration.TenthLeaveSeconds = tenth.leave_seconds;
+            Infiltration.TenthDistance = tenth.min_distance;
+            Infiltration.TenthSpared += () => { if (PlayerDeeds.TenthMan == "") PlayerDeeds.SetTenthMan("spared"); };
+            Infiltration.TenthDown += body => { PlayerDeeds.SetTenthMan("shot"); StartCoroutine(OrderCard(body)); };
             yield return Infiltration.Run(Room);
             Debug.Log($"{Tag} room cleared: {Infiltration.Defeated} infiltrators, {Gun.Shots} shots, {Player?.Knockdowns ?? 0} knockdowns");
             yield return new WaitForSeconds(5f);   // quiet, before anything asks for the player
+        }
+
+        /// <summary>
+        /// The man with the red tape carries a folded card. Once nobody is standing, a corner of it shows at his
+        /// chest: reach there (Editor: click him) and it comes out. Nothing points the player to it.
+        /// </summary>
+        IEnumerator OrderCard(Infiltrator body)
+        {
+            while (body != null && !(body.AtRest && Infiltration.Quiet)) yield return null;
+            if (body == null) yield break;
+            var space = Infiltration.transform;
+            Vector3 chest = space.InverseTransformPoint(body.ChestPosition), player = PlayerLocal();
+            Vector3 spot = chest + Vector3.up * 0.15f;
+            Quaternion lying = Quaternion.LookRotation(RoomGeometry.DirOr(chest - player, Vector3.forward));   // reads from where the player is
+
+            var corner = Props.Spawn("order_card", space, chest + Vector3.up * 0.1f, lying * Quaternion.Euler(-35f, 20f, 0f));
+            var box = corner.AddComponent<SphereCollider>();
+            box.radius = 0.22f;
+            box.isTrigger = true;
+            bool found = false;
+            corner.AddComponent<Choosable>().Chosen = () => found = true;
+            Infiltration.Extras.Add(corner);
+            Debug.Log($"{Tag} something at his chest: a folded card can be found");
+            while (!found && corner != null)
+            {
+                var grab = GrabInput.Instance;
+                if (XRRig.XRActive && grab != null)
+                    for (int i = 0; i < 2; i++)
+                        if (Vector3.Distance(grab.Fingertip((Hand)i), corner.transform.position) < 0.14f || Vector3.Distance(grab.Anchor((Hand)i).position, corner.transform.position) < 0.14f) found = true;
+                yield return null;
+            }
+            if (corner == null) yield break;
+            Destroy(corner);
+            Staging.PlayOnce(space, ProceduralSfx.PaperSlide(), spot, 0.8f);
+            var card = Props.Spawn("order_card", space, spot, lying);
+            Infiltration.Extras.Add(card);
+            // Text reads from the canvas's -forward side, so forward points down into the card.
+            var canvas = MansionSequence.WorldCanvas("Order", card.transform, new Vector3(0f, 0.003f, 0f), Quaternion.Euler(90f, 0f, 0f), new Vector2(1200f, 850f), 0.000125f, out _);
+            Staging.RedPencil(canvas, FreerStory.Current.tenth_man.order_card, new Vector2(-530f, 370f), 1060f, 125);
+            var prop = card.AddComponent<HandProp>();
+            prop.Init(space, spot, lying);
+            prop.HalfWidth = 0.075f;
+            if (Gun != null && Gun.Armed) prop.Blocked = Hand.Right;
+            prop.ClickedWhileHeld += prop.PutDown;
+            Debug.Log($"{Tag} order card found");
         }
 
         // ------------------------------------------------------------------ 13-14. are you alive?

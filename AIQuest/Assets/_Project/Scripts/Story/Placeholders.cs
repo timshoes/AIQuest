@@ -102,6 +102,10 @@ namespace Ri.AIQuest.Story
                     Part(flapPivot, PrimitiveType.Cube, Paper, new Vector3(0f, 0f, -0.03f), new Vector3(0.23f, 0.001f, 0.06f));
                     Part(m, PrimitiveType.Cube, Accent, new Vector3(0f, 0.0046f, 0.025f), new Vector3(0.02f, 0.001f, 0.02f));   // wax seal
                     break;
+                case "order_card":   // a card folded once, lying flat, face up (+Y), top at +Z, 15 x 11 cm
+                    Part(m, PrimitiveType.Cube, Paper, new Vector3(0f, 0f, 0f), new Vector3(0.15f, 0.003f, 0.106f));
+                    Part(m, PrimitiveType.Cube, Tactical, new Vector3(0f, 0.0016f, 0f), new Vector3(0.0006f, 0.0004f, 0.106f));   // the crease
+                    break;
                 case "car_keys":   // a fob and a key, about 9 cm; the fob's button is a child named Button (+Y faces the thumb)
                     Part(m, PrimitiveType.Cube, Dark, new Vector3(0f, 0f, 0f), new Vector3(0.036f, 0.014f, 0.062f));
                     Part(m, PrimitiveType.Cylinder, Accent, new Vector3(0f, 0.0075f, 0.008f), new Vector3(0.014f, 0.002f, 0.014f)).name = "Button";

@@ -765,6 +765,7 @@ namespace Ri.AIQuest.Story
             if (!pencil) { text.text = body; return; }
             text.enabled = false;
             Staging.RedPencil(go.transform, body, new Vector2(-520f, 420f), 1040f, 190);
+            StartCoroutine(Staging.WhenRead(go.transform, () => PlayerDeeds.Handwriting("the envelope"), 0.9f));
         }
 
         static T UiChild<T>(string name, Transform parent, Vector2 size, Vector2 pos) where T : Graphic

@@ -40,6 +40,11 @@ namespace Ri.AIQuest.Combat
         public float SpawnGap = 1.6f;
         public float WaveGap = 3f;
 
+        [Header("The one who doesn't fire: first man of this wave (0 = nobody)")]
+        public int TenthWave = 3;
+        public float TenthLeaveSeconds = 12f;
+        public float TenthDistance = 2.5f;
+
         public Placeholders Props;
         public WallBreacher Breacher;
         public Material ProjectileMaterial;
@@ -49,6 +54,14 @@ namespace Ri.AIQuest.Combat
         public int Total => Waves.Sum(w => w.Count);
         public bool Done { get; private set; }
         public event Action<int, int> Progress;   // defeated, total
+
+        /// <summary>He was shot or knocked down (his body), or he got out.</summary>
+        public event Action<Infiltrator> TenthDown;
+        public event Action TenthSpared;
+        /// <summary>Things that belong with the bodies and go when they go.</summary>
+        public readonly List<GameObject> Extras = new List<GameObject>();
+        public bool Quiet => _alive.Count == 0;   // nobody standing
+        Infiltrator _tenth;
 
         // How the home fight went (SPAI talks about it later). Furniture the attackers hid behind, by label.
         public int Hits { get; private set; }
@@ -102,6 +115,9 @@ namespace Ri.AIQuest.Combat
             if (_bodies.Count > 0) Debug.Log($"{Tag} {_bodies.Count} bodies cleared");
             foreach (var b in _bodies) if (b != null) Destroy(b.gameObject);
             _bodies.Clear();
+            foreach (var x in Extras) if (x != null) Destroy(x);
+            Extras.Clear();
+            if (_tenth != null) Destroy(_tenth.gameObject);
             if (RoomFx.Instance != null) RoomFx.Instance.Clear();
         }
 
@@ -168,8 +184,9 @@ namespace Ri.AIQuest.Combat
                     while (_alive.Count >= maxStanding) yield return null;
                     string kind = wave.Entrances[i % wave.Entrances.Length];
                     bool melee = !small && i >= wave.Count - wave.Melee;
-                    yield return SpawnThrough(kind, melee ? "melee" : "gunner");
-                    yield return new WaitForSeconds(SpawnGap);
+                    bool tenth = w + 1 == TenthWave && i == 0;
+                    yield return SpawnThrough(tenth ? DoorOrBreach() : kind, melee && !tenth ? "melee" : "gunner", tenth);
+                    yield return new WaitForSeconds(tenth ? SpawnGap + 3f : SpawnGap);   // a moment alone with him
                 }
                 while (_alive.Count > 0) yield return null;
                 if (w < Waves.Length - 1) yield return new WaitForSeconds(WaveGap);
@@ -207,7 +224,7 @@ namespace Ri.AIQuest.Combat
             _custom = null;
         }
 
-        IEnumerator SpawnThrough(string kind, string role)
+        IEnumerator SpawnThrough(string kind, string role, bool tenth = false)
         {
             Vector3 player = PlayerLocal();
             if (!TryEntrance(kind, player, out var outside, out var inside, out var how))
@@ -231,7 +248,7 @@ namespace Ri.AIQuest.Combat
             if (how == "window-new") { PlayAt(GlassClip, inside, 1f); yield return new WaitForSeconds(0.25f); }
             if (how == "door-new") { PlayAt(DoorClip, inside, 1f); yield return new WaitForSeconds(0.25f); }
 
-            var cover = role == "gunner" && !(_side && _noCover) ? PickCover(player) : null;
+            var cover = role == "gunner" && !tenth && !(_side && _noCover) ? PickCover(player) : null;
             _spawned++;
             var go = Props.Spawn("infiltrator", transform, outside, Quaternion.identity);
             var rig = BodyRig.Build(go.transform, out string problem);
@@ -251,6 +268,18 @@ namespace Ri.AIQuest.Combat
             inf.SwingClip = SwingClip;
             inf.WarnClip = WarnClip;
             inf.Died += OnDied;
+            if (tenth)
+            {
+                _tenth = inf;
+                inf.HoldsFire = true;
+                inf.Health = 20f;                     // any shot, or a good punch, and he is down
+                inf.LeaveSeconds = TenthLeaveSeconds;
+                inf.StopDistance = TenthDistance;
+                inf.TapeMaterial = Props.Accent;
+                Vector3 cameFrom = outside, cameTo = inside;
+                inf.WayOut = (who, at) => WayOut(cameTo, cameFrom, at, who.StopDistance);
+                inf.Left += OnLeft;
+            }
             if (!_side) inf.WasHit += how => { if (how == "gunshot" || how == "headshot") Hits++; else Punches++; };
             if (!_side && cover != null && !cover.Cover.standIn && !CoverUsed.Contains(cover.Cover.label)) CoverUsed.Add(cover.Cover.label);
             var gun = Props.Spawn("pistol", go.transform, Vector3.zero, Quaternion.identity);
@@ -261,9 +290,47 @@ namespace Ri.AIQuest.Combat
             Debug.Log($"{Tag} spawned {go.name}{(cover != null ? $", cover {cover.Cover.label}" : "")}; entry {how} at ({inside.x:F2}, {inside.y:F2}, {inside.z:F2})");
         }
 
+        /// <summary>For the man who doesn't fire: whichever is farther from the player, so he has room to stop and to leave.</summary>
+        string DoorOrBreach()
+        {
+            Vector3 player = PlayerLocal();
+            var door = _room.WithLabel("DOOR").OrderByDescending(x => x.size.x * x.size.y).FirstOrDefault();
+            var hole = Breacher.Openings.FirstOrDefault(o => o.Kind == "blast");
+            if (door == null || hole == null) return door == null ? "breach" : "door";
+            return RoomGeometry.Flat(door.center - player).magnitude >= RoomGeometry.Flat(hole.Centre - player).magnitude ? "door" : "breach";
+        }
+
+        /// <summary>The opening he came by, unless the player stands there; then the one farthest from them.</summary>
+        KeyValuePair<Vector3, Vector3> WayOut(Vector3 inside, Vector3 outside, Vector3 player, float keep)
+        {
+            var best = new KeyValuePair<Vector3, Vector3>(inside, outside);
+            float far = RoomGeometry.Flat(inside - player).magnitude;
+            if (far > keep + 0.1f) return best;
+            foreach (var o in Breacher.Openings.Where(o => o.Kind == "blast" || o.Kind == "door"))
+            {
+                Vector3 foot = new Vector3(o.Centre.x, _room.FloorY, o.Centre.z), at = _field.Path.NearestFree(foot + o.Inward * 0.9f);
+                float d = RoomGeometry.Flat(at - player).magnitude;
+                if (d <= far + 0.2f) continue;
+                far = d;
+                best = new KeyValuePair<Vector3, Vector3>(at, foot - o.Inward * 1.1f);
+            }
+            return best;
+        }
+
+        void OnLeft(Infiltrator inf)
+        {
+            if (!_alive.Remove(inf)) return;
+            Defeated++;
+            Progress?.Invoke(Defeated, Total);
+            Debug.Log($"{Tag} cleared {Defeated}/{Total}: the one who didn't fire is going");
+            TenthSpared?.Invoke();
+        }
+
         void OnDied(Infiltrator inf)
         {
-            _alive.Remove(inf);
+            if (inf == _tenth) { _tenth = null; TenthDown?.Invoke(inf); }
+            bool counted = !_alive.Remove(inf);      // the tenth man, shot on his way out after his time was up
+            if (counted) { _bodies.Add(inf); return; }
             _bodies.Add(inf);
             if (_coverOf.TryGetValue(inf, out var hide)) { _taken.Remove(hide); _coverOf.Remove(inf); }
             if (_side) { _sideDefeated++; return; }

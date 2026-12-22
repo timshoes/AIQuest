@@ -23,11 +23,20 @@ namespace Ri.AIQuest.Story
         {
             TenthMan = SafeRoute = Choice = "";
             _done.Clear();
+            _hand.Clear();
         }
 
         public static void Set(string deed)
         {
             if (_done.Add(deed)) Debug.Log($"[Deeds] {deed}");
+        }
+
+        static readonly HashSet<string> _hand = new HashSet<string>();
+        /// <summary>The same red pencil in two places: the deed is done once both have been read.</summary>
+        public static void Handwriting(string where)
+        {
+            if (_hand.Add(where)) Debug.Log($"[Deeds] read the red pencil on {where}");
+            if (_hand.Count >= 2) Set("handwriting");
         }
 
         public static void SetTenthMan(string how) { if (TenthMan == how) return; TenthMan = how; Debug.Log($"[Deeds] tenth_man = {how}"); }

@@ -290,7 +290,7 @@ namespace Ri.AIQuest.Story
                     float l = Lit(planAt.position);
                     ink.alpha = Mathf.Max(0.04f, Mathf.Clamp01(l * 1.8f));
                     lit = l > 0f ? lit + Time.deltaTime : 0f;
-                    if (!planFound && lit >= LitSeconds) { planFound = true; Found("plan on the wall", planAt.position, 0.6f); }
+                    if (!planFound && lit >= LitSeconds) { planFound = true; Found("plan on the wall", planAt.position, 0.6f); PlayerDeeds.Handwriting("the plan"); }
                 }
                 nextSteps -= Time.deltaTime;
                 if (nextSteps <= 0f)
@@ -393,6 +393,8 @@ namespace Ri.AIQuest.Story
                 Line(canvas, m + new Vector2(-17f, -17f), m + new Vector2(17f, 17f), 9f, new Color(0.85f, 0.05f, 0.05f));
                 Line(canvas, m + new Vector2(-17f, 17f), m + new Vector2(17f, -17f), 9f, new Color(0.85f, 0.05f, 0.05f));
             }
+            // One line in the hand from the envelope, along the top edge.
+            Staging.RedPencil(canvas, FreerStory.Current.tenth_man.plan_note, new Vector2(-size.x * 0.5f + 40f, size.y * 0.5f - 14f), size.x - 80f, 62);
             Debug.Log($"{Tag} home plan drawn: {marks.Count} marks ({known} from the fight)");
             return canvas;
         }

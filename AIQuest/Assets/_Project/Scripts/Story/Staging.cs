@@ -92,6 +92,21 @@ namespace Ri.AIQuest.Story
             }
         }
 
+        /// <summary>Calls <paramref name="done"/> once the player has had this in the middle of their view, close enough to read, for a moment.</summary>
+        public static IEnumerator WhenRead(Transform page, Action done, float within = 1.2f, float seconds = 0.8f)
+        {
+            float held = 0f;
+            while (page != null && held < seconds)
+            {
+                var eyes = Camera.main;
+                Vector3 to = eyes != null ? page.position - eyes.transform.position : Vector3.zero;
+                bool reading = eyes != null && to.magnitude < within && Vector3.Angle(eyes.transform.forward, to) < 18f && page.gameObject.activeInHierarchy;
+                held = reading ? held + Time.deltaTime : 0f;
+                yield return null;
+            }
+            if (page != null) done();
+        }
+
         /// <summary>
         /// A photo for the phone, taken from the player's eyes with the subject filling the frame: one extra
         /// camera for one frame. Only the game's own things are in it (passthrough is black).

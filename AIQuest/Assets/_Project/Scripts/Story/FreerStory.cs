@@ -28,6 +28,7 @@ namespace Ri.AIQuest.Story
         public float leave_seconds = 12f;
         public float min_distance = 2.5f;
         public string order_card = "Go in loud.\nThe owner must be able to travel.";
+        public string plan_note = "Owner home from nine.";   // same hand, on the plan in the basement
         public string opens = "I've never seen you before.";
         public TenthManReplies replies = new TenthManReplies();
         public TenthManAnswers answers = new TenthManAnswers();

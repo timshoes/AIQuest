@@ -66,7 +66,7 @@ Follow `relay/README.md` to deploy the relay on Netlify, then in Unity choose **
 ## SPAI 01 · Home attack (story steps 3-14) · Editor first
 
 **AIQuest > Setup All** now builds the Room Probe and **SPAI_01_HomeAttack**, and leaves the home attack open. Press Play.
-The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v16` or later. **Run Setup All again after every pull:** the scene is made on your machine, so new parts (the hands) only appear then.
+The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v17` or later. **Run Setup All again after every pull:** the scene is made on your machine, so new parts (the hands) only appear then.
 
 Editor controls: hold the right mouse button to look, WASD to walk (also to dodge). **Left-click** buttons, the phone and the gun; once armed, left-click fires where the mouse points. **F** punches the infiltrator in reach (look at the head to hit the head), hold **R** to grab him and let go to throw, hold **Space** to block. Keys 1-2 pick panel answers.
 Headset: grip (or pinch) near the phone picks it up, let go and it goes back to the table. Point the right controller and pull the trigger for buttons, or touch them with the other hand. Once armed, the right trigger fires.
@@ -84,6 +84,8 @@ Headset: grip (or pinch) near the phone picks it up, let go and it goes back to 
 | H9 | 10 | Fighters stop about 1.5 m away, fists up, circle, then a fist is drawn back with a small light and they take one short step in to punch (to about 1.2 m) | Step back or lean away and it misses; a hand in front of your face blocks it (Editor: hold Space). Punch them: a fast hand into them (Editor: F, at what you look at). They block and hit back |
 | H9b | 10 | Grab one: grip on his body (Editor: walk close, hold R). He pulls at your hand, may punch you, and breaks free after 2 to 3 s | Move your hand to drag him, let go quickly to throw him (Editor: let go of R). Your gun hand can't grab |
 | H10 | 11 | Head: drops at once. Body: staggers back, hand on the wound, three shots. Arm: that arm hangs and the gun changes hands. Leg: down on a knee, then limps. Bodies fall over furniture and stay until the scene goes dark for Tokyo (in the mansion, until the next room) | No count on the phone any more: you find out it is over because it goes quiet |
+| H10b | 10 | **One of them doesn't fire (new).** First man of wave 3, a strip of red tape on his left upper arm. He raises his gun with no warning light, holds it about 2 s, lowers it, shows an open left hand and backs out of the hole or doorway | Leave him: he is gone about 8 s after coming in, log `the one who didn't fire is going` and `[Deeds] tenth_man = spared`. **Is it clear that he chose not to shoot? Does the tape sit on his arm, not float?** |
+| H10c | 10 | Shoot him instead: he falls and stays. Once nobody is standing, a corner of a card shows at his chest | Click it (headset: reach there). A card in red pencil comes out; click or grip to hold it, click again to put it down. Log `[Deeds] tenth_man = shot`, `order card found` |
 | H11 | 13 | The phone beeps: "Are you alive?" and a blue THUMBS UP button | Press it (pointer, click, or touch it with the other hand) |
 | H12 | 14 | "Get to Tokyo." and a boarding pass with a small ISSUED date (three days ago) | Pressing it: the pass fills the screen, a red BOARDED stamp comes down on it, then Tokyo (below). A TICKET button stays on the phone and opens it again |
 

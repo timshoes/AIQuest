@@ -5,6 +5,7 @@
   "tenth_man": {
     "wave": 3, "leave_seconds": 12, "min_distance": 2.5,
     "order_card": "Go in loud.\nThe owner must be able to travel.",
+    "plan_note": "Owner home from nine.",
     "opens": "I've never seen you before.",
     "replies": { "lie": "You were in my house.", "downstairs": "What's downstairs?", "sent": "Who sent you?" },
     "answers": {
