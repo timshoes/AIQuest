@@ -68,7 +68,7 @@ Follow `relay/README.md` to deploy the relay on Netlify, then in Unity choose **
 **AIQuest > Setup All** now builds the Room Probe and **SPAI_01_HomeAttack**, and leaves the home attack open. Press Play.
 The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v12`.
 
-Editor controls: hold the right mouse button to look, WASD to walk (also to dodge). **Left-click** buttons, the phone and the gun; once armed, left-click fires where the mouse points. **F** punches the nearest infiltrator in reach. Keys 1-2 pick panel answers.
+Editor controls: hold the right mouse button to look, WASD to walk (also to dodge). **Left-click** buttons, the phone and the gun; once armed, left-click fires where the mouse points. **F** punches the infiltrator in reach (look at the head to hit the head), hold **R** to grab him and let go to throw, hold **Space** to block. Keys 1-2 pick panel answers.
 Headset: grip (or pinch) near the phone picks it up, let go and it goes back to the table. Point the right controller and pull the trigger for buttons, or touch them with the other hand. Once armed, the right trigger fires.
 
 | # | Story step | What should happen | Pass when |
@@ -79,10 +79,11 @@ Headset: grip (or pinch) near the phone picks it up, let go and it goes back to 
 | H4 | 7 | A dark figure runs past the window on the back wall, with running footsteps outside | It fades in and out inside the window |
 | H5 | 8 | A clunk outside a far wall, three rising beeps, then the blast: one flash, a ragged hole about 1 x 2 m, debris, smoke drifting in, muffled hearing with ringing ears for a few seconds | In the simulated room the hole is in the RIGHT wall, beside the door. Through the hole you see bright smoky daylight; the rest of the wall stays wall |
 | H6 | 9 | "There's a gun. Take it." A pistol glows on the cabinet under the TV (headset: the right controller also flashes) | Click it / grip it (or squeeze the flashing controller's grip): it is in your right hand |
-| H7 | 10 | Infiltrators (dark grey figures with a red visor) come in: wave 1 through the hole, wave 2 the hole and the window, wave 3 the door and the window, wave 4 the door and the hole | Each one is hidden by the wall until it steps through. The window breaks with a glass sound; the door bursts open onto a dark hallway |
-| H8 | 10 | Gunners hide behind furniture, step out, their visor flashes, then they fire a slow orange tracer | You can see each tracer coming and step aside. You can shoot it down |
-| H9 | 10 | Fighters stop about 1.5 m away, raise an arm (visor flashes), then swing | Step back to avoid it; punch them (headset: a fast hand into them; Editor: F) |
-| H10 | 11 | Shots and punches flash the target; three body shots or one headshot drops a gunner; bodies fall and fade | The phone's status counts HOSTILES down from 10 to CLEAR |
+| H7 | 10 | Infiltrators (the rigged Tripo character, or a jointed grey stand-in if the slot is empty) come in: wave 1 through the hole, wave 2 the hole and the window, wave 3 the door and the window, wave 4 the door and the hole | Each one is hidden by the wall until it steps through. The window breaks with a glass sound; the door bursts open onto a dark hallway |
+| H8 | 10 | Gunners run bent over to cover, duck, lean out or rise over the top, raise the gun, a small light grows at the muzzle, then they fire a slow orange tracer | You can see each tracer coming and step aside. You can shoot it down. A shot close by keeps them down |
+| H9 | 10 | Fighters stop about 1.5 m away, fists up, circle, then a fist is drawn back with a small light and they take one short step in to punch (to about 1.2 m) | Step back or lean away and it misses; a hand in front of your face blocks it (Editor: hold Space). Punch them: a fast hand into them (Editor: F, at what you look at). They block and hit back |
+| H9b | 10 | Grab one: grip on his body (Editor: walk close, hold R). He pulls at your hand, may punch you, and breaks free after 2 to 3 s | Move your hand to drag him, let go quickly to throw him (Editor: let go of R). Your gun hand can't grab |
+| H10 | 11 | Head: drops at once. Body: staggers back, hand on the wound, three shots. Arm: that arm hangs and the gun changes hands. Leg: down on a knee, then limps. Bodies fall over furniture and stay until the scene goes dark for Tokyo (in the mansion, until the next room) | The phone's status counts HOSTILES down from 10 to CLEAR |
 | H11 | 13 | The phone beeps: "Are you alive?" and a blue THUMBS UP button | Press it (pointer, click, or touch it with the other hand) |
 | H12 | 14 | "Get to Tokyo." and a boarding pass | Pressing it starts Tokyo (below) |
 

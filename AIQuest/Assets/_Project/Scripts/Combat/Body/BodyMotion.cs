@@ -349,7 +349,11 @@ namespace Ri.AIQuest.Combat
                 want = Vector3.Lerp(want, new Vector3(s * 0.075f, 0.1f, 0.25f), Smooth(_block));
                 want = Vector3.Lerp(want, new Vector3(s * 0.14f, -0.1f, 0.5f), Smooth(_shove));
                 if (_clutch > 0f && (i != gunHand || !HasGun)) want = Vector3.Lerp(want, toTorso * (ClutchAt - chest), Smooth(_clutch));
-                if (Held && !sore && i != StrikeHand) want = toTorso * (HeldAt - chest) + new Vector3(s * 0.05f, -0.02f, 0f);   // pulling at the hand that holds him
+                if (Held && !sore && i != StrikeHand)
+                {
+                    want = toTorso * (HeldAt - chest) + new Vector3(s * 0.05f, -0.02f, 0f);   // pulling at the hand that holds him
+                    want.z = Mathf.Max(want.z, 0.22f);
+                }
                 float quick = 14f;
                 if (sore)
                 {
@@ -377,6 +381,8 @@ namespace Ri.AIQuest.Combat
                 Vector3 pole = Pose.Torso * _elbow[i];
                 int sh = i == 0 ? J.ShL : J.ShR, limb = i == 0 ? BodyPose.ArmL : BodyPose.ArmR;
                 Bend(limb, shoulder, target, Size.UpperArm, Size.LowerArm, pole, yaw, dt, out P[sh + 1], out P[sh + 2]);
+                // Fists up or held: the gun goes where the forearm points instead of being aimed.
+                if (i == gunHand) GunDir = Vector3.Lerp(GunDir, (P[sh + 2] - P[sh + 1]).normalized, Mathf.Max(Smooth(_guard), Held || StrikeHand >= 0 ? 1f : 0f) * (1f - Smooth(_aim))).normalized;
                 _hinge[limb] = Quaternion.Inverse(yaw) * Pose.Hinge[limb];
             }
         }

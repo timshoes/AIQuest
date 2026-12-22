@@ -8,7 +8,7 @@ uses your prefab. Nothing else in the game changes.
 |---|---|---|---|
 | `phone` | The phone: dossier, messages and boarding pass | about 7.5 x 15.5 cm | Lying flat, screen up (+Y), top of the phone toward +Z. The game draws the screen on top |
 | `pistol` | The gun in the player's hand | about 19 cm long | The one pistol mesh the rules allow. As held: barrel along +Z, pivot at the grip. Add an empty child named `Muzzle` at the barrel tip |
-| `infiltrator` | The enemy | about 1.8 m tall | Humanoid, feet at the pivot, facing +Z. Rig it (Tripo auto-rig or Mixamo) for walk, crouch, shoot and swing. Optional child names the placeholder animation uses: `ArmL`, `ArmR`, `Visor`, `Weapon` |
+| `infiltrator` | The enemy | about 1.8 m tall | Feet at the pivot, facing +Z, T-pose or A-pose, straight elbows and knees. Rigged with Mixamo, Tripo or Unity bone names, import as Generic, Optimize Game Objects off. The game moves the bones itself (`Combat/Body`), closes the hands and puts the pistol in them, so it needs no Animator, clips or weapon. If a bone is missing, the Console says which and the stand-in is used |
 | `intruder_shadow` | The figure running past the window | about 2 m | Must use the `PropShadowSilhouette` material (Ri/Dissolve) so it can fade |
 | `glint` | The glow on the gun waiting to be picked up | 3 cm | Optional |
 | `envelope` | Tokyo: slid under the hotel door | about 23 x 12 cm | Lying flat, face up (+Y). Optional child `Flap`, hinged at its +Z edge |

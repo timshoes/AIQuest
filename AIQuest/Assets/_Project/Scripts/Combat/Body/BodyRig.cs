@@ -129,11 +129,47 @@ namespace Ri.AIQuest.Combat
             rig._hipsBind = Turn(hips);
             rig._neckBind = Turn(rig._neck);
             rig._headBind = Turn(rig.Head);
-            rig._footLBind = Turn(foot[0]);
-            rig._footRBind = Turn(foot[1]);
+            rig._footLBind = Straight(root, foot[0]) * Turn(foot[0]);
+            rig._footRBind = Straight(root, foot[1]) * Turn(foot[1]);
+            for (int i = 0; i < 2; i++) CloseHand(root, hand[i], At(hand[i]) - At(rig._limbs[i].Lower));
             foreach (var t in rig._spine) rig._spineBind.Add(Turn(t));
             problem = null;
             return rig;
+        }
+
+        /// <summary>Models often stand with their toes turned out: the turn that points this foot straight ahead.</summary>
+        static Quaternion Straight(Transform root, Transform foot)
+        {
+            foreach (Transform t in foot)
+            {
+                if (!Plain(t.name).Contains("toe") && !Plain(t.name).Contains("ball")) continue;
+                Vector3 d = root.InverseTransformPoint(t.position) - root.InverseTransformPoint(foot.position);
+                if (d.z > 0.02f) return Quaternion.Euler(0f, -Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, 0f);
+            }
+            return Quaternion.identity;
+        }
+
+        /// <summary>
+        /// Models arrive with open hands, palms down. Closes them into loose fists, which also hold the gun.
+        /// The fingers stay so: they follow the hand.
+        /// </summary>
+        static void CloseHand(Transform root, Transform hand, Vector3 arm)
+        {
+            Vector3 palm = Vector3.down - arm.normalized * Vector3.Dot(Vector3.down, arm.normalized);
+            if (palm.sqrMagnitude < 0.1f) return;   // arms hanging straight down: can't tell where the palm is
+            foreach (Transform finger in hand)
+            {
+                bool thumb = Plain(finger.name).Contains("thumb"), index = Plain(finger.name).Contains("index");
+                Transform t = finger;
+                for (int joint = 0; joint < 3 && t != null && t.childCount > 0; joint++, t = t.GetChild(0))
+                {
+                    Vector3 d = root.InverseTransformPoint(t.GetChild(0).position) - root.InverseTransformPoint(t.position);
+                    Vector3 axis = thumb ? Vector3.Cross(d, palm.normalized + arm.normalized * 0.6f) : Vector3.Cross(arm, palm);
+                    if (axis.sqrMagnitude < 1e-8f) break;
+                    float bend = thumb ? (joint == 0 ? 25f : 30f) : (joint == 0 ? 62f : joint == 1 ? 82f : 45f) * (index ? 0.8f : 1f);
+                    t.rotation = root.rotation * Quaternion.AngleAxis(bend, axis.normalized) * Quaternion.Inverse(root.rotation) * t.rotation;
+                }
+            }
         }
 
         static string Plain(string name)

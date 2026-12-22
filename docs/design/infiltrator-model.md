@@ -8,7 +8,7 @@ pouches, gloves, knee pads, boots. The reference photos are for style only: do n
 The weapon is a separate object, held at a child named `Weapon`.
 
 ## Budget (proposal, to be measured on a headset)
-The game allows three standing at once, and defeated ones stay about 3 s while they fall and fade, so plan for five drawn.
+The game allows three standing at once. The numbers below were planned for five drawn; bodies now stay, so up to ten can be in view.
 
 | | Each | Five drawn |
 |---|---|---|
@@ -17,27 +17,13 @@ The game allows three standing at once, and defeated ones stay about 3 s while t
 | Textures | one shared 2K set: colour, normal, metal/AO/smoothness | shared |
 | Skeleton | Unity Humanoid, up to 4 bone weights per vertex, simple fingers | |
 
-Height 1.8 m, feet at the pivot, facing +Z. The hit volumes are fixed: body 1.7 m tall, head centre at 1.62 m.
+Height 1.8 m, feet at the pivot, facing +Z. The hit areas follow the body: head, torso, each arm, each leg.
 
-## Moves, from `Infiltrator.cs`
-
-| Move | Used for | Timing in the code | Tripo preset to try |
-|---|---|---|---|
-| Run | coming in, reaching cover | 1.7 m/s | `run` |
-| Walk | closing in, stepping back, peeking | 1.0 and 1.4 m/s | `walk` |
-| Idle, armed | facing the player | 0.2 to 0.25 s | `idle` |
-| Crouch in cover | gunner hiding | 1.2 to 2.6 s | none: `text_to_motion` or Mixamo |
-| Raise weapon | the warning before a shot | 0.9 s | part of `shoot` |
-| Fire | tracer | 0.5 s after | `shoot` |
-| Wind up and punch | hand to hand | 1.1 s, then 0.25 s | `box_01` to `box_03` |
-| Hit reaction | shot or punched | 0.35 s | `hit_to_body_01`, `hit_to_head` |
-| Fall | defeated | 0.5 s, then a 1.5 s fade | `fall` |
-
-## Code that must change with a rigged model
-Today the script animates the grey-box itself: it squashes the model to 55% height to crouch, turns `ArmL` and `ArmR`,
-bobs the whole body, and tips it over to fall. On a skinned person these look wrong or fight the animation, so they
-need to become Animator states. The visor flash is the attack warning. A balaclava has no visor, so the warning needs
-another clear sign, such as a small light on the weapon.
+## How the game moves him
+`BodyRig` finds the bones by name and `BodyMotion` / `BodyFall` pose them in code every frame: walking, cover, aiming, boxing, hit
+reactions by body part, being grabbed, and falling. The hands are closed into fists, which also hold the pistol. The clips below are
+not used yet; they can be blended in later where they look better. Bodies stay where they fall, so up to ten can lie in the room:
+the cost of that has to be measured on a headset `[UNVERIFIED]`.
 
 ## The finished rig
 Prefab `Assets/_Project/Characters/Infiltrator/Infiltrator.prefab`. Transform path: `Infiltrator/Body/Armature/mixamorig:Hips/...`
