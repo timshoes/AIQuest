@@ -31,6 +31,7 @@ namespace Ri.AIQuest.World
         public Material GlowMaterial;       // Ri/SoftParticle, additive, stencil Equal
         public Material GlassMaterial;      // Ri/Glass
         public Material FrameMaterial;      // URP Lit, dark window frames
+        public Material GarageMaterial;     // Ri/City with a brighter ambient and dark haze (the parking garage)
         public WallBreacher Breacher;
 
         [Header("Scale")]
@@ -55,25 +56,52 @@ namespace Ri.AIQuest.World
         // ------------------------------------------------------------------ choosing the walls
 
         /// <summary>
-        /// Picks up to two walls to turn into glass: a corner pair (two perpendicular walls that meet)
-        /// with the most width, never the wall with the door; else the widest single wall.
+        /// Picks up to two walls to turn into glass: a corner pair (two perpendicular walls that meet,
+        /// with the whole room on their inner side, so an L-shaped room uses an outside corner) with
+        /// the most width, never the door's wall; else the widest single wall. Logs why.
         /// </summary>
         public List<RoomEntity> PickGlassWalls(RoomModel room, RoomEntity doorWall, Vector3 player)
         {
-            var walls = room.WithLabel("WALL").Where(w => w != doorWall && RoomGeometry.HalfWidth(w) * 2f > 1.2f).ToList();
+            var all = room.WithLabel("WALL").ToList();
+            var walls = all.Where(w => w != doorWall && RoomGeometry.HalfWidth(w) * 2f > 1.2f).ToList();
             var best = new List<RoomEntity>();
             float bestScore = 0f;
             for (int i = 0; i < walls.Count; i++)
                 for (int j = i + 1; j < walls.Count; j++)
                 {
                     Vector3 ni = RoomGeometry.InwardNormal(room, walls[i], player), nj = RoomGeometry.InwardNormal(room, walls[j], player);
-                    if (Mathf.Abs(Vector3.Dot(ni, nj)) > 0.3f) continue;   // not perpendicular
+                    if (Mathf.Abs(Vector3.Dot(ni, nj)) > 0.3f) continue;                 // not perpendicular
+                    if (!Meet(walls[i], ni, walls[j], nj)) continue;                     // not a shared corner
+                    if (!RoomInside(all, walls[i], ni, walls[j], nj)) continue;          // an inside corner of an L
                     float score = RoomGeometry.HalfWidth(walls[i]) + RoomGeometry.HalfWidth(walls[j]);
                     if (score > bestScore) { bestScore = score; best = new List<RoomEntity> { walls[i], walls[j] }; }
                 }
-            if (best.Count == 0 && walls.Count > 0) best.Add(walls.OrderByDescending(RoomGeometry.HalfWidth).First());
+            if (best.Count == 0 && walls.Count > 0)
+            {
+                best.Add(walls.OrderByDescending(RoomGeometry.HalfWidth).First());
+                Debug.Log($"{Tag} no usable corner (needs two walls that meet, away from the door): one glass wall");
+            }
+            else if (best.Count == 2) Debug.Log($"{Tag} glass corner: {best[0].id} + {best[1].id}");
             // The wider one opens first.
             return best.OrderByDescending(RoomGeometry.HalfWidth).ToList();
+        }
+
+        static bool Meet(RoomEntity a, Vector3 na, RoomEntity b, Vector3 nb)
+        {
+            Vector3 aa = RoomGeometry.Along(na) * RoomGeometry.HalfWidth(a), ab = RoomGeometry.Along(nb) * RoomGeometry.HalfWidth(b);
+            Vector3[] ea = { a.center - aa, a.center + aa }, eb = { b.center - ab, b.center + ab };
+            foreach (var p in ea) foreach (var q in eb) if (RoomGeometry.Flat(p - q).magnitude < 0.4f) return true;
+            return false;
+        }
+
+        static bool RoomInside(List<RoomEntity> all, RoomEntity a, Vector3 na, RoomEntity b, Vector3 nb)
+        {
+            foreach (var w in all)
+            {
+                if (Vector3.Dot(RoomGeometry.Flat(w.center - a.center), -na) > 0.1f) return false;   // something beyond wall a
+                if (Vector3.Dot(RoomGeometry.Flat(w.center - b.center), -nb) > 0.1f) return false;
+            }
+            return true;
         }
 
         // ------------------------------------------------------------------ building
@@ -491,6 +519,107 @@ namespace Ri.AIQuest.World
             Built = false;
         }
 
+
+        // ------------------------------------------------------------------ the parking garage (steps 22-23)
+
+        /// <summary>
+        /// Swaps the city for a dim parking garage on the same floor level, seen through the same
+        /// openings (the glass is gone: the walls are simply open). Concrete floor with bays, pillars,
+        /// strip lights, parked cars, B2 signs. Uses the city's frame, so it fits any room the same way.
+        /// </summary>
+        public void BuildGarage()
+        {
+            if (_root == null) { Debug.LogWarning($"{Tag} no city frame: build the city first"); return; }
+            foreach (Transform c in _root) Destroy(c.gameObject);
+            foreach (var p in _panes) if (p != null) Destroy(p);
+            _panes.Clear();
+            _sky = null;
+            _rng = new System.Random(Seed + 1);
+            float R() => (float)_rng.NextDouble();
+
+            var mb = new CityMesh();
+            const float size = 34f, ceiling = 3.0f;
+            var concrete = new Color(0.42f, 0.42f, 0.43f);
+            mb.Plane(-size, -size, size, size, 0.002f, true, concrete, 6f, 0f);
+            mb.Plane(-size, -size, size, size, ceiling, false, concrete * 0.8f, 0f, 0f);
+            // Outer walls.
+            var wall = new Color(0.36f, 0.36f, 0.37f);
+            mb.Box(new Vector3(size, 0f, -size), new Vector3(size + 0.3f, ceiling, size), wall, 0f, 0f);
+            mb.Box(new Vector3(-size, 0f, size), new Vector3(size, ceiling, size + 0.3f), wall, 0f, 0f);
+            mb.Box(new Vector3(-size - 0.3f, 0f, -size), new Vector3(-size, ceiling, size), wall, 0f, 0f);
+            mb.Box(new Vector3(-size, 0f, -size - 0.3f), new Vector3(size, ceiling, -size), wall, 0f, 0f);
+            // Pillars on an 8 m grid, kept clear of the openings and of the room itself.
+            for (float x = -28f; x <= 28f; x += 8f)
+                for (float z = -28f; z <= 28f; z += 8f)
+                {
+                    if (x < 2.5f && z < 2.5f) continue;
+                    mb.Box(new Vector3(x - 0.3f, 0f, z - 0.3f), new Vector3(x + 0.3f, ceiling, z + 0.3f), wall * 1.1f, 0f, 0f);
+                    mb.Box(new Vector3(x - 0.31f, 0.6f, z - 0.31f), new Vector3(x + 0.31f, 0.9f, z + 0.31f), new Color(0.9f, 0.75f, 0.1f), 0f, 0f);   // painted band
+                }
+            // Strip lights in rows (the floor shader pools light under them).
+            for (float x = -28.6f; x < size; x += 5.2f)        // centred on the floor shader's light pools
+                for (float z = -28f; z < size; z += 8f)
+                {
+                    if (x < 0.5f && z < 0.5f) continue;
+                    mb.Box(new Vector3(x - 0.08f, ceiling - 0.08f, z - 0.75f), new Vector3(x + 0.08f, ceiling - 0.02f, z + 0.75f), new Color(0.95f, 0.97f, 1f), 7f, R() * 10f);
+                }
+            // Parked cars in the bays (2.6 m wide, nose to the walls and pillars).
+            Color[] paint = { new Color(0.12f, 0.12f, 0.13f), new Color(0.75f, 0.75f, 0.77f), new Color(0.1f, 0.15f, 0.3f), new Color(0.5f, 0.06f, 0.06f), new Color(0.85f, 0.85f, 0.82f) };
+            int cars = 0;
+            for (float x = 3.9f; x < size - 2f; x += 2.6f)
+                foreach (float z in new[] { 6f, 14f, 22f, -10f, -18f })
+                {
+                    if (R() < 0.35f) continue;
+                    Car(mb, new Vector3(x, 0f, z), paint[_rng.Next(paint.Length)]);
+                    cars++;
+                }
+            for (float z = 3.9f; z < size - 2f; z += 2.6f)
+                foreach (float x in new[] { -10f, -18f })
+                {
+                    if (R() < 0.35f) continue;
+                    Car(mb, new Vector3(x, 0f, z), paint[_rng.Next(paint.Length)]);
+                    cars++;
+                }
+            // Level signs.
+            mb.Box(new Vector3(6f, 2.3f, 0.2f), new Vector3(7.6f, 2.8f, 0.3f), new Color(0.1f, 0.9f, 0.4f), 2f, 2f);
+            mb.Box(new Vector3(0.2f, 2.3f, 6f), new Vector3(0.3f, 2.8f, 7.6f), new Color(0.1f, 0.9f, 0.4f), 2f, 3f);
+
+            var mesh = mb.ToMesh("Garage Mesh");
+            var go = new GameObject("Garage Mesh");
+            go.transform.SetParent(_root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = GarageMaterial != null ? GarageMaterial : CityMaterial;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+
+            var hum = new GameObject("Garage Hum");
+            hum.transform.SetParent(_root, false);
+            hum.transform.localPosition = new Vector3(4f, 1.5f, 4f);
+            _ambience = hum.AddComponent<AudioSource>();
+            _ambience.clip = Story.ProceduralSfx.CityHum();
+            _ambience.loop = true;
+            _ambience.pitch = 0.55f;
+            _ambience.volume = 0.25f;
+            _ambience.spatialBlend = 0.5f;
+            _ambience.Play();
+            Debug.Log($"{Tag} garage built: {mesh.vertexCount} vertices, {cars} parked cars");
+        }
+
+        static void Car(CityMesh mb, Vector3 at, Color paint)
+        {
+            // A parked box car, 1.8 x 4.4 m along z, cabin on top.
+            Vector3 half = new Vector3(0.9f, 0f, 2.2f);
+            mb.Box(new Vector3(at.x - half.x, 0.18f, at.z - half.z), new Vector3(at.x + half.x, 0.85f, at.z + half.z), paint, 0f, 0f);
+            mb.Box(new Vector3(at.x - half.x + 0.1f, 0.85f, at.z - 1.0f), new Vector3(at.x + half.x - 0.1f, 1.38f, at.z + 0.9f), paint * 0.55f, 0f, 0f);
+            mb.Box(new Vector3(at.x - half.x + 0.15f, 0.55f, at.z + half.z), new Vector3(at.x - half.x + 0.45f, 0.7f, at.z + half.z + 0.02f), new Color(1f, 0.15f, 0.1f), 2f, 0f);   // tail lights
+            mb.Box(new Vector3(at.x + half.x - 0.45f, 0.55f, at.z + half.z), new Vector3(at.x + half.x - 0.15f, 0.7f, at.z + half.z + 0.02f), new Color(1f, 0.15f, 0.1f), 2f, 0f);
+        }
+
+        /// <summary>The city frame's directions in room space: out through glass wall 1 (x) and 2 (z).</summary>
+        public Vector3 FrameRight => _root != null ? _root.localRotation * Vector3.right : Vector3.right;
+        public Vector3 FrameForward => _root != null ? _root.localRotation * Vector3.forward : Vector3.forward;
+
         // ------------------------------------------------------------------ mesh building
 
         /// <summary>One combined mesh for the whole city (one draw call): boxes and road strips.</summary>
@@ -516,6 +645,19 @@ namespace Ri.AIQuest.World
                 Quad(new Vector3(lo.x, lo.y, lo.z), new Vector3(lo.x, lo.y, hi.z), new Vector3(lo.x, hi.y, hi.z), new Vector3(lo.x, hi.y, lo.z), Vector3.left, col, kind, seed, sx * 2f + sz, sz, h);
                 // Roof.
                 Quad(new Vector3(lo.x, hi.y, lo.z), new Vector3(lo.x, hi.y, hi.z), new Vector3(hi.x, hi.y, hi.z), new Vector3(hi.x, hi.y, lo.z), Vector3.up, col * 0.85f, kind == 2f || kind == 3f ? kind : 0f, seed, 0f, sx, sz);
+            }
+
+            /// <summary>A flat rectangle at height y facing up (floor) or down (ceiling); uv0 = (x, z) in metres.</summary>
+            public void Plane(float x0, float z0, float x1, float z1, float y, bool up, Color col, float kind, float seed)
+            {
+                int i = _v.Count;
+                _v.Add(new Vector3(x0, y, z0)); _v.Add(new Vector3(x1, y, z0)); _v.Add(new Vector3(x1, y, z1)); _v.Add(new Vector3(x0, y, z1));
+                _uv0.Add(new Vector2(x0, z0)); _uv0.Add(new Vector2(x1, z0)); _uv0.Add(new Vector2(x1, z1)); _uv0.Add(new Vector2(x0, z1));
+                Vector3 n = up ? Vector3.up : Vector3.down;
+                for (int k = 0; k < 4; k++) { _n.Add(n); _c.Add(col); _uv1.Add(new Vector2(seed, kind)); }
+                bool cw = Vector3.Dot(Vector3.Cross(_v[i + 1] - _v[i], _v[i + 2] - _v[i]), n) > 0f;
+                if (cw) { _t.Add(i); _t.Add(i + 1); _t.Add(i + 2); _t.Add(i); _t.Add(i + 2); _t.Add(i + 3); }
+                else { _t.Add(i); _t.Add(i + 2); _t.Add(i + 1); _t.Add(i); _t.Add(i + 3); _t.Add(i + 2); }
             }
 
             /// <summary>A flat road strip centred on <paramref name="centre"/>, running along <paramref name="along"/>.</summary>

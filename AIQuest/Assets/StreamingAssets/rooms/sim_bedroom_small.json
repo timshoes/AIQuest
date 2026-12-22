@@ -1,0 +1,258 @@
+{
+ "source": "sim_bedroom_small",
+ "simulated": true,
+ "entities": [
+  {
+   "id": "floor",
+   "label": "FLOOR",
+   "shape": "polygon",
+   "center": {
+    "x": 0,
+    "y": 0,
+    "z": 0.6
+   },
+   "rotation": {
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 1
+   },
+   "size": {
+    "x": 3.0,
+    "y": 3.2,
+    "z": 0
+   }
+  },
+  {
+   "id": "ceiling",
+   "label": "CEILING",
+   "shape": "polygon",
+   "center": {
+    "x": 0,
+    "y": 2.5,
+    "z": 0.6
+   },
+   "rotation": {
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 1
+   },
+   "size": {
+    "x": 3.0,
+    "y": 3.2,
+    "z": 0
+   }
+  },
+  {
+   "id": "wall_0",
+   "label": "WALL",
+   "shape": "plane",
+   "center": {
+    "x": 0,
+    "y": 1.25,
+    "z": 2.2
+   },
+   "rotation": {
+    "x": 0,
+    "y": 1,
+    "z": 0,
+    "w": 0
+   },
+   "size": {
+    "x": 3.0,
+    "y": 2.5,
+    "z": 0
+   }
+  },
+  {
+   "id": "wall_1",
+   "label": "WALL",
+   "shape": "plane",
+   "center": {
+    "x": 0,
+    "y": 1.25,
+    "z": -1.0
+   },
+   "rotation": {
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 1
+   },
+   "size": {
+    "x": 3.0,
+    "y": 2.5,
+    "z": 0
+   }
+  },
+  {
+   "id": "wall_2",
+   "label": "WALL",
+   "shape": "plane",
+   "center": {
+    "x": -1.5,
+    "y": 1.25,
+    "z": 0.6
+   },
+   "rotation": {
+    "x": 0,
+    "y": 0.707107,
+    "z": 0,
+    "w": 0.707107
+   },
+   "size": {
+    "x": 3.2,
+    "y": 2.5,
+    "z": 0
+   }
+  },
+  {
+   "id": "wall_3",
+   "label": "WALL",
+   "shape": "plane",
+   "center": {
+    "x": 1.5,
+    "y": 1.25,
+    "z": 0.6
+   },
+   "rotation": {
+    "x": 0,
+    "y": -0.707107,
+    "z": 0,
+    "w": 0.707107
+   },
+   "size": {
+    "x": 3.2,
+    "y": 2.5,
+    "z": 0
+   }
+  },
+  {
+   "id": "door",
+   "label": "DOOR",
+   "shape": "plane",
+   "center": {
+    "x": 1.0,
+    "y": 1.0,
+    "z": -0.98
+   },
+   "rotation": {
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 1
+   },
+   "size": {
+    "x": 0.85,
+    "y": 2.0,
+    "z": 0
+   }
+  },
+  {
+   "id": "window",
+   "label": "WINDOW",
+   "shape": "plane",
+   "center": {
+    "x": -1.48,
+    "y": 1.5,
+    "z": 0.9
+   },
+   "rotation": {
+    "x": 0,
+    "y": 0.707107,
+    "z": 0,
+    "w": 0.707107
+   },
+   "size": {
+    "x": 1.0,
+    "y": 1.1,
+    "z": 0
+   }
+  },
+  {
+   "id": "bed",
+   "label": "BED",
+   "shape": "box",
+   "center": {
+    "x": 0.6,
+    "y": 0.27,
+    "z": 1.2
+   },
+   "rotation": {
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 1
+   },
+   "size": {
+    "x": 1.4,
+    "y": 0.54,
+    "z": 2.0
+   }
+  },
+  {
+   "id": "desk",
+   "label": "TABLE",
+   "shape": "box",
+   "center": {
+    "x": -1.18,
+    "y": 0.37,
+    "z": 1.75
+   },
+   "rotation": {
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 1
+   },
+   "size": {
+    "x": 0.6,
+    "y": 0.74,
+    "z": 0.9
+   }
+  },
+  {
+   "id": "chair",
+   "label": "CHAIR",
+   "shape": "box",
+   "center": {
+    "x": -0.7,
+    "y": 0.45,
+    "z": 1.75
+   },
+   "rotation": {
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 1
+   },
+   "size": {
+    "x": 0.48,
+    "y": 0.9,
+    "z": 0.48
+   }
+  },
+  {
+   "id": "wardrobe",
+   "label": "CABINET",
+   "shape": "box",
+   "center": {
+    "x": -1.2,
+    "y": 1.0,
+    "z": -0.65
+   },
+   "rotation": {
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 1
+   },
+   "size": {
+    "x": 0.6,
+    "y": 2.0,
+    "z": 0.7
+   }
+  }
+ ]
+}

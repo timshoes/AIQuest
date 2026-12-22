@@ -66,7 +66,7 @@ Follow `relay/README.md` to deploy the relay on Netlify, then in Unity choose **
 ## SPAI 01 · Home attack (story steps 3-14) · Editor first
 
 **AIQuest > Setup All** now builds the Room Probe and **SPAI_01_HomeAttack**, and leaves the home attack open. Press Play.
-The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v8`.
+The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v9`.
 
 Editor controls: hold the right mouse button to look, WASD to walk (also to dodge). **Left-click** buttons, the phone and the gun; once armed, left-click fires where the mouse points. **F** punches the nearest infiltrator in reach. Keys 1-2 pick panel answers.
 Headset: grip (or pinch) near the phone picks it up, let go and it goes back to the table. Point the right controller and pull the trigger for buttons, or touch them with the other hand. Once armed, the right trigger fires.
@@ -107,8 +107,36 @@ Same scene. Play through the home attack, or press **T** at any point to jump st
 
 Log lines: `[Tokyo]`, `[Breach]`, `[Prop]`, `[Occluder]`. The city log line gives its size and build time.
 
+## SPAI 01 · Garage and car (story steps 22-25) · Editor first
+
+Same scene. Carries on after the car key. Press **G** at any point of the home attack to jump straight here (the glass walls open at once). All of this is [UNVERIFIED] until Tim plays it.
+
+| # | Story step | What should happen | Pass when |
+|---|---|---|---|
+| G1 | 22 | Three seconds after "Go.", a fade to black. It fades back in with the envelope, cards and key gone | No hotel props left over |
+| G2 | 22 | The two opened walls now look into a dim concrete parking garage: grey floor with painted bays, pillars with a yellow band, rows of strip lights (one may flicker now and then), parked cars, green "B2" signs | Nothing of the garage shows through the other walls, the floor or the ceiling. The Tokyo city is gone |
+| G3 | 23 | An open-top car (dark blue boxes) stands around your chair, facing the garage. No chair: the sofa, then the bed. None of those: where you stand | The driver's seat is on the real chair. Log: `[Tokyo] car placed at the CHAIR ...` |
+| G4 | 23 | The car chirps and its headlights flash twice. Phone: "Your car. Get in and press START." | Sound comes from the car |
+| G5 | 24 | Editor: click the small orange START button by the wheel, or press Enter. Headset: sit down on the chair, or touch the button | Engine cranks and catches, then idles. Both controllers buzz |
+| G6 | 25 | "Drive." About 10 s of soft warm bands of light sliding overhead from front to back, about one a second. Nothing else moves | No flashing, no world motion, comfortable to watch |
+| G7 | 25 | Fade to black, phone: "Kuroda residence. Lights off. Go in quiet.", fade back in | Log: `[Tokyo] state -> done: arrived at the mansion` |
+
+## Test rooms (does it work in other rooms?)
+
+**AIQuest > Simulated Room** picks the room for the next Play (Editor only; the tick shows the current one). All rooms are simulated data, not scans.
+
+| Room | What it tests |
+|---|---|
+| Living Room (default) | The hero room |
+| Small Bedroom (3 x 3.2 m, bed, desk, chair, wardrobe) | Small-room rule: at most two infiltrators standing, no hand-to-hand (log `[Infiltration] small room`) |
+| L-Shaped Room (6 walls) | Holes, glass and the car face the right way on every wall; glass corner is a real outside corner |
+| Nearly Empty Room (4 walls, one chair) | Missing table, window and door: phone on the floor, hotel door placed on a clear wall |
+| Open Plan (two walls) | No door and few walls: infiltrators come in from the edge of the floor; a single glass wall in Tokyo |
+
+For each room run the home attack (or T, or G) and check that nothing appears inside furniture or outside the room, and that the logs say which wall, door or seat was picked.
+
 ### Swapping in real models (Tripo or anything else)
 
-**AIQuest > Select Prop Library (swap in real models)**: slots `phone`, `pistol`, `infiltrator`, `intruder_shadow`, `glint`, `envelope`, `car_keys`, `hotel_door`. Drag a prefab into a slot and press Play. Details in `docs/models.md`.
+**AIQuest > Select Prop Library (swap in real models)**: slots `phone`, `pistol`, `infiltrator`, `intruder_shadow`, `glint`, `envelope`, `car_keys`, `hotel_door`, `open_car`. Drag a prefab into a slot and press Play. Details in `docs/models.md`.
 
 The earlier spy opening (Director walks in, TV briefing) is superseded by this story. Its scene is no longer built by Setup All; its code is still in `Scripts/Story` (OpeningSequence, BriefingBoard) until Tim approves removing it.

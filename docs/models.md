@@ -14,6 +14,7 @@ uses your prefab. Nothing else in the game changes.
 | `envelope` | Tokyo: slid under the hotel door | about 23 x 12 cm | Lying flat, face up (+Y). Optional child `Flap`, hinged at its +Z edge |
 | `car_keys` | Tokyo: the car key fob | about 9 cm | Button up (+Y). Optional child `Button` |
 | `hotel_door` | Tokyo: only used when the room has no mapped door | 0.95 x 2.1 m | Pivot at the bottom centre, facing +Z into the room |
+| `open_car` | Garage: the open-top car built around the player's real seat | About 1.9 x 4.9 m | Pivot = the driver's seat on the floor, facing +Z, driver on the right (Japan). Optional children `StartButton` (pressable) and `Headlight` (flash). With no StartButton it starts by itself after 8 s |
 
 The Director has no model in this story: it is an unlisted number on the phone.
 

@@ -19,7 +19,11 @@ namespace Ri.AIQuest.Story
     ///   18 a knock at the door (the real door if mapped, else a hotel door placed on a clear wall)
     ///   19 an envelope slides under it   20 inside: a photo of a mansion, its address, and a car key;
     ///      on the back: "Basement. Open the safe." (no code: the player works it out at the mansion)
-    ///   21 pressing the key: a car chirps somewhere far below (the garage comes next)
+    ///   21 pressing the key: a car chirps somewhere far below
+    ///   22-23 fade: the open walls now look into a dim parking garage, and an open-top car stands
+    ///      around the player's chair (else sofa, else bed, else where they stand)
+    ///   24-25 sit down (headset) or press START: the engine starts, soft light bands pass overhead
+    ///      for ~10 s while nothing moves (no driving scene), then a fade: arrival at the mansion
     /// The photo, address and note are data (fields below), so the destination can change.
     /// Positions are local to this object, which sits at the room root (tracking space).
     /// </summary>
@@ -34,6 +38,7 @@ namespace Ri.AIQuest.Story
         public TokyoCity City;
         public Gun Gun;
         public InfiltrationDirector Infiltration;
+        public Material BandMaterial;      // Ri/SoftParticle additive: the soft light bands while "driving"
 
         [Header("Story data (swappable)")]
         public string Contact = "UNLISTED";
@@ -49,7 +54,11 @@ namespace Ri.AIQuest.Story
         public float LookAroundSeconds = 25f;
 
         [Header("Sounds (empty = synthesised placeholder)")]
-        public AudioClip WhooshClip, KnockClip, SlideClip, FobClip, ChirpClip;
+        public AudioClip WhooshClip, KnockClip, SlideClip, FobClip, ChirpClip, EngineStartClip, EngineIdleClip;
+
+        [Header("Garage and car (steps 22-25)")]
+        public string ArrivalMessage = "Kuroda residence. Lights off. Go in quiet.";
+        public float DriveSeconds = 10f;
 
         public string State { get; private set; } = "idle";
         public bool Running { get; private set; }
@@ -59,6 +68,7 @@ namespace Ri.AIQuest.Story
         PhoneProp _phone;
         Vector3 _doorBase, _doorInward;   // floor point at the door, and into the room
         GameObject _virtualDoor;
+        readonly System.Collections.Generic.List<GameObject> _tokyoProps = new System.Collections.Generic.List<GameObject>();
         InputAction _leftTrigger, _rightTrigger;
 
         void Awake()
@@ -73,8 +83,12 @@ namespace Ri.AIQuest.Story
         void OnDestroy() { _leftTrigger?.Dispose(); _rightTrigger?.Dispose(); }
 
         /// <summary>Starts Tokyo. Pass the phone from the home attack, or null to place a new one.</summary>
-        public void Begin(PhoneProp phone)
+        public void Begin(PhoneProp phone) => Begin(phone, false);
+
+        /// <summary>atGarage (Editor shortcut G): open the walls at once and go straight to the garage.</summary>
+        public void Begin(PhoneProp phone, bool atGarage)
         {
+            _atGarage = atGarage;
             if (Running) return;
             Running = true;
             _phone = phone;
@@ -88,13 +102,26 @@ namespace Ri.AIQuest.Story
             if (SlideClip == null) SlideClip = ProceduralSfx.PaperSlide();
             if (FobClip == null) FobClip = ProceduralSfx.FobClick();
             if (ChirpClip == null) ChirpClip = ProceduralSfx.CarChirp();
+            if (EngineStartClip == null) EngineStartClip = ProceduralSfx.EngineStart();
+            if (EngineIdleClip == null) EngineIdleClip = ProceduralSfx.EngineIdle();
             while (Room == null) yield return null;
 
             yield return Travel();
-            yield return Arrive();
-            yield return Knock();
-            yield return Envelope();
-            SetState("done: car key pressed, the parking garage comes next (step 22, not built yet)");
+            if (_atGarage)
+            {
+                Debug.Log($"{Tag} Editor shortcut G: straight to the garage");
+                if (City.Built) yield return City.OpenGlass(Room, PlayerLocal(), 0.5f);
+                _phone.Show(Contact, LocalTime, "");
+            }
+            else
+            {
+                yield return Arrive();
+                yield return Knock();
+                yield return Envelope();
+            }
+            yield return Garage();
+            yield return Drive();
+            SetState("done: arrived at the mansion (the mansion comes next, not built yet)");
         }
 
         void SetState(string s)
@@ -259,6 +286,8 @@ namespace Ri.AIQuest.Story
             }
             var reveal = new GameObject("Envelope Cards").transform;
             reveal.SetParent(transform, false);
+            _tokyoProps.Add(reveal.gameObject);
+            _tokyoProps.Add(env);
             Card(reveal, PhotoTitle, Address, new Vector3(-0.068f, 0f, 0f), PhotoLabel);
             Card(reveal, BackTitle, BackNote, new Vector3(0.068f, 0f, 0f), null);
             StartCoroutine(FollowEnvelope(reveal, env.transform));
@@ -271,6 +300,7 @@ namespace Ri.AIQuest.Story
             var drop = NewSource("Keys", keyRest, 1f);
             drop.PlayOneShot(ProceduralSfx.Clunk(), 0.25f);
             Destroy(drop.gameObject, 2f);
+            _tokyoProps.Add(keys);
             var keyProp = keys.AddComponent<HandProp>();
             keyProp.Init(transform, keyRest, Quaternion.LookRotation(along));
             keyProp.Blocked = prop.HeldBy;           // the other hand takes the key
@@ -317,6 +347,172 @@ namespace Ri.AIQuest.Story
             Destroy(fob.gameObject, 1f);
             yield return new WaitForSeconds(1.6f);
             _phone.AddMessage(Contact, "Your car is in the garage. Level B2. Go.");
+        }
+
+        // ------------------------------------------------------------------ 22-25. the garage and the car
+
+        bool _atGarage;
+        GameObject _car;
+        Vector3 _seat;
+        bool _seatIsReal;
+
+        IEnumerator Garage()
+        {
+            yield return new WaitForSeconds(3f);
+            SetState("garage, level B2");
+            var fx = ScreenFx.Instance;
+            if (fx != null) yield return fx.Fade(0f, 1f, 1.2f);
+
+            foreach (var p in _tokyoProps) if (p != null) Destroy(p);
+            _tokyoProps.Clear();
+            if (_virtualDoor != null) Destroy(_virtualDoor);
+            if (City.Built) City.BuildGarage();
+            PlaceCar(PlayerLocal());
+            yield return new WaitForSeconds(1.2f);
+            if (fx != null) yield return fx.Fade(1f, 0f, 1.4f);
+
+            // The car answers the key again, right here this time: two flashes and a chirp.
+            var chirp = NewSource("Car", _car.transform.localPosition + Vector3.up * 0.6f, 1f);
+            chirp.PlayOneShot(ChirpClip, 1f);
+            var lights = _car.GetComponentsInChildren<Transform>().Where(t => t.name == "Headlight").ToList();
+            for (int i = 0; i < 2; i++)
+            {
+                foreach (var l in lights) l.localScale *= 1.8f;
+                yield return new WaitForSeconds(0.18f);
+                foreach (var l in lights) l.localScale /= 1.8f;
+                yield return new WaitForSeconds(0.2f);
+            }
+            Destroy(chirp.gameObject, 2f);
+            _phone.AddMessage(Contact, _seatIsReal ? "Your car. Get in and press START." : "Your car. Stand at the wheel and press START.");
+        }
+
+        /// <summary>
+        /// Car around the player's seat (brief 3.3: a chair, else the sofa, else the bed; never a virtual
+        /// seat: with none, the car goes where the player stands and they drive standing). It faces out
+        /// through the first opened wall, toward the garage.
+        /// </summary>
+        void PlaceCar(Vector3 player)
+        {
+            RoomEntity seat = null;
+            foreach (var label in new[] { "CHAIR", "SOFA", "BED" })
+            {
+                seat = Room.WithLabel(label).OrderBy(e => RoomGeometry.Flat(e.center - player).sqrMagnitude).FirstOrDefault();
+                if (seat != null) break;
+            }
+            _seatIsReal = seat != null;
+            _seat = seat != null ? new Vector3(seat.center.x, Room.FloorY, seat.center.z) : new Vector3(player.x, Room.FloorY, player.z);
+            Vector3 fwd = City.Built ? RoomGeometry.DirOr(City.FrameRight, Vector3.forward) : RoomGeometry.DirOr(_seat - player, Vector3.forward);
+            _car = Props.Spawn("open_car", transform, _seat, Quaternion.LookRotation(fwd));
+            var button = _car.transform.Find("Model/StartButton");
+            if (button != null)
+            {
+                var col = button.gameObject.AddComponent<SphereCollider>();
+                col.radius = 1.5f;   // the button is 4 cm: a generous click target
+                var c = button.gameObject.AddComponent<Choosable>();
+                c.PulseOnHover = button;
+                c.Chosen = () => _startPressed = true;
+            }
+            Debug.Log($"{Tag} car placed at the {(seat != null ? seat.label + " " + seat.id : "player (no chair, sofa or bed)")}, facing ({fwd.x:F2}, {fwd.z:F2})");
+        }
+
+        bool _startPressed;
+
+        IEnumerator Drive()
+        {
+            SetState("in the car: sit or press START");
+            float standing = 0f, seatedFor = 0f, waited = 0f;
+            var button = _car.transform.Find("Model/StartButton");
+            while (!_startPressed)
+            {
+                Vector3 head = PlayerLocal();
+                float h = head.y - Room.FloorY;
+                standing = Mathf.Max(standing, h);
+                bool near = RoomGeometry.Flat(head - _seat).magnitude < 0.7f;
+                // Sitting: the head drops well below standing height, at the seat.
+                if (XRRig.XRActive && _seatIsReal && near && standing > 1.3f && h < standing - 0.35f) seatedFor += Time.deltaTime; else seatedFor = 0f;
+                if (seatedFor > 0.8f) { Debug.Log($"{Tag} player sat down ({h:F2} m, standing {standing:F2} m)"); break; }
+                var grab = GrabInput.Instance;
+                if (XRRig.XRActive && grab != null && button != null)
+                    for (int i = 0; i < 2; i++)
+                        if (Vector3.Distance(grab.Anchor((Hand)i).position, button.position) < 0.05f) _startPressed = true;
+                if (!XRRig.XRActive && Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame) _startPressed = true;
+                waited += Time.deltaTime;
+                if (button == null && waited > 8f) { Debug.Log($"{Tag} car model has no StartButton: starting after 8 s"); _startPressed = true; }
+                yield return null;
+            }
+
+            SetState("engine on");
+            var engine = NewSource("Engine", _seat + Vector3.up * 0.6f + _car.transform.localRotation * Vector3.forward * 1.6f, 0.8f);
+            engine.PlayOneShot(EngineStartClip, 1f);
+            Haptics.Pulse(Hand.Left, 0.5f, 0.4f);
+            Haptics.Pulse(Hand.Right, 0.5f, 0.4f);
+            yield return new WaitForSeconds(1.4f);
+            engine.clip = EngineIdleClip;
+            engine.loop = true;
+            engine.volume = 0.7f;
+            engine.Play();
+
+            // "Driving": soft light bands slide overhead from front to back. Nothing else moves:
+            // no world motion, no strobing (about one band a second, slow fade in and out).
+            SetState("driving (light bands only)");
+            _phone.AddMessage(Contact, "Drive.");
+            Vector3 fwd = _car.transform.localRotation * Vector3.forward;
+            var bands = new System.Collections.Generic.List<Transform>();
+            var block = new MaterialPropertyBlock();
+            int colourId = Shader.PropertyToID("_BaseColor");
+            float next = 0f;
+            for (float t = 0f; t < DriveSeconds; t += Time.deltaTime)
+            {
+                if (t >= next && t < DriveSeconds - 1.5f)
+                {
+                    bands.Add(Band(_seat + Vector3.up * 2.15f + fwd * 3f, fwd));
+                    next = t + 1.1f;
+                }
+                for (int i = bands.Count - 1; i >= 0; i--)
+                {
+                    var b = bands[i];
+                    b.localPosition -= fwd * 4.5f * Time.deltaTime;
+                    float along = Vector3.Dot(b.localPosition - (_seat + Vector3.up * 2.15f), fwd);   // +3 .. -3
+                    float a = Mathf.Clamp01(1f - Mathf.Abs(along) / 3f) * 0.22f;
+                    var r = b.GetComponent<MeshRenderer>();
+                    r.GetPropertyBlock(block);
+                    block.SetColor(colourId, new Color(1f, 0.85f, 0.6f, a));
+                    r.SetPropertyBlock(block);
+                    if (along < -3f) { Destroy(b.gameObject); bands.RemoveAt(i); }
+                }
+                engine.pitch = 1f + 0.08f * Mathf.Sin(t * 0.7f);
+                yield return null;
+            }
+            foreach (var b in bands) if (b != null) Destroy(b.gameObject);
+
+            var fx = ScreenFx.Instance;
+            if (fx != null) yield return fx.Fade(0f, 1f, 1.5f);
+            engine.Stop();
+            Destroy(engine.gameObject);
+            _phone.AddMessage(Contact, ArrivalMessage);
+            Debug.Log($"{Tag} arrived: {ArrivalMessage}");
+            yield return new WaitForSeconds(1f);
+            if (fx != null) yield return fx.Fade(1f, 0f, 1.5f);
+        }
+
+        /// <summary>A soft band of light, 2.6 x 0.5 m, lying flat overhead across the car.</summary>
+        Transform Band(Vector3 localPos, Vector3 fwd)
+        {
+            var go = new GameObject("Light Band");
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = Quaternion.LookRotation(Vector3.down, fwd);   // faces down at the driver
+            var mesh = new Mesh { name = "Band" };
+            mesh.vertices = new[] { new Vector3(-1.3f, -0.25f, 0f), new Vector3(1.3f, -0.25f, 0f), new Vector3(1.3f, 0.25f, 0f), new Vector3(-1.3f, 0.25f, 0f) };
+            mesh.uv = new[] { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f) };
+            mesh.colors = new[] { Color.white, Color.white, Color.white, Color.white };
+            mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+            mesh.RecalculateBounds();
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = BandMaterial;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return go.transform;
         }
 
         IEnumerator FollowEnvelope(Transform cards, Transform envelope)

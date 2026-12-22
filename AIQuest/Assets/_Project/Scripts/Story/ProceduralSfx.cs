@@ -336,6 +336,45 @@ namespace Ri.AIQuest.Story
             return Make("Whoosh", d);
         }
 
+        /// <summary>An engine idling (loops): firing pulses at ~38 Hz with a little rasp.</summary>
+        public static AudioClip EngineIdle()
+        {
+            var rng = new System.Random(8);
+            int n = Rate * 2;
+            var d = new float[n];
+            float lp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += (noise - lp) * 0.05f;
+                float f = 38f;   // whole cycles in 2 s, so the loop is seamless
+                float pulse = Mathf.Pow(Mathf.Abs(Mathf.Sin(Mathf.PI * f * t)), 6f);
+                d[i] = (pulse * 0.6f + Mathf.Sin(2f * Mathf.PI * f * 2f * t) * 0.15f + lp * 0.5f) * 0.5f;
+            }
+            return Make("EngineIdle", d);
+        }
+
+        /// <summary>The starter turning over, then the engine catching.</summary>
+        public static AudioClip EngineStart()
+        {
+            var rng = new System.Random(9);
+            int n = (int)(Rate * 1.6f);
+            var d = new float[n];
+            float lp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += (noise - lp) * 0.08f;
+                float crank = t < 0.7f ? Mathf.Pow(Mathf.Abs(Mathf.Sin(Mathf.PI * 9f * t)), 4f) * 0.5f : 0f;
+                float f = Mathf.Lerp(90f, 38f, Mathf.Clamp01((t - 0.7f) / 0.8f));
+                float roar = t >= 0.7f ? Mathf.Pow(Mathf.Abs(Mathf.Sin(Mathf.PI * f * t)), 5f) * Mathf.Clamp01((t - 0.7f) / 0.05f) : 0f;
+                d[i] = (crank + roar * 0.8f + lp * 0.4f) * 0.6f;
+            }
+            return Make("EngineStart", d);
+        }
+
         static AudioClip Make(string name, float[] data)
         {
             var clip = AudioClip.Create(name, data.Length, 1, Rate, false);

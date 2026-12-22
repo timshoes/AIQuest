@@ -28,10 +28,18 @@ namespace Ri.AIQuest.Platform.Sim
 
         bool _begun;
 
+        /// <summary>EditorPrefs key for the test room picked under AIQuest > Simulated Room.</summary>
+        public const string EditorRoomKey = "AIQuest.SimRoom";
+
         public void Begin()
         {
             if (_begun) return;
             _begun = true;
+#if UNITY_EDITOR
+            string picked = UnityEditor.EditorPrefs.GetString(EditorRoomKey, "");
+            if (!string.IsNullOrEmpty(picked)) RoomFile = picked;
+#endif
+            Debug.Log($"{Tag} loading {RoomFile}");
             StartCoroutine(Load());
         }
 
