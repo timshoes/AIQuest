@@ -123,7 +123,7 @@ Same scene. Carries on after the car key. Press **G** at any point of the home a
 
 ## SPAI 01 · Mansion, front door and study (story steps 26-27) · Editor first
 
-Same scene. Carries on after the drive. Press **M** at any point of the home attack to jump straight to the front door. Everything comes from `StreamingAssets/story/mansion.json` (the design thread's build sheet, `docs/design/mansion.md` on its branch). All of this is [UNVERIFIED] until Tim plays it.
+Same scene. Carries on after the drive. Press **M** at any point of the home attack to jump straight to the front door. Everything comes from `StreamingAssets/story/mansion.json` (the design thread's build sheet, `docs/design/mansion.md`). All of this is [UNVERIFIED] until Tim plays it.
 
 | # | Story step | What should happen | Pass when |
 |---|---|---|---|
