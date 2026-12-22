@@ -51,6 +51,10 @@ namespace Ri.AIQuest.World
                     Corridor(mb, floor, width);
                     ambient = new Color(0.2f, 0.2f, 0.21f); fog = new Color(0.02f, 0.02f, 0.02f); fogDensity = 0.15f;
                     break;
+                case "study_glimpse":
+                    StudyGlimpse(mb, floor);
+                    ambient = new Color(0.2f, 0.22f, 0.3f); fog = new Color(0.02f, 0.02f, 0.03f); fogDensity = 0.08f;
+                    break;
                 case "home_night":
                     HomeNight(mb, floor);
                     Sky(root);
@@ -131,6 +135,27 @@ namespace Ri.AIQuest.World
             mb.Box(new Vector3(-30f, ground, 38f), new Vector3(30f, ground + 2.4f, 38.5f), stone * 0.8f, 0f, 0f);
             mb.Box(new Vector3(-26f, ground, 46f), new Vector3(-8f, ground + 9f, 54f), new Color(0.15f, 0.15f, 0.17f), 1f, 3.1f);
             mb.Box(new Vector3(10f, ground, 44f), new Vector3(28f, ground + 12f, 52f), new Color(0.15f, 0.15f, 0.17f), 1f, 5.7f);
+        }
+
+        /// <summary>Seen for a moment through the front door: a panelled room, moonlight on the floor, one low lamp.</summary>
+        static void StudyGlimpse(TokyoCity.CityMesh mb, float floor)
+        {
+            float ceil = floor + 3.1f;
+            var panel = new Color(0.16f, 0.1f, 0.07f);
+            var paper = new Color(0.1f, 0.16f, 0.14f);
+            mb.Plane(-2.6f, 0.1f, 2.6f, 5f, floor + 0.002f, true, new Color(0.24f, 0.14f, 0.09f), 0f, 0f);
+            mb.Plane(-2.6f, 0.1f, 2.6f, 5f, ceil, false, new Color(0.2f, 0.19f, 0.18f), 0f, 0f);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                float a = side * 2.6f, b = side * 2.8f, c = side * 2.56f;
+                mb.Box(new Vector3(Mathf.Min(a, b), floor, 0.1f), new Vector3(Mathf.Max(a, b), ceil, 5f), paper, 0f, 0f);
+                mb.Box(new Vector3(Mathf.Min(a, c), floor, 0.1f), new Vector3(Mathf.Max(a, c), floor + 1f, 5f), panel, 0f, 0f);
+            }
+            mb.Box(new Vector3(-2.6f, floor, 5f), new Vector3(2.6f, ceil, 5.2f), paper, 0f, 0f);
+            mb.Box(new Vector3(-2.6f, floor, 4.96f), new Vector3(2.6f, floor + 1f, 5f), panel, 0f, 0f);
+            mb.Plane(-0.9f, 1.8f, 0.5f, 3.6f, floor + 0.006f, true, new Color(0.5f, 0.56f, 0.72f), 0f, 0f);                      // moonlight on the boards
+            mb.Box(new Vector3(0.9f, floor, 3.6f), new Vector3(2.1f, floor + 0.75f, 4.3f), new Color(0.6f, 0.59f, 0.56f), 0f, 0f);  // a sheeted desk
+            mb.Box(new Vector3(1.4f, floor + 0.75f, 3.85f), new Vector3(1.62f, floor + 1.1f, 4.05f), new Color(1f, 0.75f, 0.42f), 7f, 1f);   // the lamp
         }
 
         /// <summary>Behind the hole in the player's own wall, at the end: a quiet street at night.</summary>

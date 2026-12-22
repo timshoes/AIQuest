@@ -71,11 +71,13 @@ namespace Ri.AIQuest.Story
         StuckHelp _stuck;
         int _helpedBefore;
         float _startedAt;
+        readonly HashSet<string> _been = new HashSet<string>();           // rooms the player has been in
         readonly HashSet<string> _found = new HashSet<string>();          // clues lit so far, kept between rooms
         RoomEntity _lastDoorWall;
         readonly List<GameObject> _pieces = new List<GameObject>();       // this room's pieces, cleared on each change
         readonly List<GameObject> _sheets = new List<GameObject>();       // dust sheets, kept until the end
-        readonly List<(Vector3 p, float half, RoomEntity wall)> _taken = new List<(Vector3, float, RoomEntity)>();
+        readonly WallPicker _walls = new WallPicker();
+        List<(Vector3 p, float half, RoomEntity wall)> _taken => _walls.Taken;
         readonly List<Door> _doors = new List<Door>();                    // this room's doors
         Door _exit;                                                       // the way on
         Door _opened;                                                     // the one the player opened
@@ -99,6 +101,7 @@ namespace Ri.AIQuest.Story
             public string To;                 // the room behind it
             public GlowStrip Strip;           // light under it
             public GameObject Shine;          // the handle catching the light
+            public float Width, Height;
             public bool Armed;                // opens to a touch only after the hands have been away from it
             public bool Unlocked;
             public RoomEntity Wall;
@@ -169,11 +172,15 @@ namespace Ri.AIQuest.Story
                         yield break;
                     default: Debug.LogError($"{Tag} unknown room '{room.id}': stopped"); yield break;
                 }
-                yield return ChangeRoom(_opened.To);
+                if (room.id == TurnAroundFrom && _opened.To == TurnAroundTo) yield return ThroughTheDoor(_opened);
+                else yield return ChangeRoom(_opened.To);
                 at = _opened.To;
                 _opened = null;
             }
         }
+
+        // The turn-around door is on this one door only until Tim has tried it (freer-story.md, section 2).
+        const string TurnAroundFrom = "front_door", TurnAroundTo = "study";
 
         static readonly string[] Order = { "front_door", "study", "gallery", "basement" };
         static string After(string room) => Order[Mathf.Min(System.Array.IndexOf(Order, room) + 1, Order.Length - 1)];
@@ -215,13 +222,15 @@ namespace Ri.AIQuest.Story
             engine.clip = EngineIdleClip;
             engine.loop = true;
             engine.volume = 0.5f;
-            engine.Play();
+            bool back = !_been.Add(room.id);     // came back out of the house: the car is long dark
+            if (back) foreach (var l in lights) l.enabled = false;
+            else engine.Play();
 
             var fx = ScreenFx.Instance;
             if (fx != null) yield return fx.Fade(1f, 0f, 1.5f);
-            yield return new WaitForSeconds(3f);
+            if (!back) yield return new WaitForSeconds(3f);
             // Engine off, headlights fade: only the phone light now.
-            for (float t = 0f; t < 1.5f; t += Time.deltaTime)
+            for (float t = 0f; t < 1.5f && !back; t += Time.deltaTime)
             {
                 foreach (var l in lights) l.intensity = Mathf.Lerp(3f, 0f, t / 1.5f);
                 engine.volume = Mathf.Lerp(0.5f, 0f, t / 1.5f);
@@ -312,8 +321,14 @@ namespace Ri.AIQuest.Story
         {
             SetState("study");
             Vector3 player = PlayerLocal();
-            _exit = PlaceDoor(room.Piece("door"), player, preferEntrance: false, After(room.id));
-            OpenView(room, player, _exit.Wall);
+            var came = _cameIn;
+            _cameIn = null;
+            if (came == null)
+            {
+                _exit = PlaceDoor(room.Piece("door"), player, preferEntrance: false, After(room.id));
+                OpenView(room, player, _exit.Wall);
+            }
+            else ArrangeBehind(came, room, player);
 
             var clues = new List<(string name, Transform t, float lit)>();
             var clockPiece = room.Piece("clock");
@@ -331,7 +346,8 @@ namespace Ri.AIQuest.Story
             StartCoroutine(GuardsPassing(_exit, room));
 
             var fx = ScreenFx.Instance;
-            if (fx != null) yield return fx.Fade(1f, 0f, 1f);
+            if (fx != null) yield return fx.Fade(1f, 0f, came != null ? 0.4f : 1f);
+            if (came != null) StartCoroutine(CallFromBehind(came));
 
             // The door is open from the start: what the player finds here is up to them. A clue counts once it
             // has been lit for a second.
@@ -433,6 +449,15 @@ namespace Ri.AIQuest.Story
                 InFront(player, out d.Base, out d.Inward);
                 Debug.LogWarning($"{Tag} no wall with a clear {w:F1} m stretch for the door: standing it 1.5 m from the player");
             }
+            Stand(d, w, h);
+            return d;
+        }
+
+        /// <summary>Puts the door there and marks its stretch of wall as taken.</summary>
+        void Stand(Door d, float w, float h)
+        {
+            d.Width = w;
+            d.Height = h;
             d.Root = Props.Spawn("mansion_door", transform, d.Base, Quaternion.LookRotation(d.Inward));
             d.Root.transform.localScale = new Vector3(w / 1.0f, h / 2.1f, 1f);
             d.Leaf = d.Root.transform.Find("Model/Leaf");
@@ -443,7 +468,6 @@ namespace Ri.AIQuest.Story
             _doors.Add(d);
             _taken.Add((d.Base, w * 0.5f + 0.15f, d.Wall));
             if (d.Wall != null) _lastDoorWall = d.Wall;
-            return d;
         }
 
         /// <summary>No wall fits: a spot on the floor 1.5 m in front of the player, facing them.</summary>
@@ -503,6 +527,13 @@ namespace Ri.AIQuest.Story
             Destroy(src.gameObject, 2f);
             var fx = ScreenFx.Instance;
             if (fx != null) yield return fx.Fade(0f, 1f, 0.45f);
+            ClearRoom();
+            Debug.Log($"{Tag} into {to}");
+            yield return new WaitForSeconds(0.8f);
+        }
+
+        void ClearRoom()
+        {
             foreach (var p in _pieces) if (p != null) Destroy(p);
             _pieces.Clear();
             _doors.Clear();
@@ -512,21 +543,13 @@ namespace Ri.AIQuest.Story
             if (Breacher != null) Breacher.ClearAll();
             if (Views != null) Views.ClearAll();
             if (Guards != null) Guards.ClearBodies();
-            Debug.Log($"{Tag} into {to}");
-            yield return new WaitForSeconds(0.8f);
         }
 
         /// <summary>One view opening on a wall other than the door's (brief: never more than two openings).</summary>
         void OpenView(MansionRoom room, Vector3 player, RoomEntity doorWall)
         {
             if (string.IsNullOrEmpty(room.view) || room.view == "none" || Breacher == null || Views == null) return;
-            float w, h, sill;
-            switch (room.view)
-            {
-                case "garden_window": w = 1.2f; h = 2.2f; sill = 0.25f; break;
-                case "painting_hall": w = 2.4f; h = 2.3f; sill = 0f; break;
-                default: w = 1.2f; h = 2.1f; sill = 0f; break;
-            }
+            ViewSize(room.view, out float w, out float h, out float sill);
             // Widest clear stretch on another wall; narrower if need be; never the door's wall unless it is the only one.
             RoomEntity wall = null;
             Vector3 p = Vector3.zero, n = Vector3.forward;
@@ -541,12 +564,27 @@ namespace Ri.AIQuest.Story
                 Debug.LogWarning($"{Tag} {room.id}: only the door's wall is usable, so no view (brief 3.3: keep the door, drop the view)");
                 return;
             }
+            _taken.Add((p, w * 0.5f + 0.1f, wall));
+            CutView(room, wall, p, n, w, h, sill);
+        }
+
+        void CutView(MansionRoom room, RoomEntity wall, Vector3 p, Vector3 n, float w, float h, float sill)
+        {
             Vector3 c = p + Vector3.up * (sill + h * 0.5f);
             Breacher.Open("glass", c, n, w, h, 1.2f);
             _pieces.Add(Views.Build(room.view, c, n, w, h, Room.FloorY));
-            _taken.Add((p, w * 0.5f + 0.1f, wall));
             _view = (c, n);
             Debug.Log($"{Tag} {room.id}: view '{room.view}' on {wall.id}{(wall.standIn ? " [stand-in]" : "")}, {w:F1} x {h:F1} m");
+        }
+
+        static void ViewSize(string view, out float w, out float h, out float sill)
+        {
+            switch (view)
+            {
+                case "garden_window": w = 1.2f; h = 2.2f; sill = 0.25f; break;
+                case "painting_hall": w = 2.4f; h = 2.3f; sill = 0f; break;
+                default: w = 1.2f; h = 2.1f; sill = 0f; break;
+            }
         }
 
         Transform PlaceClock(MansionPiece piece, Vector3 player)
@@ -619,54 +657,14 @@ namespace Ri.AIQuest.Story
             return go.transform;
         }
 
-        struct WallSpot { public RoomEntity wall; public Vector3 p, n; }
-
-        /// <summary>
-        /// A spot on a wall for something <paramref name="width"/> wide: inside the wall's ends, clear of
-        /// real doors and windows and of pieces already placed; with open floor in front when
-        /// <paramref name="needFloor"/>, else with no furniture in front reaching above <paramref name="bottom"/>.
-        /// Prefers walls other than <paramref name="avoid"/> and walls farther from the player.
-        /// </summary>
-        bool FindWallSpot(float width, bool needFloor, float bottom, Vector3 player, RoomEntity avoid, out WallSpot best, string what, bool strictAvoid = false)
+        /// <summary>A free spot on a real wall: see <see cref="WallPicker.Find"/>.</summary>
+        bool FindWallSpot(float width, bool needFloor, float bottom, Vector3 player, RoomEntity avoid, out WallPicker.Spot best, string what, bool strictAvoid = false)
         {
-            best = default;
-            float bestScore = float.MaxValue;
-            var fixtures = Room.WithLabel("DOOR").Concat(Room.WithLabel("WINDOW")).ToList();
-            foreach (var wall in Room.WithLabel("WALL"))
-            {
-                bool avoided = avoid != null && wall == avoid;
-                if (avoided && strictAvoid) continue;
-                Vector3 n = RoomGeometry.InwardNormal(Room, wall, player);
-                Vector3 along = RoomGeometry.Along(n);
-                float half = RoomGeometry.HalfWidth(wall) - width * 0.5f - 0.05f;
-                if (half < 0f) continue;
-                for (float s = -half; s <= half + 1e-3f; s += 0.15f)
-                {
-                    Vector3 p = new Vector3(wall.center.x, Room.FloorY, wall.center.z) + along * s;
-                    if (fixtures.Any(f => RoomGeometry.Flat(f.center - p).magnitude < width * 0.5f + RoomGeometry.HalfWidth(f) + 0.1f &&
-                                          Mathf.Abs(Vector3.Dot(RoomGeometry.Flat(f.center - p), n)) < 0.3f)) continue;
-                    if (_taken.Any(t => (t.wall == null || t.wall == wall) && RoomGeometry.Flat(t.p - p).magnitude < width * 0.5f + t.half)) continue;
-                    if (needFloor)
-                    {
-                        if (!RoomGeometry.FloorClear(Room, p + n * 0.55f, Mathf.Max(0.4f, width * 0.4f))) continue;
-                    }
-                    else if (Room.Furniture.Any(f => f.TopY - Room.FloorY > bottom - 0.05f && !RoomGeometry.FloorClear(RoomOnly(f), p + n * 0.3f, width * 0.5f))) continue;
-                    float score = -RoomGeometry.Flat(p - player).magnitude + Mathf.Abs(s) * 0.3f + (avoided ? 100f : 0f) + (wall.standIn ? 2f : 0f);
-                    if (score < bestScore) { bestScore = score; best = new WallSpot { wall = wall, p = p, n = n }; }
-                }
-            }
-            if (bestScore < float.MaxValue)
-                Debug.Log($"{Tag} {what}: {best.wall.id}{(best.wall.standIn ? " [stand-in]" : "")}{(best.wall == avoid ? " (same wall as the last door: no other fits)" : "")}");
-            return bestScore < float.MaxValue;
+            _walls.Room = Room;
+            return _walls.Find(width, needFloor, bottom, player, avoid, out best, what, strictAvoid);
         }
 
-        /// <summary>A room holding only one piece of furniture, for a per-piece clearance test.</summary>
-        static RoomModel RoomOnly(RoomEntity f)
-        {
-            var m = new RoomModel();
-            m.entities.Add(f);
-            return m;
-        }
+        static RoomModel RoomOnly(RoomEntity f) => WallPicker.Only(f);
 
         GameObject Box(string name, Vector3 pos, Quaternion rot, Vector3 scale, Material mat)
         {
@@ -840,7 +838,7 @@ namespace Ri.AIQuest.Story
             foreach (var p in _pieces) if (p != null) Destroy(p);
             foreach (var s in _sheets) if (s != null) Destroy(s);
             if (_stuck != null) _stuck.Stop();
-            _doors.Clear(); _found.Clear();
+            _doors.Clear(); _found.Clear(); _been.Clear();
             _pieces.Clear(); _sheets.Clear(); _taken.Clear();
             _view = null;
             if (Views != null) Views.ClearAll();
