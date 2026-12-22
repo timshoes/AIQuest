@@ -1,7 +1,7 @@
 # AIQuest (working title VR Adventure) — Project Brief & Build Plan
 
 **Ruscella Immersive (Ri) · Creative Director: Tim Howes**
-**Version 1.5 · 22 Dec 2026 · Guiding principle added; one fixed spy story: home attack, Tokyo by evening, car, mansion, the AI in the safe (supersedes v1.4; working game name "SPAI", not final)**
+**Version 1.6 · 22 Dec 2026 · Seven ideas for a freer story picked by Tim (`docs/design/freer-story.md`); one fixed spy story: home attack, Tokyo by evening, car, mansion, the AI in the safe (supersedes v1.5; working game name "SPAI", not final)**
 **Target: PICO Space Program hackathon, Unity track — submit by 29 Jan 2027 (hard deadline 1 Feb 2027, 12:00 Pacific)**
 
 > This file is the source of truth. The full staging, model list and images are in the design doc: https://claude.ai/artifact/YEVH3YS3MRqNNxjJHu9rcY. Record changes in §9.
@@ -32,7 +32,17 @@ Check every scene, puzzle, line and feature against this:
 - **Characters give clues through their words and their demeanor.** Reading people is part of the game.
 - **The player has real choices.** There should be more than one way to solve a problem, and the phone is used sparingly, for twists and triggers. It never directs the player step by step.
 
-The current build and the steps below still use the phone to give directions. The replacements are proposed in the ideas list and await Tim's pick: https://claude.ai/artifact/BYWHfFbX1P1jz1yEEfvAKg
+### The seven ideas that carry it (Tim, 22 Dec: "All seven, in order")
+
+1. The phone speaks five times. Light, sound and objects lead the player instead.
+2. The turn-around door: open it, a second of darkness, and the player turns to find a new place in the same room. Nothing spins.
+3. The tenth man never fires, and talks in the mansion if he was spared.
+4. Three clues let the player work out that the Director sent the men.
+5. Three ways into the safe: work out the code, feel for the clicks, or knock and get an answer.
+6. The ending names what the player really noticed, worked out and decided. No score.
+7. A rope lift to the basement, where only the shaft moves.
+
+Build order, values and lines: `docs/design/freer-story.md`. It wins wherever the steps below still describe phone directions, hints or a single route. Ideas list with reasons: https://claude.ai/artifact/BYWHfFbX1P1jz1yEEfvAKg
 
 ### The product in one paragraph
 
@@ -119,7 +129,7 @@ Rooms without a labelled window or door use the breach, or cover behind the larg
 | Gallery | Long dark hall of paintings | Four guards, at most two at once | Behind the crooked painting: 4 |
 | Basement | Bare concrete | Solve the last clue, turn the dial | Plan of the player's home with a red mark per infiltrator: 10 |
 
-**The code: 7, 4, 10.** A letter in the study gives the order: "First the hour the old man died. Then what his painting hides. Then how many we sent." The phone sends a hint after about a minute without progress, then a clearer one. A wrong code only resets the dial. The plan is drawn from the room scan and that data stays on the device. Rooms, clues and code are data, so later stories can swap them.
+**The code: 7, 4, 10.** A letter in the study gives the order: "First the hour the old man died. Then what his painting hides. Then how many we sent." The safe also opens by feeling for the right clicks, or by knocking and listening to SPAI knock back. A stuck player gets a sound or a light from the room, never a text. A wrong code only resets the dial. The plan is drawn from the room scan and that data stays on the device. Rooms, clues and code are data, so later stories can swap them.
 
 **Guards:** the infiltrators, unchanged, with the same combat and safety rules.
 
@@ -174,6 +184,7 @@ Tim's rule (22 Dec): environments, furniture and objects must work in whatever r
 - Steps 18–21: envelope, car key, beep
 - Steps 22–25: garage, car around the real chair, tunnel ride
 - Steps 26–30: mansion rooms, clues, safe, SPAI, both endings
+- The seven ideas, in the order of `docs/design/freer-story.md`. The phone and the tenth man come first because they also improve steps 1–17
 - Live SPAI words by Claude Opus 5.6, with canned fallback
 - Hand-to-hand combat
 - Hand-tracked phone
@@ -188,7 +199,7 @@ Tim's rule (22 Dec): environments, furniture and objects must work in whatever r
 
 **WON'T (this release)**
 - Driving, chase and full VR
-- AI-generated stories and locations; talking characters
+- AI-generated stories and locations; characters with live AI conversation or speech (short picked replies with fixed answers are in)
 - Multiplayer, saving progress, store publishing
 - Asset Store environment packs
 
@@ -330,6 +341,11 @@ Each week ends with a **checkpoint**: Claude Code builds, deploys and captures l
 - Home attack (steps 3–14) built with placeholders; played by Tim in the Editor. Next: Tokyo, envelope and key with placeholders. Pistol in Blender.
 - **Review:** steps 1–21 in the Editor.
 
+### The seven ideas in this plan (rows of `docs/design/freer-story.md`)
+
+- Week 1: rows 0–3. Week 2: rows 4–6. Week 3: rows 7–9.
+- A row that isn't working by Checkpoint 3 (17 Jan) moves to after the hackathon. These weeks are a target, not an estimate from measured speed.
+
 ### Week 1 · 28 Dec–3 Jan · Home attack on PICO
 
 - Room plan and the five test rooms. Home attack running in the PICO emulator (not yet run there); fixes and tuning. Garage, car and ride with placeholders.
@@ -344,7 +360,7 @@ Each week ends with a **checkpoint**: Claude Code builds, deploys and captures l
 
 ### Week 3 · 11–17 Jan · Mansion, second half
 
-- Gallery fight, clues and hints, both endings.
+- Gallery fight, clues, both endings.
 - Models: hotel window wall, car, car key.
 - **Checkpoint 3 (go/no-go):** all 30 steps with placeholders. If red, choose an early ending.
 
@@ -376,7 +392,7 @@ Each week ends with a **checkpoint**: Claude Code builds, deploys and captures l
 | 5 | Scope: all 30 steps by 29 Jan | A go/no-go checkpoint (10 or 17 Jan) is red | Cut order and early endings in §6 |
 | 5b | The car doesn't fit the player's room, or no chair is found | First placeholder test | Keep the garage dark and light only the cabin; use the sofa, or stand and press start |
 | 5c | Moving between mansion rooms confuses or disorients players | First two-room test | Fade fully to dark, keep real furniture in view, add a floor marker at the door |
-| 5d | Players get stuck on the code | Tim's testing | Earlier hints; shorten to two numbers |
+| 5d | Players get stuck on the code | Tim's testing | Earlier sound and light nudges; two routes into the safe need no code |
 | 6 | Combat unsafe in small rooms | Tim's own testing | Standoff mode, no enemy approach |
 | 7 | API cost spike | Relay logs | Per-session call cap on the relay; Haiku for dialogue |
 | 7b | PICO can't track a resting controller and bare hands together | First test on the emulator or a device | Virtual gun on a real surface; controllers-only play |
@@ -427,7 +443,8 @@ Each week ends with a **checkpoint**: Claude Code builds, deploys and captures l
 | 2026-12-22 | Realistic look with a few Tripo models, replacing "stylised, from primitives" | Tim's direction |
 | 2026-12-22 | Phone = dossier and ticket; controller = gun; hands for the phone | Tim: fewer elements, more action |
 | 2026-12-22 | Guiding principle: SPAI is a mind game; the player stays themselves, faces a spy's challenges, and leaves feeling more capable (§1) | Tim's vision for the whole game |
-| 2026-12-22 | The phone no longer directs the player step by step; it is used sparingly, for twists and triggers. What replaces each message is still to be picked | Tim: the player should feel free to solve things their own way |
+| 2026-12-22 | The phone no longer directs the player step by step; it is used sparingly, for twists and triggers. `docs/design/freer-story.md` §1 says what replaces each message | Tim: the player should feel free to solve things their own way |
+| 2026-12-22 | All seven story ideas, in order, before 29 Jan; work can stop after any of them | Tim's pick on the decision card |
 | *week 0* | One project / two targets **or** PICO-first | Spike C result |
 | *week 0* | Speech-to-text and text-to-speech provider | Spike D + latency test |
 | 2026-12-22 | Submission deadline confirmed: 1 Feb 2027, 12:00 Pacific | Official rules |
