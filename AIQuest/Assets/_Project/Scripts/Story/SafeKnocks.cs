@@ -3,13 +3,11 @@ using System.Collections;
 using Ri.AIQuest.Combat;
 using Ri.AIQuest.Core;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace Ri.AIQuest.Story
 {
     /// <summary>
-    /// Knocking on the safe. A hand or controller that hits the door (or the trigger while touching it;
-    /// Editor: a click on the door) is a knock. What is inside answers: the first time with the same number
+    /// Knocking on the safe (see <see cref="KnockSurface"/>). What is inside answers: the first time with the same number
     /// of knocks, after that with the code, one number at a time. Light leaks round the door with every
     /// knock from inside, so it can be seen as well as heard.
     /// </summary>
@@ -17,8 +15,6 @@ namespace Ri.AIQuest.Story
     {
         const string Tag = "[Safe]";
 
-        public float NearDoor = 0.08f;        // m from the door's face
-        public float MinSpeed = 0.5f;         // m/s, into the door
         public float Listen = 0.9f;           // quiet this long: the player has finished knocking
 
         /// <summary>The player knocked.</summary>
@@ -33,12 +29,11 @@ namespace Ri.AIQuest.Story
         SafeDial _dial;
         int[] _code;
         SafeRoutes _pace;
-        AudioClip _inside, _outside;
+        AudioClip _inside;
+        KnockSurface _surface;
         readonly GlowStrip[] _leaks = new GlowStrip[4];
-        readonly bool[] _ready = { true, true };
-        readonly InputAction[] _triggers = new InputAction[2];
         int _count, _answers;
-        float _last, _leak;
+        float _leak;
         bool _answering;
 
         public void Init(SafeDial dial, int[] code, SafeRoutes pace, Material additive, AudioClip insideClip)
@@ -47,42 +42,25 @@ namespace Ri.AIQuest.Story
             _code = code;
             _pace = pace;
             _inside = insideClip;
-            _outside = ProceduralSfx.Knock();
+            _surface = gameObject.AddComponent<KnockSurface>();
+            _surface.Size = Vector2.one * Half * 2f;
+            _surface.Front = Front;
+            _surface.Clip = insideClip;                    // the same steel, heard from this side
+            _surface.Volume = 0.5f;
+            _surface.Pitch = 1.5f;
+            _surface.Busy = dial.Twisting;
+            _surface.Ready = () => !_dial.Open && !_dial.Locked;
+            _surface.Knocked += OnKnock;
             for (int i = 0; i < 4 && additive != null; i++)
             {
                 Quaternion turn = Quaternion.Euler(0f, 0f, 90f * i);
                 _leaks[i] = GlowStrip.Make("Light Round Door", transform, turn * Vector3.up * (Half + 0.05f) + Vector3.forward * 0.066f, turn, Half * 2f + 0.06f, 0.1f, additive, true);
                 _leaks[i].Colour = new Color(0.6f, 0.88f, 1f);
             }
-            for (int i = 0; i < 2; i++)
-            {
-                _triggers[i] = new InputAction("KnockTrigger", InputActionType.Button, i == 0 ? "<XRController>{LeftHand}/triggerPressed" : "<XRController>{RightHand}/triggerPressed");
-                _triggers[i].Enable();
-            }
-            if (!XRRig.XRActive)
-            {
-                var box = gameObject.AddComponent<BoxCollider>();
-                box.center = new Vector3(0f, 0f, 0.06f);
-                box.size = new Vector3(0.5f, 0.5f, 0.12f);
-                box.isTrigger = true;
-                gameObject.AddComponent<Choosable>().Chosen = Knock;
-            }
         }
-
-        void OnDestroy() { foreach (var t in _triggers) t?.Dispose(); }
 
         /// <summary>Is this hand on (or almost on) the door?</summary>
-        public bool Touching(Hand h)
-        {
-            var grab = GrabInput.Instance;
-            return grab != null && (OnDoor(grab.Fingertip(h)) || OnDoor(grab.Anchor(h).position));
-        }
-
-        bool OnDoor(Vector3 world)
-        {
-            Vector3 p = transform.InverseTransformPoint(world);
-            return Mathf.Abs(p.x) < Half + 0.03f && Mathf.Abs(p.y) < Half + 0.03f && p.z > -0.1f && p.z < Front + NearDoor;
-        }
+        public bool Touching(Hand h) => _surface != null && _surface.Touching(h);
 
         void Update()
         {
@@ -90,22 +68,7 @@ namespace Ri.AIQuest.Story
             foreach (var l in _leaks) if (l != null) l.Level = _leak;
             if (_dial == null || _dial.Open || _dial.Locked) return;
 
-            var grab = GrabInput.Instance;
-            if (XRRig.XRActive && grab != null)
-                for (int i = 0; i < 2; i++)
-                {
-                    var h = (Hand)i;
-                    float into = Vector3.Dot(grab.Velocity(h), -transform.forward);
-                    if (into < 0.1f) _ready[i] = true;
-                    if (_dial.Twisting(h) || !Touching(h)) continue;
-                    bool hit = _ready[i] && into >= MinSpeed;
-                    if (!hit && !_triggers[i].WasPressedThisFrame()) continue;
-                    _ready[i] = false;
-                    Haptics.Pulse(h, 0.7f, 0.04f);
-                    Knock();
-                }
-
-            if (_count > 0 && !_answering && Time.time - _last > Listen)
+            if (_count > 0 && !_answering && Time.time - _surface.Last > Listen)
             {
                 int n = Mathf.Min(_count, 10);
                 _count = 0;
@@ -114,11 +77,8 @@ namespace Ri.AIQuest.Story
             }
         }
 
-        void Knock()
+        void OnKnock()
         {
-            if (_dial.Open || _dial.Locked || Time.time - _last < 0.12f) return;
-            _last = Time.time;
-            Staging.PlayOnce(transform, _outside, Vector3.forward * Front, 0.8f);
             if (!_answering) _count++;
             Knocked?.Invoke();
         }

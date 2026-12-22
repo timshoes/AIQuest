@@ -414,7 +414,47 @@ namespace Ri.AIQuest.Story
             Infiltration.TenthDown += body => { PlayerDeeds.SetTenthMan("shot"); StartCoroutine(OrderCard(body)); };
             yield return Infiltration.Run(Room);
             Debug.Log($"{Tag} room cleared: {Infiltration.Defeated} infiltrators, {Gun.Shots} shots, {Player?.Knockdowns ?? 0} knockdowns");
+            StartCoroutine(EmptyRadios());
             yield return new WaitForSeconds(5f);   // quiet, before anything asks for the player
+        }
+
+        /// <summary>The others can be searched too: each has a radio, and there is nobody on it.</summary>
+        IEnumerator EmptyRadios()
+        {
+            var hiss = ProceduralSfx.EmptyRadio();
+            var chests = new System.Collections.Generic.List<(Transform t, System.Action search)>();
+            foreach (var body in Infiltration.Bodies)
+            {
+                if (body == null || body.HoldsFire) continue;
+                while (body != null && !body.AtRest) yield return null;
+                if (body == null) continue;
+                var chest = new GameObject("Radio").transform;
+                chest.SetParent(Infiltration.transform, false);
+                chest.position = body.ChestPosition;
+                Infiltration.Extras.Add(chest.gameObject);
+                float next = 0f;
+                System.Action search = () =>
+                {
+                    if (Time.time < next) return;
+                    next = Time.time + 2.5f;
+                    Staging.PlayOnce(chest, hiss, Vector3.zero, 0.6f);
+                    Debug.Log($"{Tag} searched one of them: an empty radio");
+                };
+                chests.Add((chest, search));
+                if (XRRig.XRActive) continue;
+                var ball = chest.gameObject.AddComponent<SphereCollider>();
+                ball.radius = 0.2f;
+                ball.isTrigger = true;
+                chest.gameObject.AddComponent<Choosable>().Chosen = search;
+            }
+            var grab = GrabInput.Instance;
+            while (XRRig.XRActive && grab != null && chests.Exists(c => c.t != null))
+            {
+                foreach (var c in chests)
+                    for (int i = 0; i < 2 && c.t != null; i++)
+                        if (Vector3.Distance(grab.Anchor((Hand)i).position, c.t.position) < 0.2f) c.search();
+                yield return null;
+            }
         }
 
         /// <summary>

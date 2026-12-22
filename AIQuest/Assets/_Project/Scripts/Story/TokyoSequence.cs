@@ -163,6 +163,7 @@ namespace Ri.AIQuest.Story
         {
             SetState("arrive: hotel room, 25th floor");
             Vector3 player = PlayerLocal();
+            KnockableDoor();
             if (City.Built) yield return City.OpenGlass(Room, player, 3f);
             _phone.Show(Contact, LocalTime, "");
             RoomCard(player);
@@ -252,6 +253,21 @@ namespace Ri.AIQuest.Story
 
         GlowStrip _underDoor;
         float _doorWidth = 0.85f;
+
+        /// <summary>The hotel door can be knocked on from this side. It only sounds.</summary>
+        void KnockableDoor()
+        {
+            if (_doorInward.sqrMagnitude < 0.5f) return;
+            var go = new GameObject("Hotel Door Knock");
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = _doorBase;
+            go.transform.localRotation = Quaternion.LookRotation(_doorInward);
+            var k = go.AddComponent<KnockSurface>();
+            k.Size = new Vector2(0.9f, 1.9f);
+            k.Centre = new Vector3(0f, 1f, 0f);
+            k.Clip = ProceduralSfx.KnockOnce();
+            _tokyoProps.Add(go);
+        }
 
         IEnumerator Knock()
         {
@@ -383,6 +399,7 @@ namespace Ri.AIQuest.Story
             Card(reveal, PhotoTitle, Address, new Vector3(-0.068f, 0f, 0f), PhotoLabel);
             Card(reveal, BackTitle, BackNote, new Vector3(0.068f, 0f, 0f), null, pencil: true);
             StartCoroutine(FollowEnvelope(reveal, env.transform));
+            StartCoroutine(PrintInThePaper(env.transform, prop));
             string addr = Address.Replace("\n", ", "), note = BackNote.Replace("\n", " ");
             Debug.Log($"{Tag} envelope: photo of the house, address '{addr}', note '{note}', car key");
 
@@ -476,6 +493,7 @@ namespace Ri.AIQuest.Story
                 _underDoor = GlowStrip.UnderDoor(transform, _doorBase, _doorInward, _doorWidth, BandMaterial);
                 _tokyoProps.Add(_underDoor.gameObject);
             }
+            foreach (var p in _tokyoProps) if (p != null && p.name == "Hotel Door Knock") Destroy(p);   // now a touch opens it
             var touch = new GameObject("Hotel Door Touch");
             touch.transform.SetParent(transform, false);
             touch.transform.localPosition = middle;
@@ -707,6 +725,47 @@ namespace Ri.AIQuest.Story
             r.sharedMaterial = BandMaterial;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return go.transform;
+        }
+
+        /// <summary>
+        /// Held up against the lit city, the envelope's paper shows a faint print of what was lying on it: the
+        /// plan of the player's own room. Editor: hold H with the envelope in hand.
+        /// </summary>
+        IEnumerator PrintInThePaper(Transform envelope, HandProp prop)
+        {
+            var size = new Vector2(1500f, 1050f);
+            var canvas = MansionSequence.WorldCanvas("Print", envelope, new Vector3(0f, 0.0062f, 0f), Quaternion.Euler(90f, 0f, 0f), size, 0.0001f, out var group);
+            var ink = new Color(0.2f, 0.17f, 0.12f, 0.9f);
+            Staging.DrawRoom(canvas, Room, PlayerLocal(), size, ink, ink, ink);
+            group.alpha = 0f;
+            bool told = false;
+            float level = 0f;
+            while (envelope != null)
+            {
+                bool lit = prop.Held && AgainstTheCity(envelope);
+                var kb = UnityEngine.InputSystem.Keyboard.current;
+                if (!XRRig.XRActive) lit = prop.Held && kb != null && kb.hKey.isPressed;
+                level = Mathf.MoveTowards(level, lit ? 0.55f : 0f, Time.deltaTime * 0.7f);
+                group.alpha = level;
+                if (level > 0.5f && !told) { told = true; Debug.Log($"{Tag} envelope held to the light: the print shows"); }
+                yield return null;
+            }
+        }
+
+        /// <summary>Is this between the player's eyes and one of the open glass walls, near the eyes?</summary>
+        bool AgainstTheCity(Transform paper)
+        {
+            var cam = Camera.main;
+            if (cam == null || Breacher == null || Vector3.Distance(cam.transform.position, paper.position) > 0.7f) return false;
+            Vector3 eye = transform.InverseTransformPoint(cam.transform.position), dir = (transform.InverseTransformPoint(paper.position) - eye).normalized;
+            foreach (var o in Breacher.Openings)
+            {
+                float into = Vector3.Dot(dir, -o.Inward);
+                if (o.Kind != "glass" || into < 0.2f) continue;
+                Vector3 d = eye + dir * (Vector3.Dot(eye - o.Centre, o.Inward) / into) - o.Centre;
+                if (Mathf.Abs(Vector3.Dot(d, RoomGeometry.Along(o.Inward))) < o.Width * 0.5f && Mathf.Abs(d.y) < o.Height * 0.5f) return true;
+            }
+            return false;
         }
 
         IEnumerator FollowEnvelope(Transform cards, Transform envelope)

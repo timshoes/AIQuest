@@ -26,9 +26,9 @@ namespace Ri.AIQuest.Story
 
             var fx = ScreenFx.Instance;
             if (fx != null) yield return fx.Fade(1f, 0f, 1f);
+            bool small = RoomPlan.ClearFloor(Room) < 4f;
             if (Guards != null && room.guards != null && room.guards.Length > 0)
             {
-                bool small = RoomPlan.ClearFloor(Room) < 4f;
                 var ways = new Dictionary<string, KeyValuePair<Vector3, Vector3>>();
                 if (_view != null)
                 {
@@ -56,9 +56,10 @@ namespace Ri.AIQuest.Story
             _phone.Blocked = null;
             yield return new WaitForSeconds(1.5f);
 
-            // Quiet again. The way down is open; one painting won't hang still. It swings aside when touched,
+            // Quiet again. From below, now and then, one slow knock. The way down is open; one painting won't hang still. It swings aside when touched,
             // gripped or clicked, and then the light can find what is behind it.
             Unlock(_exit);
+            FarSide(_exit, small, () => (SafeKnockClip, 4.5f));
             const string clue = "wall behind the painting";
             _stuck.Notice(painting);
             _stuck.Watch(() => painting != null && !_paintingMoved ? (painting, CreakClip)
@@ -419,27 +420,7 @@ namespace Ri.AIQuest.Story
             var canvas = WorldCanvas("Plan Drawing", transform, pos + rot * Vector3.forward * 0.006f, rot * Quaternion.Euler(0f, 180f, 0f), size, w / 1200f, out ink);
             _pieces.Add(canvas.gameObject);
 
-            // Room metres to canvas units, seen from above: x to the right, z up.
-            var b = RoomPlan.Extent(Room, Vector3.right, Vector3.forward);
-            float scale = Mathf.Min((size.x - 200f) / b.width, (size.y - 220f) / b.depth);
-            Vector2 Map(Vector3 v) => new Vector2(v.x - (b.minU + b.maxU) * 0.5f, v.z - (b.minV + b.maxV) * 0.5f) * scale;
-
-            var pen = new Color(0.12f, 0.16f, 0.3f);
-            foreach (var e in Room.entities.Where(e => !e.standIn))
-            {
-                if (e.IsFurniture)
-                {
-                    Vector3 r = e.rotation * Vector3.right * e.size.x * 0.5f, f = e.rotation * Vector3.forward * e.size.z * 0.5f;
-                    Vector2 a = Map(e.center - r - f), c = Map(e.center + r - f), d = Map(e.center + r + f), g = Map(e.center - r + f);
-                    Line(canvas, a, c, 4f, pen); Line(canvas, c, d, 4f, pen); Line(canvas, d, g, 4f, pen); Line(canvas, g, a, 4f, pen);
-                }
-                else if (e.label == "WALL" || e.label == "DOOR" || e.label == "WINDOW")
-                {
-                    Vector3 half = RoomGeometry.Along(RoomGeometry.InwardNormal(Room, e, player)) * RoomGeometry.HalfWidth(e);
-                    bool isWall = e.label == "WALL";
-                    Line(canvas, Map(e.center - half), Map(e.center + half), isWall ? 9f : 20f, isWall ? pen : e.label == "DOOR" ? new Color(0.5f, 0.35f, 0.2f) : new Color(0.35f, 0.6f, 0.8f));
-                }
-            }
+            var Map = Staging.DrawRoom(canvas, Room, player, size, new Color(0.12f, 0.16f, 0.3f), new Color(0.5f, 0.35f, 0.2f), new Color(0.35f, 0.6f, 0.8f));
 
             int count = piece.marks > 0 ? piece.marks : 10;
             var entries = Guards != null ? Guards.Entries.Select(e => e.Value).Take(count).ToList() : new List<Vector3>();

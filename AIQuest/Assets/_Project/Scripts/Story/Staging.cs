@@ -92,6 +92,35 @@ namespace Ri.AIQuest.Story
             }
         }
 
+        /// <summary>
+        /// The player's own room as a plan, seen from above: walls, furniture outlines, doors and windows.
+        /// Returns how a place in the room maps onto the canvas. Drawn on the device from the room model.
+        /// </summary>
+        public static Func<Vector3, Vector2> DrawRoom(Transform canvas, RoomModel room, Vector3 player, Vector2 size, Color pen, Color door, Color window)
+        {
+            // Room metres to canvas units: x to the right, z up.
+            var b = RoomPlan.Extent(room, Vector3.right, Vector3.forward);
+            float scale = Mathf.Min((size.x - 200f) / b.width, (size.y - 220f) / b.depth);
+            Vector2 Map(Vector3 v) => new Vector2(v.x - (b.minU + b.maxU) * 0.5f, v.z - (b.minV + b.maxV) * 0.5f) * scale;
+            foreach (var e in room.entities)
+            {
+                if (e.standIn) continue;
+                if (e.IsFurniture)
+                {
+                    Vector3 r = e.rotation * Vector3.right * e.size.x * 0.5f, f = e.rotation * Vector3.forward * e.size.z * 0.5f;
+                    Vector2 p = Map(e.center - r - f), q = Map(e.center + r - f), s = Map(e.center + r + f), t = Map(e.center - r + f);
+                    MansionSequence.Line(canvas, p, q, 4f, pen); MansionSequence.Line(canvas, q, s, 4f, pen); MansionSequence.Line(canvas, s, t, 4f, pen); MansionSequence.Line(canvas, t, p, 4f, pen);
+                }
+                else if (e.label == "WALL" || e.label == "DOOR" || e.label == "WINDOW")
+                {
+                    Vector3 half = RoomGeometry.Along(RoomGeometry.InwardNormal(room, e, player)) * RoomGeometry.HalfWidth(e);
+                    bool wall = e.label == "WALL";
+                    MansionSequence.Line(canvas, Map(e.center - half), Map(e.center + half), wall ? 9f : 20f, wall ? pen : e.label == "DOOR" ? door : window);
+                }
+            }
+            return Map;
+        }
+
         /// <summary>Calls <paramref name="done"/> once the player has had this in the middle of their view, close enough to read, for a moment.</summary>
         public static IEnumerator WhenRead(Transform page, Action done, float within = 1.2f, float seconds = 0.8f)
         {

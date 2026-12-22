@@ -100,6 +100,15 @@ namespace Ri.AIQuest.Combat
             Muffle(seconds);
         }
 
+        /// <summary>0 = normal hearing, 1 = the near world hushed. Sources with bypassListenerEffects stay clear. Set it every frame while it changes.</summary>
+        public void Hush(float level)
+        {
+            if (_deaf != null) return;
+            if (_lowPass == null) _lowPass = gameObject.AddComponent<AudioLowPassFilter>();
+            _lowPass.cutoffFrequency = Mathf.Lerp(22000f, 600f, Mathf.Sqrt(Mathf.Clamp01(level)));
+            _lowPass.enabled = level > 0.01f;
+        }
+
         void Muffle(float seconds)
         {
             if (_lowPass == null) _lowPass = gameObject.AddComponent<AudioLowPassFilter>();

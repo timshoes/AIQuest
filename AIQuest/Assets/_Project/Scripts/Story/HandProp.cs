@@ -67,7 +67,8 @@ namespace Ri.AIQuest.Story
         void Update()
         {
             var grab = GrabInput.Instance;
-            if (grab == null || !XRRig.XRActive) return;
+            if (!XRRig.XRActive) { TurnWithWheel(); return; }
+            if (grab == null) return;
             if (!Held)
             {
                 for (int i = 0; i < 2; i++)
@@ -83,6 +84,15 @@ namespace Ri.AIQuest.Story
             }
             else if (!grab.IsGrabbing(HeldBy)) PutDown();
         }
+
+        /// <summary>Editor: the mouse wheel turns what is held, to look at its back. (In the headset the hand does.)</summary>
+        void TurnWithWheel()
+        {
+            float wheel = Held && UnityEngine.InputSystem.Mouse.current != null ? UnityEngine.InputSystem.Mouse.current.scroll.ReadValue().y : 0f;
+            if (Mathf.Abs(wheel) > 0.01f) transform.localRotation = Quaternion.Euler(0f, 20f * Mathf.Sign(wheel), 0f) * transform.localRotation;
+        }
+
+        void OnDestroy() { if (Held) PlayerHands.LetGo(HeldBy, transform); }
 
         void Hold(Transform anchor, Hand hand, bool xr)
         {

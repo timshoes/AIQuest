@@ -58,6 +58,8 @@ namespace Ri.AIQuest.Combat
         /// <summary>He was shot or knocked down (his body), or he got out.</summary>
         public event Action<Infiltrator> TenthDown;
         public event Action TenthSpared;
+        /// <summary>Everyone who fell and still lies here.</summary>
+        public IReadOnlyList<Infiltrator> Bodies => _bodies;
         /// <summary>Things that belong with the bodies and go when they go.</summary>
         public readonly List<GameObject> Extras = new List<GameObject>();
         public bool Quiet => _alive.Count == 0;   // nobody standing

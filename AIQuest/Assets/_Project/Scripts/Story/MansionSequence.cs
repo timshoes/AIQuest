@@ -344,6 +344,10 @@ namespace Ri.AIQuest.Story
                 if (letter != null) { clues.Add(("letter", letter, 0f)); _letterText = text; }
             }
             StartCoroutine(GuardsPassing(_exit, room));
+            var talk = new[] { ProceduralSfx.Murmur(41, 1.9f), ProceduralSfx.Murmur(42, 0.7f), ProceduralSfx.Murmur(43, 2.4f), ProceduralSfx.Murmur(44, 1.4f) };
+            int phrase = 0;
+            FarSide(_exit, RoomPlan.ClearFloor(Room) < 4f, () => (talk[++phrase % talk.Length], phrase % 2 == 0 ? 0.3f : 1.1f));
+            LabelUnderSheet(player);
 
             var fx = ScreenFx.Instance;
             if (fx != null) yield return fx.Fade(1f, 0f, came != null ? 0.4f : 1f);
@@ -468,6 +472,89 @@ namespace Ri.AIQuest.Story
             _doors.Add(d);
             _taken.Add((d.Base, w * 0.5f + 0.15f, d.Wall));
             if (d.Wall != null) _lastDoorWall = d.Wall;
+            Knockable(d);
+        }
+
+        /// <summary>There is something to hear on the other side of this door, for whoever puts an ear to it.</summary>
+        void FarSide(Door d, bool small, System.Func<(AudioClip, float)> next)
+        {
+            var ear = d.Root.AddComponent<EarToDoor>();
+            ear.Size = new Vector2(1f, 2.1f);          // the door's own space; its root is scaled to the real size
+            if (small) ear.Near = 0.6f;                // little floor to step up on
+            ear.Next = next;
+        }
+
+        /// <summary>
+        /// One dust sheet in the study hides a label on the real furniture under it. The draught gives it away.
+        /// The label is on the side that faces the player, near the top.
+        /// </summary>
+        void LabelUnderSheet(Vector3 player)
+        {
+            var plan = RoomPlan.Current;
+            var surface = plan != null ? plan.MainSurface(player) : null;
+            var seat = plan != null ? plan.Seat(player) : null;
+            var f = Room.Furniture.Where(e => !e.standIn && e.size.y > 0.3f)
+                .OrderBy(e => (e == surface || e == seat ? 10f : 0f) + (e.size.y < 0.5f ? 3f : 0f) + RoomGeometry.Flat(e.center - player).magnitude).FirstOrDefault();
+            var sheet = f != null ? _sheets.FirstOrDefault(s => s != null && s.name == $"Dust Sheet ({f.label} {f.id})") : null;
+            if (sheet == null) { Debug.Log($"{Tag} no covered furniture for the label"); return; }
+
+            Vector3 best = Vector3.forward;
+            float room = float.MinValue;
+            foreach (var side in new[] { Vector3.forward, Vector3.back, Vector3.right, Vector3.left })
+            {
+                Vector3 dir = f.rotation * side, face = f.center + dir * (Mathf.Abs(Vector3.Dot(side, f.size)) * 0.5f);
+                float score = Vector3.Dot(RoomGeometry.DirOr(player - face, dir), dir) + (RoomGeometry.FloorClear(Room, new Vector3(face.x, Room.FloorY, face.z) + dir * 0.4f, 0.3f) ? 2f : 0f);
+                if (score > room) { room = score; best = side; }
+            }
+            Vector3 outward = f.rotation * best;
+            Vector3 at = f.center + outward * (Mathf.Abs(Vector3.Dot(best, f.size)) * 0.5f + 0.008f);
+            at.y = f.BottomY + f.size.y * 0.62f;
+            var tag = WorldCanvas("Drawer Label", transform, at, Quaternion.LookRotation(-outward), new Vector2(1500f, 620f), 0.0001f, out _);
+            _pieces.Add(tag.gameObject);
+            Line(tag, new Vector2(-440f, 0f), new Vector2(440f, 0f), 620f, new Color(0.62f, 0.58f, 0.47f));
+            var words = WorldText("K. Kuroda, his clock,\ndo not wind", tag, new Vector2(1400f, 520f), Vector2.zero, 130, new Color(0.16f, 0.12f, 0.08f));
+            words.alignment = TextAnchor.MiddleCenter;
+            words.fontStyle = FontStyle.Italic;
+
+            var lift = sheet.AddComponent<SheetLift>();
+            lift.Size = f.size;
+            lift.Rustle = RustleClip;
+            lift.Lifted += _stuck.Progress;
+            _sheetLift = lift;
+            Debug.Log($"{Tag} a label under the sheet on the {f.label}");
+        }
+        SheetLift _sheetLift;
+
+        /// <summary>A knock on the leaf of a door. Someone outside hears it: two feet stop in the light under it.</summary>
+        void Knockable(Door d)
+        {
+            var k = d.Root.AddComponent<KnockSurface>();
+            k.Size = new Vector2(0.96f, 2f);
+            k.Centre = new Vector3(0f, 1.05f, 0f);
+            k.Front = 0.035f;
+            k.Clip = _knockOnce != null ? _knockOnce : _knockOnce = ProceduralSfx.KnockOnce();
+            k.Busy = h => d.Handle != null && HandTo(d.Handle.position, h) < 0.16f;
+            k.Knocked += () => { if (!_feetStop) StartCoroutine(FeetStop(d, k)); };
+        }
+        AudioClip _knockOnce;
+        bool _feetStop;
+
+        IEnumerator FeetStop(Door d, KnockSurface k)
+        {
+            _feetStop = true;
+            yield return new WaitForSeconds(0.9f);
+            if (State == "study" && d.Strip != null && _opened == null)
+            {
+                Staging.PlayOnce(transform, FootstepClip, d.Base - d.Inward * 0.8f, 0.6f);
+                for (float t = 0f; t < 3f && d.Strip != null; t += Time.deltaTime)
+                {
+                    d.Strip.Level = 0.7f * Mathf.Clamp01(Mathf.Min(t, 3f - t) * 3f);
+                    d.Strip.Feet = 0.05f;
+                    yield return null;
+                }
+                if (d.Strip != null) d.Strip.Feet = null;
+            }
+            _feetStop = false;
         }
 
         /// <summary>No wall fits: a spot on the floor 1.5 m in front of the player, facing them.</summary>
@@ -538,6 +625,8 @@ namespace Ri.AIQuest.Story
             _pieces.Clear();
             _doors.Clear();
             _taken.Clear();
+            if (_sheetLift != null) Destroy(_sheetLift);
+            _feetStop = false;
             _letterText = null;
             _view = null;
             if (Breacher != null) Breacher.ClearAll();
@@ -654,6 +743,11 @@ namespace Ri.AIQuest.Story
             label.raycastTarget = false;
             label.text = string.IsNullOrEmpty(text) ? "" : text;
             label.color = new Color(0.1f, 0.08f, 0.06f, 0f);
+            var hold = go.AddComponent<HandProp>();
+            hold.Init(transform, spot, rot);
+            hold.HalfWidth = 0.075f;
+            hold.EditorHoldPos = new Vector3(0f, -0.02f, 0.34f);
+            hold.ClickedWhileHeld += hold.PutDown;
             return go.transform;
         }
 

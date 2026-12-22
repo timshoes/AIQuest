@@ -243,12 +243,15 @@ namespace Ri.AIQuest.Story
         }
 
         /// <summary>Three knocks on a hotel door.</summary>
-        public static AudioClip Knock()
+        public static AudioClip Knock() => Knocks("Knock", 1.2f, 0f, 0.28f, 0.56f);
+        /// <summary>One knock on wood.</summary>
+        public static AudioClip KnockOnce() => Knocks("KnockOnce", 0.3f, 0f);
+
+        static AudioClip Knocks(string name, float seconds, params float[] at)
         {
             var rng = new System.Random(3);
-            int n = (int)(Rate * 1.2f);
+            int n = (int)(Rate * seconds);
             var d = new float[n];
-            float[] at = { 0f, 0.28f, 0.56f };
             float lp = 0f;
             for (int i = 0; i < n; i++)
             {
@@ -264,7 +267,7 @@ namespace Ri.AIQuest.Story
                 }
                 d[i] = v * 0.8f;
             }
-            return Make("Knock", d);
+            return Make(name, d);
         }
 
         /// <summary>Paper sliding across a floor.</summary>
@@ -508,6 +511,25 @@ namespace Ri.AIQuest.Story
                     d[i] += (Mathf.Sin(2f * Mathf.PI * 310f * t) * 0.6f + Mathf.Sin(2f * Mathf.PI * 1240f * t) * 0.2f) * Mathf.Exp(-t * 70f) * (at > 0f ? 1f : 0.7f);
                 }
             return Make("Tumbler", d);
+        }
+
+        /// <summary>A radio with nobody on it: a click, then empty hiss that cuts off.</summary>
+        public static AudioClip EmptyRadio()
+        {
+            var rng = new System.Random(41);
+            int n = (int)(Rate * 1.1f);
+            var d = new float[n];
+            float lp = 0f, slow = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate, noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += (noise - lp) * 0.45f;
+                slow += (noise - slow) * 0.002f;
+                float gate = t < 0.04f ? 0f : t < 0.85f ? 1f : 0f;
+                float click = Mathf.Exp(-t * 300f) + (t > 0.85f ? Mathf.Exp(-(t - 0.85f) * 300f) : 0f);
+                d[i] = (lp - slow) * 0.28f * gate * (0.75f + 0.25f * Mathf.Sin(t * 37f)) + noise * click * 0.5f;
+            }
+            return Make("EmptyRadio", d);
         }
 
         /// <summary>A rubber stamp coming down on paper.</summary>
