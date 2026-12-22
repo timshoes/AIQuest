@@ -39,3 +39,13 @@ The Director has no model in this story: it is an unlisted number on the phone.
 - No Asset Store environment packs. Story objects (characters, props) from Tripo are fine; the room itself stays the player's real room.
 - Characters use Mixamo animations (walk, idle, talk) once the rig is in.
 - Keep the real-world scale: 1 Unity unit = 1 metre. Wrong scale breaks occlusion and placement on furniture.
+
+## Models that ship in the repository
+
+`Editor/DefaultPropModels.cs` puts these into their slots when the Editor loads, but only if the slot is empty, so your
+own choice is never replaced. The slot list itself (`SpyPropLibrary.asset`) is made on each PC by **AIQuest > Setup All**;
+do not commit it, because pulling it would fail on a PC that already has one.
+
+| Slot | Prefab | Source |
+|---|---|---|
+| `pistol` | `Prefabs/Props/Pistol/Pistol.prefab`: original design, 7,130 triangles, one 2K texture set | `ModelSource/pistol/` (Blender 4.5 scripts that rebuild it) |
