@@ -70,23 +70,6 @@ namespace Ri.AIQuest.Combat
             if (SwingClip == null) SwingClip = ProceduralSfx.Punch();
         }
 
-        /// <summary>Floor area minus what furniture stands on (from the FLOOR entity, else the wall extents).</summary>
-        static float ClearFloor(RoomModel room)
-        {
-            var floor = room.WithLabel("FLOOR").FirstOrDefault();
-            float area;
-            if (floor != null && floor.size.x > 0f) area = floor.size.x * Mathf.Max(floor.size.y, floor.size.z);
-            else
-            {
-                var walls = room.WithLabel("WALL").ToList();
-                if (walls.Count == 0) return 16f;
-                float minX = walls.Min(w => w.center.x), maxX = walls.Max(w => w.center.x);
-                float minZ = walls.Min(w => w.center.z), maxZ = walls.Max(w => w.center.z);
-                area = Mathf.Max(1f, maxX - minX) * Mathf.Max(1f, maxZ - minZ);
-            }
-            return area - room.Furniture.Sum(f => f.Footprint);
-        }
-
         /// <summary>Removes everyone still standing (used when the Editor skips ahead to Tokyo).</summary>
         public void Abort()
         {
@@ -101,7 +84,7 @@ namespace Ri.AIQuest.Combat
             _room = room;
             // Room size rule (brief 3.3): a small room (under about 4 m2 of clear floor) gets at most
             // two standing at once and no hand-to-hand; the total stays the same.
-            float clear = ClearFloor(room);
+            float clear = RoomPlan.ClearFloor(room);
             bool small = clear < 4f;
             int maxStanding = small ? Mathf.Min(2, MaxStanding) : MaxStanding;
             Debug.Log($"{Tag} infiltration: {Waves.Length} waves, {Total} infiltrators, max {maxStanding} standing; clear floor {clear:F1} m2{(small ? " (small room: no hand-to-hand)" : "")}");

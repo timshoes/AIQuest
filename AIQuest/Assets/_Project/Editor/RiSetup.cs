@@ -48,7 +48,7 @@ namespace Ri.AIQuest.EditorTools
         const string BuildDir = "../Builds";
         public const string PackageId = "com.ruscellaimmersive.aiquest";
         /// <summary>Printed by Setup All and every build so Tim can see which script version Unity is running.</summary>
-        public const string ScriptVersion = "2026-12-22 v9 (garage and car; test rooms)";
+        public const string ScriptVersion = "2026-12-22 v10 (room plan and stand-ins)";
         const string OpenXRSettingsPath = "Assets/XR/Settings/OpenXR Package Settings.asset";
 
         // ------------------------------------------------------------------ menu + batch entry points
@@ -454,12 +454,17 @@ namespace Ri.AIQuest.EditorTools
             occluder.OccluderMaterial = mats["Occluder"];
             occluder.VisibleMaterial = mats["RoomMesh"];
             occluder.FurnitureMarkMaterial = mats["FurnitureMark"];
+            var plan = new GameObject("Room Plan").AddComponent<RoomPlan>();
+            plan.transform.SetParent(roomRoot, false);
+            plan.StandInMaterial = mats["StandIn"];
+            plan.FadeMaterial = mats["StandInFade"];
 
             var roomGo = new GameObject("Room Data");
             var boot = roomGo.AddComponent<RoomBootstrap>();
             boot.Pico = roomGo.AddComponent<PicoRoomProvider>();
             boot.Sim = roomGo.AddComponent<SimRoomProvider>();
             boot.Occluder = occluder;
+            boot.Plan = plan;
             var passthrough = roomGo.AddComponent<PicoPassthrough>();
             passthrough.TargetCamera = cam;
 
@@ -774,6 +779,9 @@ namespace Ri.AIQuest.EditorTools
                 ["Glass"] = Mat("HotelGlass", glass, new Color(0.55f, 0.7f, 0.8f, 0.07f)),
                 ["Garage"] = Mat("TokyoGarage", city, Color.white),
                 ["CarPaint"] = Mat("CarPaint", lit, new Color(0.05f, 0.09f, 0.2f), 0.85f),
+                // Room plan stand-ins (walls, table stand, crates): visible, and cut by wall openings.
+                ["StandIn"] = Mat("StandIn", roomVisible != null ? roomVisible : lit, new Color(0.7f, 0.68f, 0.64f), 0.1f),
+                ["StandInFade"] = Mat("StandInFade", dissolve, new Color(0.3f, 0.33f, 0.27f, 1f)),
             };
             ConfigureHomeAttackMaterials(m);
             if (m["Shadow"].HasProperty("_EdgeColor")) m["Shadow"].SetColor("_EdgeColor", new Color(0.05f, 0.05f, 0.08f, 0.6f));
@@ -806,6 +814,8 @@ namespace Ri.AIQuest.EditorTools
             // The garage: same shader as the city, lit by strip lights, dark haze.
             C("Garage", "_Ambient", new Color(0.5f, 0.52f, 0.55f)); C("Garage", "_FogColor", new Color(0.05f, 0.05f, 0.06f)); F("Garage", "_FogDensity", 0.03f);
             EditorUtility.SetDirty(m["Garage"]);
+            C("StandInFade", "_EdgeColor", new Color(0.6f, 0.62f, 0.55f, 1f));
+            EditorUtility.SetDirty(m["StandInFade"]);
             foreach (var key in new[] { "BreachMask", "BreachEdge", "Smoke", "Spark", "Fade", "CityGlow" }) EditorUtility.SetDirty(m[key]);
         }
 

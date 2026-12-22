@@ -597,7 +597,8 @@ namespace Ri.AIQuest.Story
         void EnsurePhone(Vector3 player)
         {
             if (_phone != null) { _phone.Blocked = null; return; }
-            var table = Room.Largest("TABLE") ?? Room.Furniture.Where(f => f.TopY - Room.FloorY < 1.2f).OrderByDescending(f => f.Footprint).FirstOrDefault();
+            var table = RoomPlan.Current != null && RoomPlan.Current.Room == Room ? RoomPlan.Current.MainSurface(PlayerLocal())
+                : Room.Largest("TABLE") ?? Room.Furniture.Where(f => f.TopY - Room.FloorY < 1.2f).OrderByDescending(f => f.Footprint).FirstOrDefault();
             Vector3 spot = table != null ? new Vector3(table.center.x, table.TopY, table.center.z) : new Vector3(player.x, Room.FloorY, player.z) + Vector3.forward;
             Quaternion rot = Quaternion.LookRotation(RoomGeometry.DirOr(spot - player, Vector3.forward));
             var go = Props.Spawn("phone", transform, spot, rot);

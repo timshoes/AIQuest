@@ -137,7 +137,8 @@ namespace Ri.AIQuest.Story
         {
             SetState("phone rings");
             Vector3 player = PlayerLocal();
-            _phoneTable = Room.Largest("TABLE") ?? Room.Furniture.Where(f => f.TopY - Room.FloorY < 1.2f).OrderByDescending(f => f.Footprint).FirstOrDefault();
+            _phoneTable = RoomPlan.Current != null && RoomPlan.Current.Room == Room ? RoomPlan.Current.MainSurface(player)
+                : Room.Largest("TABLE") ?? Room.Furniture.Where(f => f.TopY - Room.FloorY < 1.2f).OrderByDescending(f => f.Footprint).FirstOrDefault();
             Vector3 spot = _phoneTable != null
                 ? new Vector3(_phoneTable.center.x, _phoneTable.TopY, _phoneTable.center.z) + RoomGeometry.DirOr(player - _phoneTable.center, Vector3.back) * Mathf.Min(0.15f, _phoneTable.size.z * 0.25f)
                 : new Vector3(player.x, Room.FloorY, player.z) + Vector3.forward;

@@ -66,7 +66,7 @@ Follow `relay/README.md` to deploy the relay on Netlify, then in Unity choose **
 ## SPAI 01 · Home attack (story steps 3-14) · Editor first
 
 **AIQuest > Setup All** now builds the Room Probe and **SPAI_01_HomeAttack**, and leaves the home attack open. Press Play.
-The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v9`.
+The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v10`.
 
 Editor controls: hold the right mouse button to look, WASD to walk (also to dodge). **Left-click** buttons, the phone and the gun; once armed, left-click fires where the mouse points. **F** punches the nearest infiltrator in reach. Keys 1-2 pick panel answers.
 Headset: grip (or pinch) near the phone picks it up, let go and it goes back to the table. Point the right controller and pull the trigger for buttons, or touch them with the other hand. Once armed, the right trigger fires.
@@ -130,10 +130,10 @@ Same scene. Carries on after the car key. Press **G** at any point of the home a
 | Living Room (default) | The hero room |
 | Small Bedroom (3 x 3.2 m, bed, desk, chair, wardrobe) | Small-room rule: at most two infiltrators standing, no hand-to-hand (log `[Infiltration] small room`) |
 | L-Shaped Room (6 walls) | Holes, glass and the car face the right way on every wall; glass corner is a real outside corner |
-| Nearly Empty Room (4 walls, one chair) | Missing table, window and door: phone on the floor, hotel door placed on a clear wall |
-| Open Plan (two walls) | No door and few walls: infiltrators come in from the edge of the floor; a single glass wall in Tokyo |
+| Nearly Empty Room (4 walls, one chair) | Missing table, window and door: a small dark stand appears by a wall and the phone rings on it; two sheet-covered crates appear near the walls to hide behind and dissolve when you walk within about a metre; the hotel door is placed on a clear wall |
+| Open Plan (two walls) | No door and few walls: infiltrators come in from the edge of the floor. If fewer than two walls have a clear stretch, a plaster stand-in wall appears on an open edge of the floor, and openings work in it too |
 
-For each room run the home attack (or T, or G) and check that nothing appears inside furniture or outside the room, and that the logs say which wall, door or seat was picked.
+Every room logs `[RoomPlan]` lines first: room size (small, standard, large), each stand-in and why, and the roles it picked (main surface, seat, entrance). For each room run the home attack (or T, or G) and check that nothing appears inside furniture or outside the room, and that the logs say which wall, door or seat was picked.
 
 ### Swapping in real models (Tripo or anything else)
 

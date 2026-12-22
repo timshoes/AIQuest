@@ -24,6 +24,8 @@ namespace Ri.AIQuest.Room
         public Vector3 size;
         /// <summary>Raw values as the platform returned them, for the spike report.</summary>
         public string raw;
+        /// <summary>True for a virtual piece added by <see cref="RoomPlan"/> where the real room lacks one (never a seat).</summary>
+        public bool standIn;
 
         public bool IsFurniture => shape == "box";
         public bool IsVertical => shape == "plane";

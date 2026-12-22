@@ -125,6 +125,7 @@ namespace Ri.AIQuest.Room
             foreach (var e in room.entities)
             {
                 if (e.shape != "box" && e.shape != "plane") continue;
+                if (e.standIn) continue;   // stand-ins draw (and hide things) themselves
                 var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 go.name = "OccluderBox " + e.label;
                 Destroy(go.GetComponent<Collider>());

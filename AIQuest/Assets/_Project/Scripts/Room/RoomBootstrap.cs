@@ -19,6 +19,8 @@ namespace Ri.AIQuest.Room
         public PicoRoomProvider Pico;
         public SimRoomProvider Sim;
         public RoomOccluder Occluder;
+        [Tooltip("Room roles and stand-ins. Bound first, so the stand-ins are in the room before anything else looks.")]
+        public RoomPlan Plan;
         [Tooltip("Seconds to wait for PICO room data before falling back to the simulated room.")]
         public float PicoTimeout = 20f;
 
@@ -41,6 +43,7 @@ namespace Ri.AIQuest.Room
         {
             Active = provider;
             Debug.Log($"{Tag} using provider: {provider.Name}");
+            if (Plan != null) Plan.Bind(provider);
             if (Occluder != null) Occluder.Bind(provider);
             ProviderChosen?.Invoke(provider);
             provider.Begin();
