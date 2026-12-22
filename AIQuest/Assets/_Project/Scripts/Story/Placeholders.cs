@@ -99,6 +99,29 @@ namespace Ri.AIQuest.Story
                     Part(m, PrimitiveType.Capsule, Shadow, new Vector3(0f, 0.85f, 0f), new Vector3(0.5f, 0.85f, 0.06f));
                     Part(m, PrimitiveType.Sphere, Shadow, new Vector3(0f, 1.82f, 0f), new Vector3(0.24f, 0.28f, 0.06f));
                     break;
+                case "envelope":   // lying flat, face up (+Y), about 23 x 12 cm; the flap is a child named Flap
+                    Part(m, PrimitiveType.Cube, Paper, new Vector3(0f, 0.002f, 0f), new Vector3(0.23f, 0.004f, 0.12f));
+                    var flapPivot = new GameObject("Flap").transform;
+                    flapPivot.SetParent(m, false);
+                    flapPivot.localPosition = new Vector3(0f, 0.0045f, 0.06f);
+                    Part(flapPivot, PrimitiveType.Cube, Paper, new Vector3(0f, 0f, -0.03f), new Vector3(0.23f, 0.001f, 0.06f));
+                    Part(m, PrimitiveType.Cube, Accent, new Vector3(0f, 0.0046f, 0.025f), new Vector3(0.02f, 0.001f, 0.02f));   // wax seal
+                    break;
+                case "car_keys":   // a fob and a key, about 9 cm; the fob's button is a child named Button (+Y faces the thumb)
+                    Part(m, PrimitiveType.Cube, Dark, new Vector3(0f, 0f, 0f), new Vector3(0.036f, 0.014f, 0.062f));
+                    Part(m, PrimitiveType.Cylinder, Accent, new Vector3(0f, 0.0075f, 0.008f), new Vector3(0.014f, 0.002f, 0.014f)).name = "Button";
+                    Part(m, PrimitiveType.Cube, Glint, new Vector3(0f, 0f, 0.05f), new Vector3(0.008f, 0.003f, 0.04f));       // key blade
+                    Part(m, PrimitiveType.Cylinder, Glint, new Vector3(0f, 0f, -0.04f), new Vector3(0.022f, 0.001f, 0.022f)); // ring
+                    break;
+                case "hotel_door":   // stands on the floor against a wall, facing +Z (into the room), 0.95 x 2.1 m
+                    Part(m, PrimitiveType.Cube, Suit, new Vector3(0f, 1.05f, 0.01f), new Vector3(0.95f, 2.1f, 0.03f));
+                    Part(m, PrimitiveType.Cube, Dark, new Vector3(0f, 2.13f, 0.02f), new Vector3(1.07f, 0.06f, 0.05f));
+                    Part(m, PrimitiveType.Cube, Dark, new Vector3(-0.505f, 1.05f, 0.02f), new Vector3(0.06f, 2.16f, 0.05f));
+                    Part(m, PrimitiveType.Cube, Dark, new Vector3(0.505f, 1.05f, 0.02f), new Vector3(0.06f, 2.16f, 0.05f));
+                    Part(m, PrimitiveType.Cube, Glint, new Vector3(0.36f, 1.0f, 0.04f), new Vector3(0.12f, 0.025f, 0.03f));     // handle
+                    Part(m, PrimitiveType.Cube, Accent, new Vector3(0.36f, 1.12f, 0.035f), new Vector3(0.012f, 0.012f, 0.01f)); // key-card light
+                    Part(m, PrimitiveType.Cube, Glint, new Vector3(0f, 1.6f, 0.03f), new Vector3(0.1f, 0.04f, 0.005f));        // room number plate
+                    break;
                 case "glint":
                     Part(m, PrimitiveType.Sphere, Glint, new Vector3(0f, 0.03f, 0f), Vector3.one * 0.03f);
                     break;

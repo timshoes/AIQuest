@@ -53,6 +53,21 @@ namespace Ri.AIQuest.Combat
             _flash = null;
         }
 
+        /// <summary>Fade the whole view to black (to = 1) or back (to = 0). Wait on it.</summary>
+        public IEnumerator Fade(float from, float to, float seconds)
+        {
+            if (FlashQuad == null) yield break;
+            if (_flash != null) { StopCoroutine(_flash); _flash = null; }
+            FlashQuad.enabled = true;
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                Set(Color.black, 0f, Mathf.Lerp(from, to, t / seconds));
+                yield return null;
+            }
+            Set(Color.black, 0f, to);
+            FlashQuad.enabled = to > 0.001f;
+        }
+
         void Set(Color c, float edge, float strength)
         {
             FlashQuad.GetPropertyBlock(_block);

@@ -18,6 +18,8 @@ namespace Ri.AIQuest.Room
         public Material OccluderMaterial;
         [Tooltip("Visible material for checking the mesh lines up with the room.")]
         public Material VisibleMaterial;
+        [Tooltip("Ri/StencilMark: marks furniture so an opened wall never shows through furniture standing in front of it.")]
+        public Material FurnitureMarkMaterial;
         [Tooltip("Use furniture boxes if no room mesh has arrived this many seconds after the room loads.")]
         public float BoxFallbackAfter = 6f;
 
@@ -28,6 +30,7 @@ namespace Ri.AIQuest.Room
         IRoomProvider _provider;
         readonly Dictionary<string, MeshRenderer> _blocks = new Dictionary<string, MeshRenderer>();
         readonly List<GameObject> _boxes = new List<GameObject>();
+        readonly List<GameObject> _marks = new List<GameObject>();
         float _roomLoadedAt = -1f;
 
         public void Bind(IRoomProvider provider)
@@ -46,6 +49,35 @@ namespace Ri.AIQuest.Room
         void OnRoom(RoomModel room)
         {
             if (_roomLoadedAt < 0f) _roomLoadedAt = Time.time;
+            BuildFurnitureMarks(room);
+        }
+
+        /// <summary>
+        /// Invisible boxes on every piece of furniture that set stencil bit 2 (Ri/StencilMark), drawn
+        /// before any wall opening. Ri/Breach skips those pixels, so a sofa against an opened wall
+        /// still covers the view through it, while the room mesh keeps doing the depth hiding.
+        /// </summary>
+        void BuildFurnitureMarks(RoomModel room)
+        {
+            foreach (var m in _marks) if (m != null) Destroy(m);
+            _marks.Clear();
+            if (FurnitureMarkMaterial == null || room == null) return;
+            foreach (var e in room.Furniture)
+            {
+                var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                go.name = "FurnitureMark " + e.label;
+                Destroy(go.GetComponent<Collider>());
+                go.transform.SetParent(transform, false);
+                go.transform.localPosition = e.center;
+                go.transform.localRotation = e.rotation;
+                go.transform.localScale = e.size;
+                var mr = go.GetComponent<MeshRenderer>();
+                mr.shadowCastingMode = ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+                mr.sharedMaterial = FurnitureMarkMaterial;
+                _marks.Add(go);
+            }
+            Debug.Log($"{Tag} {_marks.Count} furniture stencil marks");
         }
 
         void OnBlock(RoomMeshBlock block)

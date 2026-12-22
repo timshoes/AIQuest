@@ -53,6 +53,9 @@ namespace Ri.AIQuest.Combat
 
         RoomModel _room;
         readonly List<Infiltrator> _alive = new List<Infiltrator>();
+
+        /// <summary>Where each infiltrator came in (room-local, inside point), for the room miniature later in the story.</summary>
+        public readonly List<KeyValuePair<string, Vector3>> Entries = new List<KeyValuePair<string, Vector3>>();
         readonly List<Vector3> _taken = new List<Vector3>();   // hide points in use (spots are recomputed each time)
         readonly Dictionary<Infiltrator, Vector3> _coverOf = new Dictionary<Infiltrator, Vector3>();
         readonly Dictionary<string, WallBreacher.Opening> _opened = new Dictionary<string, WallBreacher.Opening>();
@@ -65,6 +68,15 @@ namespace Ri.AIQuest.Combat
             if (HitClip == null) HitClip = ProceduralSfx.Hit();
             if (FireClip == null) FireClip = ProceduralSfx.Gunshot();
             if (SwingClip == null) SwingClip = ProceduralSfx.Punch();
+        }
+
+        /// <summary>Removes everyone still standing (used when the Editor skips ahead to Tokyo).</summary>
+        public void Abort()
+        {
+            foreach (var inf in _alive) if (inf != null) Destroy(inf.gameObject);
+            _alive.Clear();
+            Done = true;
+            Debug.Log("[Combat] infiltration aborted");
         }
 
         public IEnumerator Run(RoomModel room)
@@ -121,7 +133,8 @@ namespace Ri.AIQuest.Combat
             inf.Init(transform, outside, inside, cover, role);
             _alive.Add(inf);
             if (cover != null) _coverOf[inf] = cover.Hide;
-            Debug.Log($"{Tag} spawned {go.name}{(cover != null ? $", cover {cover.Cover.label}" : "")}");
+            Entries.Add(new KeyValuePair<string, Vector3>(how, inside));
+            Debug.Log($"{Tag} spawned {go.name}{(cover != null ? $", cover {cover.Cover.label}" : "")}; entry {how} at ({inside.x:F2}, {inside.y:F2}, {inside.z:F2})");
         }
 
         void OnDied(Infiltrator inf)

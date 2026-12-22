@@ -29,7 +29,7 @@ namespace Ri.AIQuest.World
 
         public class Opening
         {
-            public string Kind;           // "blast", "window", "door"
+            public string Kind;           // "blast", "window", "door", "glass" (a clean opening: no charred edge, nothing behind)
             public Vector3 Centre;        // on the wall plane, local
             public Vector3 Inward;
             public float Width, Height;
@@ -42,6 +42,7 @@ namespace Ri.AIQuest.World
         static readonly int SeedId = Shader.PropertyToID("_Seed");
         static readonly int ApertureId = Shader.PropertyToID("_Aperture");
         bool _floorCollider;
+        readonly List<GameObject> _mess = new List<GameObject>();   // debris and smoke, cleared by ClearAll
 
         /// <summary>Cut an opening. <paramref name="centre"/> is on the wall plane; size in metres.</summary>
         public Opening Open(string kind, Vector3 centre, Vector3 inward, float width, float height, float openSeconds)
@@ -63,10 +64,10 @@ namespace Ri.AIQuest.World
             block.SetFloat(OpenId, 0f);
 
             var mask = Quad("Mask", o.Root.transform, new Vector3(0f, 0f, -0.03f), quad, MaskMaterial, block);   // 3 cm inside the wall plane
-            var edge = Quad("Edge", o.Root.transform, new Vector3(0f, 0f, -0.035f), quad, EdgeMaterial, block);
-            var renderers = new List<Renderer> { mask, edge };
+            var renderers = new List<Renderer> { mask };
+            if (kind != "glass") renderers.Add(Quad("Edge", o.Root.transform, new Vector3(0f, 0f, -0.035f), quad, EdgeMaterial, block));
 
-            if (kind != "window")
+            if (kind != "window" && kind != "glass")
             {
                 var mat = kind == "door" ? HallMaterial : VoidMaterial;
                 // Behind the wall, facing the room: what you see through the hole.
@@ -116,6 +117,7 @@ namespace Ri.AIQuest.World
             {
                 var d = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 d.name = "Debris";
+                _mess.Add(d);
                 d.transform.SetParent(transform, false);
                 d.transform.localPosition = centre + inward * 0.05f + Vector3.up * Random.Range(-height * 0.4f, height * 0.3f) + RoomGeometry.Along(inward) * Random.Range(-width * 0.4f, width * 0.4f);
                 d.transform.localScale = new Vector3(Random.Range(0.04f, 0.14f), Random.Range(0.03f, 0.09f), Random.Range(0.04f, 0.12f));
@@ -172,9 +174,21 @@ namespace Ri.AIQuest.World
             pr.renderMode = ParticleSystemRenderMode.Billboard;
             pr.shadowCastingMode = ShadowCastingMode.Off;
             smoke.Play();
+            _mess.Add(smoke.gameObject);
             Destroy(smoke.gameObject, 30f);
             Debug.Log($"{Tag} blast at ({centre.x:F2}, {centre.y:F2}, {centre.z:F2})");
             return o;
+        }
+
+        /// <summary>Removes every opening, the debris and the smoke: the room is whole again.</summary>
+        public void ClearAll()
+        {
+            StopAllCoroutines();
+            foreach (var o in Openings) if (o.Root != null) Destroy(o.Root);
+            Openings.Clear();
+            foreach (var m in _mess) if (m != null) Destroy(m);
+            _mess.Clear();
+            Debug.Log($"{Tag} all openings, debris and smoke cleared");
         }
 
         /// <summary>A short burst of soft particles (muzzle flash, impact sparks, blast flash).</summary>

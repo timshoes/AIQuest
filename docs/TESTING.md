@@ -66,7 +66,7 @@ Follow `relay/README.md` to deploy the relay on Netlify, then in Unity choose **
 ## SPAI 01 · Home attack (story steps 3-14) · Editor first
 
 **AIQuest > Setup All** now builds the Room Probe and **SPAI_01_HomeAttack**, and leaves the home attack open. Press Play.
-The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v7`.
+The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v8`.
 
 Editor controls: hold the right mouse button to look, WASD to walk (also to dodge). **Left-click** buttons, the phone and the gun; once armed, left-click fires where the mouse points. **F** punches the nearest infiltrator in reach. Keys 1-2 pick panel answers.
 Headset: grip (or pinch) near the phone picks it up, let go and it goes back to the table. Point the right controller and pull the trigger for buttons, or touch them with the other hand. Once armed, the right trigger fires.
@@ -84,14 +84,31 @@ Headset: grip (or pinch) near the phone picks it up, let go and it goes back to 
 | H9 | 10 | Fighters stop about 1.5 m away, raise an arm (visor flashes), then swing | Step back to avoid it; punch them (headset: a fast hand into them; Editor: F) |
 | H10 | 11 | Shots and punches flash the target; three body shots or one headshot drops a gunner; bodies fall and fade | The phone's status counts HOSTILES down from 10 to CLEAR |
 | H11 | 13 | The phone beeps: "Are you alive?" and a blue THUMBS UP button | Press it (pointer, click, or touch it with the other hand) |
-| H12 | 14 | "Get to Tokyo." and a boarding pass | Pressing it logs `[HomeAttack] ticket accepted` (Tokyo is the next scene, not built yet) |
+| H12 | 14 | "Get to Tokyo." and a boarding pass | Pressing it starts Tokyo (below) |
 
 Getting hit: a red vignette and a rumble. At zero health you are "knocked down", health refills and the phone says "Get up."
 
 Log lines to send if something is off: lines starting `[HomeAttack]`, `[Breach]`, `[Combat]`, `[Phone]`, `[Props]`, `[Pointer]`.
 
+## SPAI 01 · Tokyo hotel (story steps 15-21) · Editor first
+
+Same scene. Play through the home attack, or press **T** at any point to jump straight here. **N** skips the 25-second look-around.
+
+| # | Story step | What should happen | Pass when |
+|---|---|---|---|
+| T1 | 17 | A jet whoosh and a fade to black; it fades back in with the blast hole, debris and smoke gone and the gun put away | The room is whole again |
+| T2 | 17 | Two walls that meet at a corner turn into floor-to-ceiling glass, one after the other (a single wall if the room has no corner without the door) | The rest of the room stays as it is. Furniture in front of the glass still hides the view behind it |
+| T3 | 17 | Tokyo at night: towers with lit windows, neon signs, red roof beacons, a moon, street lights and moving car lights far below | Walk to the glass (WASD) and look down (Q lowers the camera, E raises it): the street is about 78 m below and shifts as you move. Nothing of the city shows through the ceiling, floor or other walls |
+| T4 | 17 | Phone: "Welcome to Tokyo. Room 2507." then "Stay in the room." | Readable on the phone |
+| T5 | 18 | Three knocks at the door (the mapped door, or a dark hotel door placed on a clear wall), then "That's your contact. Don't open the door." | Sound comes from the door |
+| T6 | 19 | An envelope slides in under the door with a paper sound, and glows | Click it (headset: grip it) |
+| T7 | 20 | In your hand the flap opens and two cards appear above it: THE HOUSE (a photo placeholder and the address) and ON THE BACK ("Basement. Open the safe."). A car key drops to the floor and glows | Cards are readable. The words are placeholder data on the SPAI Tokyo object |
+| T8 | 21 | "The key is for your car. Press it." | Click the key to pick it up, click again to press it (headset: grip it with your free hand, then pull that trigger or touch the button with the other hand): a click, then a car chirps, muffled, from far below. Phone: "Your car is in the garage. Level B2. Go." |
+
+Log lines: `[Tokyo]`, `[Breach]`, `[Prop]`, `[Occluder]`. The city log line gives its size and build time.
+
 ### Swapping in real models (Tripo or anything else)
 
-**AIQuest > Select Prop Library (swap in real models)**: slots `phone`, `pistol`, `infiltrator`, `intruder_shadow`, `glint`. Drag a prefab into a slot and press Play. Details in `docs/models.md`.
+**AIQuest > Select Prop Library (swap in real models)**: slots `phone`, `pistol`, `infiltrator`, `intruder_shadow`, `glint`, `envelope`, `car_keys`, `hotel_door`. Drag a prefab into a slot and press Play. Details in `docs/models.md`.
 
 The earlier spy opening (Director walks in, TV briefing) is superseded by this story. Its scene is no longer built by Setup All; its code is still in `Scripts/Story` (OpeningSequence, BriefingBoard) until Tim approves removing it.
