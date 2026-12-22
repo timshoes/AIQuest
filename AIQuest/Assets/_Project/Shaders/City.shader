@@ -6,7 +6,8 @@
 // Per vertex: colour (base), uv0 = facade coordinates in metres (along, up),
 // uv1.x = building seed, uv1.y = kind: 0 plain (roofs), 1 tower facade with windows,
 // 2 neon sign (emissive, flickers), 3 red aviation beacon (blinks), 4 road (lanes, street-light pools),
-// 5 pavement / plaza.
+// 5 pavement / plaza, 6 garage floor (bay lines), 7 fluorescent strip (garage ceiling).
+// The garage uses its own material on this shader with a brighter _Ambient and a darker haze.
 Shader "Ri/City"
 {
     Properties
@@ -17,6 +18,7 @@ Shader "Ri/City"
         _WindowWarm ("Window Warm", Color) = (1.0, 0.78, 0.5, 1)
         _WindowCool ("Window Cool", Color) = (0.72, 0.86, 1.0, 1)
         _StreetLight ("Street Light", Color) = (1.0, 0.72, 0.4, 1)
+        _Ambient ("Ambient", Color) = (0.16, 0.16, 0.24, 1)
     }
     SubShader
     {
@@ -43,6 +45,7 @@ Shader "Ri/City"
                 half4 _WindowWarm;
                 half4 _WindowCool;
                 half4 _StreetLight;
+                half4 _Ambient;
             CBUFFER_END
 
             struct Attributes
@@ -116,7 +119,7 @@ Shader "Ri/City"
                 // Night lighting: dim moonlight, sky ambient, warm glow from the streets on the lower floors.
                 float3 moon = normalize(_MoonDir.xyz);
                 float ndl = saturate(dot(n, moon));
-                half3 ambient = half3(0.16, 0.16, 0.24) * (0.6 + 0.4 * saturate(n.y));
+                half3 ambient = _Ambient.rgb * (0.6 + 0.4 * saturate(n.y));
                 half3 col = base * (ambient + ndl * half3(0.22, 0.24, 0.32));
 
                 if (kind < 0.5)            // plain: roofs, ledges
@@ -151,10 +154,23 @@ Shader "Ri/City"
                     float pool = exp(-(along * along) * 140.0) * exp(-(across - 6.4) * (across - 6.4) * 0.12);
                     col += _StreetLight.rgb * pool * 0.55;
                 }
-                else                        // pavement / plaza
+                else if (kind < 5.5)       // pavement / plaza
                 {
                     float along = frac(input.uv0.x / 22.0) - 0.5;
                     col += _StreetLight.rgb * exp(-(along * along) * 120.0) * 0.25;
+                }
+                else if (kind < 6.5)       // garage floor: parking bays 2.6 m wide, pools under the strip lights
+                {
+                    float bay = step(frac(input.uv0.x / 2.6), 0.03) * step(frac(input.uv0.y / 16.0), 0.34);
+                    float stain = hash(float3(floor(input.uv0 * 0.7), 4.0)) * 0.08;
+                    float2 c = frac(input.uv0 / float2(5.2, 8.0)) - 0.5;
+                    float pool = exp(-dot(c, c) * 9.0);
+                    col = base * (ambient + pool * 0.45 - stain) + half3(0.75, 0.72, 0.5) * bay * 0.5;
+                }
+                else                        // fluorescent strip
+                {
+                    float flick = 0.85 + 0.15 * step(0.02, hash(float3(seed, floor(_Time.y * 12.0), 2.0)));
+                    col = base * 1.4 * flick;
                 }
 
                 float dist = length(input.posWS - GetCameraPositionWS());

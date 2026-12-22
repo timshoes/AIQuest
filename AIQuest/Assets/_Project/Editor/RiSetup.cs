@@ -48,7 +48,7 @@ namespace Ri.AIQuest.EditorTools
         const string BuildDir = "../Builds";
         public const string PackageId = "com.ruscellaimmersive.aiquest";
         /// <summary>Printed by Setup All and every build so Tim can see which script version Unity is running.</summary>
-        public const string ScriptVersion = "2026-12-22 v8 (Tokyo hotel: glass walls, city, envelope, car key)";
+        public const string ScriptVersion = "2026-12-22 v9 (garage and car; test rooms)";
         const string OpenXRSettingsPath = "Assets/XR/Settings/OpenXR Package Settings.asset";
 
         // ------------------------------------------------------------------ menu + batch entry points
@@ -469,6 +469,7 @@ namespace Ri.AIQuest.EditorTools
             props.Paper = mats["Paper"]; props.Accent = mats["Accent"]; props.Shadow = mats["Shadow"];
             props.Glint = mats["Glint"]; props.Tactical = mats["Tactical"]; props.Visor = mats["Visor"];
             props.Screen = mats["Screen"];
+            props.Paint = mats["CarPaint"];
 
             // Input: hands and controllers, pointer for buttons.
             var grab = new GameObject("Grab Input").AddComponent<GrabInput>();
@@ -542,6 +543,7 @@ namespace Ri.AIQuest.EditorTools
             city.GlowMaterial = mats["CityGlow"];
             city.GlassMaterial = mats["Glass"];
             city.FrameMaterial = mats["WindowFrame"];
+            city.GarageMaterial = mats["Garage"];
             city.Breacher = breacher;
             var tokyo = new GameObject("SPAI Tokyo").AddComponent<TokyoSequence>();
             tokyo.transform.SetParent(roomRoot, false);
@@ -551,6 +553,7 @@ namespace Ri.AIQuest.EditorTools
             tokyo.City = city;
             tokyo.Gun = gun;
             tokyo.Infiltration = infiltration;
+            tokyo.BandMaterial = mats["Spark"];
             seq.Tokyo = tokyo;
 
             EditorSceneManager.SaveScene(scene, HomeAttackScenePath);
@@ -635,6 +638,7 @@ namespace Ri.AIQuest.EditorTools
             ("glint", "Small sparkle that marks the hidden weapon."),
             ("envelope", "Tokyo: envelope slid under the door. Lying flat, face up (+Y), about 23 x 12 cm. Optional child named Flap (hinged at its +Z edge)."),
             ("car_keys", "Tokyo: car key fob and key, about 9 cm, button up (+Y). Optional child named Button."),
+            ("open_car", "Garage: open-top car built around the player's seat. Pivot = driver's seat on the floor, facing +Z, driver on the right. Optional children StartButton and Headlight."),
             ("hotel_door", "Tokyo: hotel door used when the room has no mapped door. 0.95 x 2.1 m, pivot at the bottom centre, facing +Z into the room."),
         };
 
@@ -659,6 +663,42 @@ namespace Ri.AIQuest.EditorTools
             EditorUtility.SetDirty(lib);
             return lib;
         }
+
+        // ------------------------------------------------------------------ test rooms (Editor)
+
+        // Simulated rooms in StreamingAssets/rooms/, picked for the next Play in the Editor.
+        static readonly (string file, string menu)[] TestRooms =
+        {
+            ("sim_livingroom.json", "Living Room (default)"),
+            ("sim_bedroom_small.json", "Small Bedroom"),
+            ("sim_lshape.json", "L-Shaped Room"),
+            ("sim_sparse.json", "Nearly Empty Room"),
+            ("sim_openplan.json", "Open Plan (two walls)"),
+        };
+
+        static void PickRoom(int i)
+        {
+            EditorPrefs.SetString(SimRoomProvider.EditorRoomKey, TestRooms[i].file);
+            Debug.Log($"[Setup] simulated room for the next Play: {TestRooms[i].menu} ({TestRooms[i].file})");
+        }
+
+        static bool RoomIs(int i)
+        {
+            string cur = EditorPrefs.GetString(SimRoomProvider.EditorRoomKey, TestRooms[0].file);
+            Menu.SetChecked("AIQuest/Simulated Room/" + TestRooms[i].menu, cur == TestRooms[i].file);
+            return true;
+        }
+
+        [MenuItem("AIQuest/Simulated Room/Living Room (default)")] static void Room0() => PickRoom(0);
+        [MenuItem("AIQuest/Simulated Room/Living Room (default)", true)] static bool Room0Check() => RoomIs(0);
+        [MenuItem("AIQuest/Simulated Room/Small Bedroom")] static void Room1() => PickRoom(1);
+        [MenuItem("AIQuest/Simulated Room/Small Bedroom", true)] static bool Room1Check() => RoomIs(1);
+        [MenuItem("AIQuest/Simulated Room/L-Shaped Room")] static void Room2() => PickRoom(2);
+        [MenuItem("AIQuest/Simulated Room/L-Shaped Room", true)] static bool Room2Check() => RoomIs(2);
+        [MenuItem("AIQuest/Simulated Room/Nearly Empty Room")] static void Room3() => PickRoom(3);
+        [MenuItem("AIQuest/Simulated Room/Nearly Empty Room", true)] static bool Room3Check() => RoomIs(3);
+        [MenuItem("AIQuest/Simulated Room/Open Plan (two walls)")] static void Room4() => PickRoom(4);
+        [MenuItem("AIQuest/Simulated Room/Open Plan (two walls)", true)] static bool Room4Check() => RoomIs(4);
 
         [MenuItem("AIQuest/Select Prop Library (swap in real models)")]
         public static void SelectPropLibrary()
@@ -732,6 +772,8 @@ namespace Ri.AIQuest.EditorTools
                 ["NightSky"] = Mat("TokyoNightSky", nightSky, Color.white),
                 ["CityGlow"] = Mat("TokyoCityGlow", soft, new Color(1f, 1f, 1f, 1f)),
                 ["Glass"] = Mat("HotelGlass", glass, new Color(0.55f, 0.7f, 0.8f, 0.07f)),
+                ["Garage"] = Mat("TokyoGarage", city, Color.white),
+                ["CarPaint"] = Mat("CarPaint", lit, new Color(0.05f, 0.09f, 0.2f), 0.85f),
             };
             ConfigureHomeAttackMaterials(m);
             if (m["Shadow"].HasProperty("_EdgeColor")) m["Shadow"].SetColor("_EdgeColor", new Color(0.05f, 0.05f, 0.08f, 0.6f));
@@ -761,6 +803,9 @@ namespace Ri.AIQuest.EditorTools
             F("CityGlow", "_SrcBlend", (float)BlendMode.SrcAlpha); F("CityGlow", "_DstBlend", (float)BlendMode.One);
             F("CityGlow", "_Noise", 0f); F("CityGlow", "_Softness", 0.6f); F("CityGlow", "_StencilComp", (float)CompareFunction.Equal);
             m["CityGlow"].renderQueue = 3000;
+            // The garage: same shader as the city, lit by strip lights, dark haze.
+            C("Garage", "_Ambient", new Color(0.5f, 0.52f, 0.55f)); C("Garage", "_FogColor", new Color(0.05f, 0.05f, 0.06f)); F("Garage", "_FogDensity", 0.03f);
+            EditorUtility.SetDirty(m["Garage"]);
             foreach (var key in new[] { "BreachMask", "BreachEdge", "Smoke", "Spark", "Fade", "CityGlow" }) EditorUtility.SetDirty(m[key]);
         }
 

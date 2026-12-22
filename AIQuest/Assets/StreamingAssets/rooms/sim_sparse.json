@@ -1,0 +1,153 @@
+{
+ "source": "sim_sparse",
+ "simulated": true,
+ "entities": [
+  {
+   "id": "floor",
+   "label": "FLOOR",
+   "shape": "polygon",
+   "center": {
+    "x": 0,
+    "y": 0,
+    "z": 1.0
+   },
+   "rotation": {
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 1
+   },
+   "size": {
+    "x": 4.0,
+    "y": 4.0,
+    "z": 0
+   }
+  },
+  {
+   "id": "ceiling",
+   "label": "CEILING",
+   "shape": "polygon",
+   "center": {
+    "x": 0,
+    "y": 2.5,
+    "z": 1.0
+   },
+   "rotation": {
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 1
+   },
+   "size": {
+    "x": 4.0,
+    "y": 4.0,
+    "z": 0
+   }
+  },
+  {
+   "id": "wall_0",
+   "label": "WALL",
+   "shape": "plane",
+   "center": {
+    "x": 0,
+    "y": 1.25,
+    "z": 3.0
+   },
+   "rotation": {
+    "x": 0,
+    "y": 1,
+    "z": 0,
+    "w": 0
+   },
+   "size": {
+    "x": 4.0,
+    "y": 2.5,
+    "z": 0
+   }
+  },
+  {
+   "id": "wall_1",
+   "label": "WALL",
+   "shape": "plane",
+   "center": {
+    "x": 0,
+    "y": 1.25,
+    "z": -1.0
+   },
+   "rotation": {
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 1
+   },
+   "size": {
+    "x": 4.0,
+    "y": 2.5,
+    "z": 0
+   }
+  },
+  {
+   "id": "wall_2",
+   "label": "WALL",
+   "shape": "plane",
+   "center": {
+    "x": -2.0,
+    "y": 1.25,
+    "z": 1.0
+   },
+   "rotation": {
+    "x": 0,
+    "y": 0.707107,
+    "z": 0,
+    "w": 0.707107
+   },
+   "size": {
+    "x": 4.0,
+    "y": 2.5,
+    "z": 0
+   }
+  },
+  {
+   "id": "wall_3",
+   "label": "WALL",
+   "shape": "plane",
+   "center": {
+    "x": 2.0,
+    "y": 1.25,
+    "z": 1.0
+   },
+   "rotation": {
+    "x": 0,
+    "y": -0.707107,
+    "z": 0,
+    "w": 0.707107
+   },
+   "size": {
+    "x": 4.0,
+    "y": 2.5,
+    "z": 0
+   }
+  },
+  {
+   "id": "chair",
+   "label": "CHAIR",
+   "shape": "box",
+   "center": {
+    "x": 1.4,
+    "y": 0.45,
+    "z": 2.4
+   },
+   "rotation": {
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 1
+   },
+   "size": {
+    "x": 0.5,
+    "y": 0.9,
+    "z": 0.5
+   }
+  }
+ ]
+}

@@ -84,17 +84,19 @@ namespace Ri.AIQuest.Story
             if (Tokyo != null) Tokyo.Begin(_phone);
         }
 
-        /// <summary>Editor only: T jumps straight to Tokyo from any point of the home attack.</summary>
+        /// <summary>Editor only: T jumps straight to Tokyo, G straight to the Tokyo garage, from any point of the home attack.</summary>
         void Update()
         {
-            if (XRRig.XRActive || Keyboard.current == null || !Keyboard.current.tKey.wasPressedThisFrame) return;
+            if (XRRig.XRActive || Keyboard.current == null) return;
+            bool toTokyo = Keyboard.current.tKey.wasPressedThisFrame, toGarage = Keyboard.current.gKey.wasPressedThisFrame;
+            if (!toTokyo && !toGarage) return;
             if (Tokyo == null || Tokyo.Running || Room == null) return;
-            Debug.Log($"{Tag} Editor shortcut T: skipping to Tokyo from '{State}'");
+            Debug.Log($"{Tag} Editor shortcut {(toGarage ? "G" : "T")}: skipping to {(toGarage ? "the Tokyo garage" : "Tokyo")} from '{State}'");
             StopAllCoroutines();
             if (Panel != null) Panel.Hide();
             if (_phone != null) { _phone.Ring(false); _phone.ClearButtons(); }
             SetState("skipped to Tokyo");
-            Tokyo.Begin(_phone);
+            Tokyo.Begin(_phone, toGarage);
         }
 
         void SetState(string s)

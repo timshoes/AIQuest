@@ -22,6 +22,7 @@ namespace Ri.AIQuest.Story
         public Material Tactical;    // URP Lit, infiltrator gear
         public Material Visor;       // URP Unlit, infiltrator visor (tinted brighter when winding up)
         public Material Screen;      // URP Lit, glossy black phone glass
+        public Material Paint;       // URP Lit, the open-top car's paint
 
         /// <summary>Spawn the object for <paramref name="key"/> under <paramref name="parent"/> (local space).</summary>
         public GameObject Spawn(string key, Transform parent, Vector3 localPos, Quaternion localRot, bool pickable = false)
@@ -122,6 +123,24 @@ namespace Ri.AIQuest.Story
                     Part(m, PrimitiveType.Cube, Accent, new Vector3(0.36f, 1.12f, 0.035f), new Vector3(0.012f, 0.012f, 0.01f)); // key-card light
                     Part(m, PrimitiveType.Cube, Glint, new Vector3(0f, 1.6f, 0.03f), new Vector3(0.1f, 0.04f, 0.005f));        // room number plate
                     break;
+                case "open_car":   // open-top car built around the player's seat: pivot = driver's seat on the floor, facing +Z, driver on the right (Japan)
+                {
+                    var paint = Paint != null ? Paint : Accent;
+                    Part(m, PrimitiveType.Cube, paint, new Vector3(-1.32f, 0.5f, 0f), new Vector3(0.1f, 0.62f, 3.4f));          // left side
+                    Part(m, PrimitiveType.Cube, paint, new Vector3(0.52f, 0.5f, 0f), new Vector3(0.1f, 0.62f, 3.4f));           // right side (driver's door)
+                    Part(m, PrimitiveType.Cube, paint, new Vector3(-0.4f, 0.6f, 1.65f), new Vector3(1.94f, 0.5f, 1.5f));         // bonnet
+                    Part(m, PrimitiveType.Cube, paint, new Vector3(-0.4f, 0.58f, -1.4f), new Vector3(1.94f, 0.55f, 1.2f));        // rear deck
+                    Part(m, PrimitiveType.Cube, Dark, new Vector3(-0.4f, 0.78f, 0.78f), new Vector3(1.75f, 0.2f, 0.25f));        // dashboard
+                    Part(m, PrimitiveType.Cube, Dark, new Vector3(-0.4f, 1.0f, 0.92f), new Vector3(1.8f, 0.3f, 0.02f), Quaternion.Euler(-25f, 0f, 0f));   // low windscreen
+                    Part(m, PrimitiveType.Cylinder, Dark, new Vector3(0f, 0.92f, 0.55f), new Vector3(0.36f, 0.012f, 0.36f), Quaternion.Euler(-65f, 0f, 0f)).name = "Wheel";
+                    Part(m, PrimitiveType.Cylinder, Accent, new Vector3(0.28f, 0.9f, 0.7f), new Vector3(0.04f, 0.01f, 0.04f), Quaternion.Euler(-60f, 0f, 0f)).name = "StartButton";
+                    foreach (var x in new[] { -1.3f, 0.5f })
+                        foreach (var z in new[] { -1.35f, 1.55f })
+                            Part(m, PrimitiveType.Cylinder, Dark, new Vector3(x, 0.33f, z), new Vector3(0.66f, 0.12f, 0.66f), Quaternion.Euler(0f, 0f, 90f));   // wheels
+                    Part(m, PrimitiveType.Sphere, Glint, new Vector3(-1.1f, 0.62f, 2.42f), new Vector3(0.18f, 0.12f, 0.05f)).name = "Headlight";
+                    Part(m, PrimitiveType.Sphere, Glint, new Vector3(0.3f, 0.62f, 2.42f), new Vector3(0.18f, 0.12f, 0.05f)).name = "Headlight";
+                    break;
+                }
                 case "glint":
                     Part(m, PrimitiveType.Sphere, Glint, new Vector3(0f, 0.03f, 0f), Vector3.one * 0.03f);
                     break;

@@ -70,6 +70,23 @@ namespace Ri.AIQuest.Combat
             if (SwingClip == null) SwingClip = ProceduralSfx.Punch();
         }
 
+        /// <summary>Floor area minus what furniture stands on (from the FLOOR entity, else the wall extents).</summary>
+        static float ClearFloor(RoomModel room)
+        {
+            var floor = room.WithLabel("FLOOR").FirstOrDefault();
+            float area;
+            if (floor != null && floor.size.x > 0f) area = floor.size.x * Mathf.Max(floor.size.y, floor.size.z);
+            else
+            {
+                var walls = room.WithLabel("WALL").ToList();
+                if (walls.Count == 0) return 16f;
+                float minX = walls.Min(w => w.center.x), maxX = walls.Max(w => w.center.x);
+                float minZ = walls.Min(w => w.center.z), maxZ = walls.Max(w => w.center.z);
+                area = Mathf.Max(1f, maxX - minX) * Mathf.Max(1f, maxZ - minZ);
+            }
+            return area - room.Furniture.Sum(f => f.Footprint);
+        }
+
         /// <summary>Removes everyone still standing (used when the Editor skips ahead to Tokyo).</summary>
         public void Abort()
         {
@@ -82,16 +99,21 @@ namespace Ri.AIQuest.Combat
         public IEnumerator Run(RoomModel room)
         {
             _room = room;
-            Debug.Log($"{Tag} infiltration: {Waves.Length} waves, {Total} infiltrators, max {MaxStanding} standing");
+            // Room size rule (brief 3.3): a small room (under about 4 m2 of clear floor) gets at most
+            // two standing at once and no hand-to-hand; the total stays the same.
+            float clear = ClearFloor(room);
+            bool small = clear < 4f;
+            int maxStanding = small ? Mathf.Min(2, MaxStanding) : MaxStanding;
+            Debug.Log($"{Tag} infiltration: {Waves.Length} waves, {Total} infiltrators, max {maxStanding} standing; clear floor {clear:F1} m2{(small ? " (small room: no hand-to-hand)" : "")}");
             for (int w = 0; w < Waves.Length; w++)
             {
                 var wave = Waves[w];
                 Debug.Log($"{Tag} wave {w + 1}: {wave.Count} through {string.Join(", ", wave.Entrances)}");
                 for (int i = 0; i < wave.Count; i++)
                 {
-                    while (_alive.Count >= MaxStanding) yield return null;
+                    while (_alive.Count >= maxStanding) yield return null;
                     string kind = wave.Entrances[i % wave.Entrances.Length];
-                    bool melee = i >= wave.Count - wave.Melee;
+                    bool melee = !small && i >= wave.Count - wave.Melee;
                     yield return SpawnThrough(kind, melee ? "melee" : "gunner");
                     yield return new WaitForSeconds(SpawnGap);
                 }
@@ -110,10 +132,15 @@ namespace Ri.AIQuest.Combat
                 if (!TryEntrance("breach", player, out outside, out inside, out how) &&
                     !TryEntrance("furniture", player, out outside, out inside, out how))
                 {
-                    Debug.LogWarning($"{Tag} no entrance for '{kind}': skipping one infiltrator");
-                    Defeated++;
-                    Progress?.Invoke(Defeated, Total);
-                    yield break;
+                    // Nothing to come through or hide behind (an open room with no walls mapped):
+                    // walk in from the edge of the mapped floor, in front of the player.
+                    Vector3 fwd = RoomGeometry.DirOr(transform.InverseTransformDirection(Camera.main != null ? Camera.main.transform.forward : Vector3.forward), Vector3.forward);
+                    Vector3 side = Vector3.Cross(Vector3.up, fwd) * UnityEngine.Random.Range(-1.5f, 1.5f);
+                    Vector3 feet = new Vector3(player.x, _room.FloorY, player.z);
+                    outside = feet + fwd * 5f + side;
+                    inside = feet + fwd * 2.6f + side * 0.6f;
+                    how = "floor-edge";
+                    Debug.LogWarning($"{Tag} no entrance for '{kind}': coming in from the edge of the mapped floor");
                 }
             }
             if (how == "window-new") { PlayAt(GlassClip, inside, 1f); yield return new WaitForSeconds(0.25f); }
