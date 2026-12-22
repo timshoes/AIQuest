@@ -1,7 +1,7 @@
 # AIQuest (working title VR Adventure) — Project Brief & Build Plan
 
 **Ruscella Immersive (Ri) · Creative Director: Tim Howes**
-**Version 1.4 · 22 Dec 2026 · One fixed spy story: home attack, Tokyo by evening, car, mansion, the AI in the safe (supersedes v1.3; working game name "SPAI", not final)**
+**Version 1.5 · 22 Dec 2026 · Guiding principle added; one fixed spy story: home attack, Tokyo by evening, car, mansion, the AI in the safe (supersedes v1.4; working game name "SPAI", not final)**
 **Target: PICO Space Program hackathon, Unity track — submit by 29 Jan 2027 (hard deadline 1 Feb 2027, 12:00 Pacific)**
 
 > This file is the source of truth. The full staging, model list and images are in the design doc: https://claude.ai/artifact/YEVH3YS3MRqNNxjJHu9rcY. Record changes in §9.
@@ -17,7 +17,24 @@
 
 ---
 
-## 1. The product in one paragraph
+## 1. The vision and the product
+
+### The guiding principle
+
+**SPAI is a mind game.** The player is the same person they were before they put the headset on. They don't become James Bond, but they face the challenges he faces, and they come out feeling more capable and competent than when they went in.
+
+Check every scene, puzzle, line and feature against this:
+
+- **The player stays themselves.** No spy name, no invented past. It starts and ends in their own home, and characters speak to them as an ordinary person pulled into this.
+- **Realism serves focus.** It is there so the player can concentrate on the task at hand.
+- **Changes of place tie the player to the story.** Each new environment has a reason in the plot.
+- **Challenges need critical and logical thinking.** The game never solves a problem for the player.
+- **Characters give clues through their words and their demeanor.** Reading people is part of the game.
+- **The player has real choices.** There should be more than one way to solve a problem, and the phone is used sparingly, for twists and triggers. It never directs the player step by step.
+
+The current build and the steps below still use the phone to give directions. The replacements are proposed in the ideas list and await Tim's pick: https://claude.ai/artifact/BYWHfFbX1P1jz1yEEfvAKg
+
+### The product in one paragraph
 
 You put on the headset and see your own room. A phone rings on your real table. An unlisted contact has written two words: *Take cover.* Someone runs past the window. Three beeps, and the far wall of your home blows open. Ten infiltrators come through the hole, the windows and the doorways, hidden by your real walls and furniture until they step clear. Your controller is the gun. When the smoke thins, the phone buzzes: *Are you alive?* Then a ticket: *Get to Tokyo.* You tap it, and your living room is a hotel room 25 floors above the city. A car key slides under the door. The car is waiting around your own chair, and a dark tunnel later you are at a mansion at night, guarded by the same masked crew. You search it room by room, work out a code, and open the basement safe. Inside is SPAI, an AI that has been waiting for you. **It has to feel like it is really happening, in your own home.**
 
@@ -409,6 +426,8 @@ Each week ends with a **checkpoint**: Claude Code builds, deploys and captures l
 | 2026-12-22 | Keep the Director's text after the fight live as well (proposed, in review with this version) | The Frontier Models prize needs AI inside the app; this covers us if the mansion is cut |
 | 2026-12-22 | Realistic look with a few Tripo models, replacing "stylised, from primitives" | Tim's direction |
 | 2026-12-22 | Phone = dossier and ticket; controller = gun; hands for the phone | Tim: fewer elements, more action |
+| 2026-12-22 | Guiding principle: SPAI is a mind game; the player stays themselves, faces a spy's challenges, and leaves feeling more capable (§1) | Tim's vision for the whole game |
+| 2026-12-22 | The phone no longer directs the player step by step; it is used sparingly, for twists and triggers. What replaces each message is still to be picked | Tim: the player should feel free to solve things their own way |
 | *week 0* | One project / two targets **or** PICO-first | Spike C result |
 | *week 0* | Speech-to-text and text-to-speech provider | Spike D + latency test |
 | 2026-12-22 | Submission deadline confirmed: 1 Feb 2027, 12:00 Pacific | Official rules |
