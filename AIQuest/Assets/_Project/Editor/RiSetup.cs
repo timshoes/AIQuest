@@ -48,7 +48,7 @@ namespace Ri.AIQuest.EditorTools
         const string BuildDir = "../Builds";
         public const string PackageId = "com.ruscellaimmersive.aiquest";
         /// <summary>Printed by Setup All and every build so Tim can see which script version Unity is running.</summary>
-        public const string ScriptVersion = "2026-12-22 v11 (mansion: front door and study)";
+        public const string ScriptVersion = "2026-12-22 v12 (the whole mansion, SPAI, home)";
         const string OpenXRSettingsPath = "Assets/XR/Settings/OpenXR Package Settings.asset";
 
         // ------------------------------------------------------------------ menu + batch entry points
@@ -576,6 +576,12 @@ namespace Ri.AIQuest.EditorTools
             mansion.Views = views;
             mansion.SheetMaterial = mats["DustSheet"];
             mansion.GlowMaterial = mats["Glint"];
+            mansion.HaloMaterial = mats["Spark"];
+            mansion.Gun = gun;
+            mansion.RightHand = rightHand;
+            mansion.Guards = infiltration;
+            mansion.Player = health;
+            mansion.Panel = panel;
             tokyo.Mansion = mansion;
             seq.Mansion = mansion;
 
@@ -663,6 +669,9 @@ namespace Ri.AIQuest.EditorTools
             ("car_keys", "Tokyo: car key fob and key, about 9 cm, button up (+Y). Optional child named Button."),
             ("mansion_door", "Mansion: door on a wall, 1.0 x 2.1 m (scaled to the data's size). Pivot at the bottom centre, facing +Z into the room. Child Handle (touch or click to open)."),
             ("wall_clock", "Mansion study: wall clock, 35 cm across. Pivot at the centre of the face, facing +Z. Children HourHand and MinuteHand, turning about Z, pointing at 12 when unrotated."),
+            ("painting", "Mansion gallery: the crooked painting, 60 x 45 cm. Pivot at its centre, facing +Z."),
+            ("safe", "Mansion basement: wall safe, 50 x 50 cm. Pivot at its centre, facing +Z. Child Door with its pivot on the +X hinge; Door child Dial turning about Z, pointer up when unrotated."),
+            ("home_plan", "Mansion basement: a blank sheet of paper, 60 x 45 cm. Pivot at its centre, facing +Z. The story draws the player's room on it."),
             ("letter", "Mansion study: a letter lying flat, about 15 x 21 cm, top toward +Z. The story writes the text on it."),
             ("open_car", "Garage: open-top car built around the player's seat. Pivot = driver's seat on the floor, facing +Z, driver on the right. Optional children StartButton and Headlight."),
             ("hotel_door", "Tokyo: hotel door used when the room has no mapped door. 0.95 x 2.1 m, pivot at the bottom centre, facing +Z into the room."),

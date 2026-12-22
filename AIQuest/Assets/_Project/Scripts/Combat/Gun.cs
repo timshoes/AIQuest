@@ -60,7 +60,8 @@ namespace Ri.AIQuest.Combat
             foreach (var t in found) if (t.name == "Muzzle") _muzzle = t;
             if (_muzzle == null) _muzzle = gunModel.transform;
 
-            _line = gameObject.AddComponent<LineRenderer>();
+            _line = GetComponent<LineRenderer>();
+            if (_line == null) _line = gameObject.AddComponent<LineRenderer>();   // only one allowed: arming twice reuses it
             _line.positionCount = 2;
             _line.widthMultiplier = 0.008f;
             _line.sharedMaterial = TracerMaterial;
@@ -70,6 +71,17 @@ namespace Ri.AIQuest.Combat
             _line.endColor = new Color(1f, 0.85f, 0.5f, 0f);
             Armed = true;
             Debug.Log($"{Tag} armed ({(xr ? "right controller" : "Editor camera")})");
+        }
+
+        /// <summary>Take the holstered gun out again. False if there never was one (Editor skips): arm a new one.</summary>
+        public bool Draw()
+        {
+            if (Armed) return true;
+            if (_model == null) return false;
+            _model.SetActive(true);
+            Armed = true;
+            Debug.Log($"{Tag} drawn");
+            return true;
         }
 
         /// <summary>Put the gun away (Tokyo: it travels in the case). The controller is a hand again.</summary>

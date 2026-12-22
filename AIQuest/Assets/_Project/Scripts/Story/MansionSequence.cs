@@ -20,11 +20,13 @@ namespace Ri.AIQuest.Story
     ///
     ///   26 front door: headlights on a tall door in a real wall; touch the handle
     ///   27 study: moonlit garden window, the letter (the order) and a stopped clock at 7:00
-    ///   28 gallery, 29 basement and the safe, 30 SPAI: next checkpoints
+    ///   28 gallery: four guards, then the crooked painting (MansionSequence.Rooms.cs)
+    ///   29 basement: a plan of the player's home and the safe (MansionSequence.Rooms.cs, SafeDial.cs)
+    ///   30 SPAI, the choice, home and the title (MansionSequence.Spai.cs)
     ///
     /// Sizes and timings are starting values [UNVERIFIED].
     /// </summary>
-    public class MansionSequence : MonoBehaviour
+    public partial class MansionSequence : MonoBehaviour
     {
         const string Tag = "[Mansion]";
 
@@ -34,7 +36,13 @@ namespace Ri.AIQuest.Story
         public WallBreacher Breacher;
         public MansionViews Views;
         public Material SheetMaterial;      // URP Lit, dust sheets (tinted)
-        public Material GlowMaterial;       // URP Unlit (Glint), light under the door
+        public Material GlowMaterial;       // URP Unlit (Glint): light under the door, SPAI's core
+        public Material HaloMaterial;       // Ri/SoftParticle additive: SPAI's halo
+        public Gun Gun;
+        public Transform RightHand;
+        public InfiltrationDirector Guards; // the same people as the home attack
+        public PlayerHealth Player;
+        public SpeechPanel Panel;           // SPAI's words
 
         [Header("Story data (swappable)")]
         public string DataFile = "mansion.json";
@@ -67,6 +75,10 @@ namespace Ri.AIQuest.Story
         readonly List<GameObject> _sheets = new List<GameObject>();       // dust sheets, kept until the end
         readonly List<(Vector3 p, float half, RoomEntity wall)> _taken = new List<(Vector3, float, RoomEntity)>();
         Door _exit;
+        (Vector3 centre, Vector3 inward)? _view;                          // this room's view opening, if it has one
+        int _galleryKnockdowns;
+        Transform _safe;
+        Vector3 _safeInward;
 
         // Saved scene lighting, restored at the end.
         Color _oldAmbient;
@@ -129,6 +141,8 @@ namespace Ri.AIQuest.Story
             var order = new[] { "front_door", "study", "gallery", "basement" };
             int from = System.Array.IndexOf(order, _startAt);
             if (from < 0) from = 0;
+            var black = ScreenFx.Instance;
+            if (from > 0 && black != null) yield return black.Fade(0f, 1f, 0.4f);   // Editor skip into a later room
             for (int i = from; i < order.Length; i++)
             {
                 var room = _data.Room(order[i]);
@@ -137,10 +151,12 @@ namespace Ri.AIQuest.Story
                 {
                     case "front_door": yield return FrontDoor(room); break;
                     case "study": yield return Study(room); break;
-                    default:
-                        SetState($"{room.id}: not built yet (next checkpoint)");
-                        _phone.AddMessage(Contact, "That's as far as this build goes.");
+                    case "gallery": yield return Gallery(room); break;
+                    case "basement":
+                        yield return Basement(room);
+                        yield return Spai();
                         yield break;
+                    default: Debug.LogWarning($"{Tag} unknown room '{room.id}': skipped"); continue;
                 }
                 yield return ChangeRoom(i + 1 < order.Length ? order[i + 1] : "the end");
             }
@@ -185,7 +201,7 @@ namespace Ri.AIQuest.Story
 
             var fx = ScreenFx.Instance;
             if (fx != null) yield return fx.Fade(1f, 0f, 1.5f);
-            _phone.AddMessage(Contact, "The front door. It's open.");
+            if (room.hints.Length > 0) _phone.AddMessage(Contact, room.hints[0]);
             yield return new WaitForSeconds(3f);
             // Engine off, headlights fade: only the phone light now.
             for (float t = 0f; t < 1.5f; t += Time.deltaTime)
@@ -301,10 +317,7 @@ namespace Ri.AIQuest.Story
             else
             {
                 // Nothing fits: stand it in front of the player, facing them.
-                var cam = Camera.main;
-                Vector3 look = cam != null ? transform.InverseTransformDirection(cam.transform.forward) : Vector3.forward;
-                d.Inward = -RoomGeometry.DirOr(RoomGeometry.Flat(look), Vector3.forward);
-                d.Base = new Vector3(player.x, Room.FloorY, player.z) - d.Inward * 1.5f;
+                InFront(player, out d.Base, out d.Inward);
                 Debug.LogWarning($"{Tag} no wall with a clear {w:F1} m stretch for the door: standing it 1.5 m from the player");
             }
             d.Root = Props.Spawn("mansion_door", transform, d.Base, Quaternion.LookRotation(d.Inward));
@@ -314,6 +327,15 @@ namespace Ri.AIQuest.Story
             _taken.Add((d.Base, w * 0.5f + 0.15f, d.Wall));
             if (d.Wall != null) _lastDoorWall = d.Wall;
             return d;
+        }
+
+        /// <summary>No wall fits: a spot on the floor 1.5 m in front of the player, facing them.</summary>
+        void InFront(Vector3 player, out Vector3 at, out Vector3 inward)
+        {
+            var cam = Camera.main;
+            Vector3 look = cam != null ? transform.InverseTransformDirection(cam.transform.forward) : Vector3.forward;
+            inward = -RoomGeometry.DirOr(RoomGeometry.Flat(look), Vector3.forward);
+            at = new Vector3(player.x, Room.FloorY, player.z) - inward * 1.5f;
         }
 
         void Unlock(Door d)
@@ -332,14 +354,23 @@ namespace Ri.AIQuest.Story
 
         IEnumerator WaitForExit(MansionRoom room)
         {
-            ResetHints();
+            // The room's clues are done, so its hints no longer apply: only nudge toward the handle.
+            float waited = 0f;
+            int nudges = 0;
             while (!_exit.Opened)
             {
                 var grab = GrabInput.Instance;
                 if (XRRig.XRActive && grab != null && _exit.Handle != null)
                     for (int i = 0; i < 2; i++)
                         if (Vector3.Distance(grab.Anchor((Hand)i).position, _exit.Handle.position) < 0.08f) _exit.Opened = true;
-                Hints(room);
+                waited += Time.deltaTime;
+                if (nudges < 2 && waited > (nudges == 0 ? _data.hints.first_seconds : _data.hints.second_seconds))
+                {
+                    nudges++;
+                    _hintsUsed++;
+                    _phone.AddMessage(Contact, "The door. Touch the handle.");
+                    Debug.Log($"{Tag} hint: {room.id} door handle");
+                }
                 yield return null;
             }
             Debug.Log($"{Tag} door opened");
@@ -357,6 +388,7 @@ namespace Ri.AIQuest.Story
             _pieces.Clear();
             _taken.Clear();
             _letterText = null;
+            _view = null;
             if (Breacher != null) Breacher.ClearAll();
             if (Views != null) Views.ClearAll();
             Debug.Log($"{Tag} into {to}");
@@ -392,6 +424,7 @@ namespace Ri.AIQuest.Story
             Breacher.Open("glass", c, n, w, h, 1.2f);
             _pieces.Add(Views.Build(room.view, c, n, w, h, Room.FloorY));
             _taken.Add((p, w * 0.5f + 0.1f, wall));
+            _view = (c, n);
             Debug.Log($"{Tag} {room.id}: view '{room.view}' on {wall.id}{(wall.standIn ? " [stand-in]" : "")}, {w:F1} x {h:F1} m");
         }
 
@@ -410,6 +443,7 @@ namespace Ri.AIQuest.Story
             else return null;
             var go = Props.Spawn("wall_clock", transform, p + Vector3.up * centre + n * 0.01f, Quaternion.LookRotation(n));
             go.transform.localScale = Vector3.one * (size / 0.35f);
+            // The face looks along +Z at the viewer, so clockwise is a positive turn about Z.
             // Stopped at the hour on the data ("7:00").
             int hour = 7, minute = 0;
             if (!string.IsNullOrEmpty(piece.shows))
@@ -420,8 +454,8 @@ namespace Ri.AIQuest.Story
             }
             var hh = go.transform.Find("Model/HourHand");
             var mh = go.transform.Find("Model/MinuteHand");
-            if (hh != null) hh.localRotation = Quaternion.Euler(0f, 0f, -((hour % 12) * 30f + minute * 0.5f));
-            if (mh != null) mh.localRotation = Quaternion.Euler(0f, 0f, -minute * 6f);
+            if (hh != null) hh.localRotation = Quaternion.Euler(0f, 0f, (hour % 12) * 30f + minute * 0.5f);
+            if (mh != null) mh.localRotation = Quaternion.Euler(0f, 0f, minute * 6f);
             _pieces.Add(go);
             return go.transform;
         }
@@ -688,9 +722,17 @@ namespace Ri.AIQuest.Story
         public void Restore()
         {
             StopAllCoroutines();
+            CleanUp();
+            Running = false;
+        }
+
+        /// <summary>Everything the mansion added goes away and the scene's light comes back. Safe to call from the running story.</summary>
+        void CleanUp()
+        {
             foreach (var p in _pieces) if (p != null) Destroy(p);
             foreach (var s in _sheets) if (s != null) Destroy(s);
             _pieces.Clear(); _sheets.Clear(); _taken.Clear();
+            _view = null;
             if (Views != null) Views.ClearAll();
             if (_torch != null) Destroy(_torch.gameObject);
             if (_lightingSaved)
@@ -700,7 +742,6 @@ namespace Ri.AIQuest.Story
                 if (_sun != null) { _sun.intensity = _oldSunIntensity; _sun.color = _oldSunColour; }
                 _lightingSaved = false;
             }
-            Running = false;
         }
 
         // ------------------------------------------------------------------ helpers

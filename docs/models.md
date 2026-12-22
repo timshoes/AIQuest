@@ -18,6 +18,9 @@ uses your prefab. Nothing else in the game changes.
 | `mansion_door` | Mansion: every door (front door 1.1 x 2.3 m, inner doors 1.0 x 2.1 m) | 1.0 x 2.1 m, scaled by the story | Pivot at the bottom centre, facing +Z into the room. Child `Handle` |
 | `wall_clock` | Mansion study: the stopped clock | 35 cm across | Pivot at the centre of the face, facing +Z. Children `HourHand` and `MinuteHand` turning about Z, at 12 when unrotated |
 | `letter` | Mansion study: the letter on the main surface | About 15 x 21 cm | Lies flat, top toward +Z. The story writes the words on it |
+| `painting` | Mansion gallery: the crooked painting | 60 x 45 cm | Pivot at the centre of the back, facing +Z. The story tilts it and swings it from its top corner |
+| `safe` | Mansion basement: the wall safe | 50 x 50 cm face | Pivot at the centre of the face, facing +Z. Child `Door`, hinged at its +X edge, with a child `Dial` turning about Z |
+| `home_plan` | Mansion basement: the sheet the player's room is drawn on | 60 x 45 cm | Pivot at the centre, face +Z. The story draws the plan and the red marks |
 
 The Director has no model in this story: it is an unlisted number on the phone.
 

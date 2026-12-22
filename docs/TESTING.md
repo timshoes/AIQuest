@@ -66,7 +66,7 @@ Follow `relay/README.md` to deploy the relay on Netlify, then in Unity choose **
 ## SPAI 01 · Home attack (story steps 3-14) · Editor first
 
 **AIQuest > Setup All** now builds the Room Probe and **SPAI_01_HomeAttack**, and leaves the home attack open. Press Play.
-The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v11`.
+The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v12`.
 
 Editor controls: hold the right mouse button to look, WASD to walk (also to dodge). **Left-click** buttons, the phone and the gun; once armed, left-click fires where the mouse points. **F** punches the nearest infiltrator in reach. Keys 1-2 pick panel answers.
 Headset: grip (or pinch) near the phone picks it up, let go and it goes back to the table. Point the right controller and pull the trigger for buttons, or touch them with the other hand. Once armed, the right trigger fires.
@@ -135,9 +135,32 @@ Same scene. Carries on after the drive. Press **M** at any point of the home att
 | M6 | 27 | The letter's words only appear while the light is on it. Light the letter and the clock for a second each | Each one sends a "[ photo: the letter ]" / "[ photo: the clock ]" to the phone, never the number |
 | M7 | 27 | About every 12 s: footsteps outside the study door and a thin line of light under it | Sound comes from the door |
 | M8 | 27 | After 60 s without finding anything, a hint; after 110 s a clearer one | Log: `[Mansion] hint 1 sent in study` |
-| M9 | 27 | Both clues found: "Good. The gallery is next." Click the door knob | Fade, then the phone says this build stops here (gallery, basement and SPAI come next) |
+| M9 | 27 | Both clues found: click the door knob | Fade to black, then the gallery |
 
 Try M1-M9 in the five test rooms too: the door and the window must never land on the same wall unless the room has only one usable wall (then the window is dropped and the log says so).
+
+## SPAI 01 · Mansion, gallery to the end (story steps 28-30) · Editor first
+
+Same scene. Carries on from the study. Press **K** during the home attack to jump straight to the gallery, or **B** to the basement. All of this is [UNVERIFIED] until Tim plays it.
+
+| # | Story step | What should happen | Pass when |
+|---|---|---|---|
+| L1 | 28 | A long dark hall of paintings opens in one wall. Phone: "Company. Get your gun up." The gun is in your hand again | No room for the hall: the log says so and the guards step out from behind furniture |
+| L2 | 28 | About 3 s later: two guards from the hall, then two more, one from the hall and one fighter from behind furniture. Never more than two standing | Phone counts GUARDS. Small room (under 4 m2 clear): all four are gunners and stay in the hall opening |
+| L3 | 28 | "Clear. The old man hid something in here." One painting hangs crooked. Click it (headset: touch it) | It drops off one nail and swings aside. It can't be moved during the fight |
+| L4 | 28 | Shine the light on the bare wall behind it | A dark red "4" shows; a photo goes to the phone; the door unlocks |
+| L5 | 29 | Click the door knob. Dark, footsteps going down, then the basement: a safe on the wall, a concrete corridor behind another wall, footsteps overhead now and then | The safe is within reach, not behind furniture |
+| L6 | 29 | A plan of YOUR room beside the safe (or lying on the table), readable in the light | Walls and furniture match the room. Exactly ten red crosses, each one countable |
+| L7 | 29 | The safe dial, 1 to 12. Editor: arrow keys or mouse wheel to turn, **Enter** to set a number (or stay on it for 1 s). Headset: grip and twist, or thumbstick, then trigger or hold still | 7, 4, 10 opens the door with a clunk. A wrong code gives a dull thud and the dial spins back |
+| L8 | 30 | A small floating light drifts out of the safe and talks. "Ask me one thing": three questions (keys 1-3 or click) | Log: `spai live` with the relay deployed, `spai canned (reason)` without. Both must play through |
+| L9 | 30 | It tells you who sent the men. Then the choice, with no timer: click the light (headset: hold the phone to it for 1 s) to free it, or press SEND TO DIRECTOR on the phone | Freed: the light flows into the phone. Sent: it goes out |
+| L10 | 30 | Black, then your own room again with the blast hole in its wall and night outside. A last text, then the title SPAI | Try both endings. After an Editor jump the hole is on a clear wall, because no blast happened |
+
+Without the relay SPAI uses its canned lines. For live lines, deploy the relay (`relay/README.md`).
+
+Easy to change in `Assets/StreamingAssets/story/mansion.json`: the code, the dial, hint times, guard waves, sizes and heights, the letter and all of SPAI's lines. If you change the code, change the clues to match: `shows` on the clock, `hides` on the painting, `marks` on the plan.
+
+Log lines: `[Mansion]`, `[RoomPlan]`, `[Combat]`, `[Relay]`.
 
 ## Test rooms (does it work in other rooms?)
 
@@ -155,6 +178,6 @@ Every room logs `[RoomPlan]` lines first: room size (small, standard, large), ea
 
 ### Swapping in real models (Tripo or anything else)
 
-**AIQuest > Select Prop Library (swap in real models)**: slots `phone`, `pistol`, `infiltrator`, `intruder_shadow`, `glint`, `envelope`, `car_keys`, `hotel_door`, `open_car`, `mansion_door`, `wall_clock`, `letter`. Drag a prefab into a slot and press Play. Details in `docs/models.md`.
+**AIQuest > Select Prop Library (swap in real models)**: slots `phone`, `pistol`, `infiltrator`, `intruder_shadow`, `glint`, `envelope`, `car_keys`, `hotel_door`, `open_car`, `mansion_door`, `wall_clock`, `letter`, `painting`, `safe`, `home_plan`. Drag a prefab into a slot and press Play. Details in `docs/models.md`.
 
 The earlier spy opening (Director walks in, TV briefing) is superseded by this story. Its scene is no longer built by Setup All; its code is still in `Scripts/Story` (OpeningSequence, BriefingBoard) until Tim approves removing it.

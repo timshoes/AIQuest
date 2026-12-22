@@ -8,6 +8,7 @@ the app or in this repo.
 |---|---|---|
 | `POST /api/hello` | Spike D | Room labels in → one in-character line from the Director (Claude Haiku 5.5) + timings |
 | `POST /api/briefing` | week 1 | Opening answers + room labels → mission briefing JSON (Claude Opus 5.6, structured output, falls back to another model on refusal) |
+| `POST /api/spai` | SPAI 01 | Play summary (numbers and furniture labels) in → SPAI's opening and three answers (Claude Opus 5.6, structured output, falls back to another model on refusal). Finishes inside 18 s, because the app gives up at 20 s and uses its canned lines |
 | `POST /api/director` | week 2 | Full MissionPlan JSON |
 | `POST /api/talk` | week 3 | Player audio → STT → Claude → JSON reply → TTS audio |
 

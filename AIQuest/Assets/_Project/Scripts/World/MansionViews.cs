@@ -51,6 +51,11 @@ namespace Ri.AIQuest.World
                     Corridor(mb, floor, width);
                     ambient = new Color(0.2f, 0.2f, 0.21f); fog = new Color(0.02f, 0.02f, 0.02f); fogDensity = 0.15f;
                     break;
+                case "home_night":
+                    HomeNight(mb, floor);
+                    Sky(root);
+                    ambient = new Color(0.2f, 0.24f, 0.38f); fog = new Color(0.04f, 0.05f, 0.1f); fogDensity = 0.02f;
+                    break;
                 default:
                     Debug.LogWarning($"{Tag} unknown view '{view}': nothing built");
                     return root.gameObject;
@@ -126,6 +131,18 @@ namespace Ri.AIQuest.World
             mb.Box(new Vector3(-30f, ground, 38f), new Vector3(30f, ground + 2.4f, 38.5f), stone * 0.8f, 0f, 0f);
             mb.Box(new Vector3(-26f, ground, 46f), new Vector3(-8f, ground + 9f, 54f), new Color(0.15f, 0.15f, 0.17f), 1f, 3.1f);
             mb.Box(new Vector3(10f, ground, 44f), new Vector3(28f, ground + 12f, 52f), new Color(0.15f, 0.15f, 0.17f), 1f, 5.7f);
+        }
+
+        /// <summary>Behind the hole in the player's own wall, at the end: a quiet street at night.</summary>
+        static void HomeNight(TokyoCity.CityMesh mb, float floor)
+        {
+            float ground = floor - 0.25f;
+            mb.Plane(-40f, 0.1f, 40f, 60f, ground, true, new Color(0.12f, 0.17f, 0.12f), 0f, 0f);
+            mb.Plane(-40f, 9f, 40f, 14f, ground + 0.01f, true, new Color(0.2f, 0.2f, 0.22f), 0f, 0f);
+            mb.Box(new Vector3(-40f, ground, 7f), new Vector3(-1.5f, ground + 1.1f, 7.15f), new Color(0.35f, 0.33f, 0.3f), 0f, 0f);
+            mb.Box(new Vector3(1.5f, ground, 7f), new Vector3(40f, ground + 1.1f, 7.15f), new Color(0.35f, 0.33f, 0.3f), 0f, 0f);
+            for (int i = -2; i <= 2; i++)
+                mb.Box(new Vector3(i * 13f - 4.5f, ground, 20f), new Vector3(i * 13f + 4.5f, ground + 6f + (i & 1), 29f), new Color(0.2f, 0.19f, 0.2f), 1f, 2.3f + i);
         }
 
         /// <summary>A long dark hall of paintings, about 12 m deep and up to 3 m wide, with a door at the end.</summary>

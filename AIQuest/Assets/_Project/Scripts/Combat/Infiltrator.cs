@@ -31,6 +31,7 @@ namespace Ri.AIQuest.Combat
 
         public bool Dead { get; private set; }
         public event Action<Infiltrator> Died;
+        public event Action<string> WasHit;       // "gunshot", "headshot" or "punch"
 
         Transform _space;          // room root
         Vector3 _outside, _inside;
@@ -235,6 +236,7 @@ namespace Ri.AIQuest.Combat
         {
             if (Dead) return;
             Health -= damage;
+            WasHit?.Invoke(how);
             _staggerUntil = Time.time + 0.35f;
             if (HitClip != null) _audio.PlayOneShot(HitClip, 1f);
             StartCoroutine(HitFlash());

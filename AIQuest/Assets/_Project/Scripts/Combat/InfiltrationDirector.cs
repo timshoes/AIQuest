@@ -51,6 +51,17 @@ namespace Ri.AIQuest.Combat
         public bool Done { get; private set; }
         public event Action<int, int> Progress;   // defeated, total
 
+        // How the home fight went (SPAI talks about it later). Furniture the attackers hid behind, by label.
+        public int Hits { get; private set; }
+        public int Punches { get; private set; }
+        public float FightSeconds { get; private set; }
+        public readonly List<string> CoverUsed = new List<string>();
+
+        // A side fight (the mansion guards): own entrances and count; never touches the home numbers above.
+        bool _side, _noCover;
+        int _sideDefeated;
+        Dictionary<string, KeyValuePair<Vector3, Vector3>> _custom;   // kind -> outside, inside
+
         RoomModel _room;
         readonly List<Infiltrator> _alive = new List<Infiltrator>();
 
@@ -75,6 +86,8 @@ namespace Ri.AIQuest.Combat
         {
             foreach (var inf in _alive) if (inf != null) Destroy(inf.gameObject);
             _alive.Clear();
+            _side = false;
+            _custom = null;
             Done = true;
             Debug.Log("[Combat] infiltration aborted");
         }
@@ -82,6 +95,7 @@ namespace Ri.AIQuest.Combat
         public IEnumerator Run(RoomModel room)
         {
             _room = room;
+            float started = Time.time;
             // Room size rule (brief 3.3): a small room (under about 4 m2 of clear floor) gets at most
             // two standing at once and no hand-to-hand; the total stays the same.
             float clear = RoomPlan.ClearFloor(room);
@@ -104,7 +118,36 @@ namespace Ri.AIQuest.Combat
                 if (w < Waves.Length - 1) yield return new WaitForSeconds(WaveGap);
             }
             Done = true;
+            FightSeconds = Time.time - started;
             Debug.Log($"{Tag} infiltration over: {Defeated}/{Total} defeated");
+        }
+
+        /// <summary>
+        /// A smaller fight later in the story (the mansion gallery), with the same people and safety rules.
+        /// <paramref name="entrances"/> maps extra entrance names to an outside and an inside point.
+        /// </summary>
+        public IEnumerator Fight(RoomModel room, Wave[] waves, int maxStanding, Dictionary<string, KeyValuePair<Vector3, Vector3>> entrances, bool noCover)
+        {
+            _room = room;
+            _side = true;
+            _noCover = noCover;
+            _sideDefeated = 0;
+            _custom = entrances;
+            _taken.Clear();
+            Debug.Log($"{Tag} side fight: {waves.Sum(w => w.Count)} guards in {waves.Length} waves, max {maxStanding} standing");
+            foreach (var wave in waves)
+            {
+                for (int i = 0; i < wave.Count; i++)
+                {
+                    while (_alive.Count >= maxStanding) yield return null;
+                    yield return SpawnThrough(wave.Entrances[i % wave.Entrances.Length], i >= wave.Count - wave.Melee ? "melee" : "gunner");
+                    yield return new WaitForSeconds(SpawnGap);
+                }
+                while (_alive.Count > 0) yield return null;
+            }
+            Debug.Log($"{Tag} side fight over: {_sideDefeated} down");
+            _side = false;
+            _custom = null;
         }
 
         IEnumerator SpawnThrough(string kind, string role)
@@ -129,7 +172,7 @@ namespace Ri.AIQuest.Combat
             if (how == "window-new") { PlayAt(GlassClip, inside, 1f); yield return new WaitForSeconds(0.25f); }
             if (how == "door-new") { PlayAt(DoorClip, inside, 1f); yield return new WaitForSeconds(0.25f); }
 
-            var cover = role == "gunner" ? PickCover(player) : null;
+            var cover = role == "gunner" && !(_side && _noCover) ? PickCover(player) : null;
             _spawned++;
             var go = Props.Spawn("infiltrator", transform, outside, Quaternion.identity);
             go.name = $"Infiltrator {_spawned} ({role}, via {kind})";
@@ -140,10 +183,12 @@ namespace Ri.AIQuest.Combat
             inf.FireClip = FireClip;
             inf.SwingClip = SwingClip;
             inf.Died += OnDied;
+            if (!_side) inf.WasHit += how => { if (how == "gunshot" || how == "headshot") Hits++; else Punches++; };
+            if (!_side && cover != null && !cover.Cover.standIn && !CoverUsed.Contains(cover.Cover.label)) CoverUsed.Add(cover.Cover.label);
             inf.Init(transform, outside, inside, cover, role);
             _alive.Add(inf);
             if (cover != null) _coverOf[inf] = cover.Hide;
-            Entries.Add(new KeyValuePair<string, Vector3>(how, inside));
+            if (!_side) Entries.Add(new KeyValuePair<string, Vector3>(how, inside));
             Debug.Log($"{Tag} spawned {go.name}{(cover != null ? $", cover {cover.Cover.label}" : "")}; entry {how} at ({inside.x:F2}, {inside.y:F2}, {inside.z:F2})");
         }
 
@@ -151,6 +196,7 @@ namespace Ri.AIQuest.Combat
         {
             _alive.Remove(inf);
             if (_coverOf.TryGetValue(inf, out var hide)) { _taken.Remove(hide); _coverOf.Remove(inf); }
+            if (_side) { _sideDefeated++; return; }
             Defeated++;
             Progress?.Invoke(Defeated, Total);
             Debug.Log($"{Tag} defeated {Defeated}/{Total}");
@@ -171,6 +217,13 @@ namespace Ri.AIQuest.Combat
             outside = inside = Vector3.zero;
             how = kind;
             float floor = _room.FloorY;
+            if (_custom != null && _custom.TryGetValue(kind, out var points))
+            {
+                Vector3 across = Vector3.Cross(Vector3.up, (points.Value - points.Key).normalized) * UnityEngine.Random.Range(-0.35f, 0.35f);
+                outside = points.Key + across;
+                inside = points.Value + across;
+                return true;
+            }
             switch (kind)
             {
                 case "breach":

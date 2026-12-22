@@ -153,6 +153,31 @@ namespace Ri.AIQuest.Story
                     Part(minute, PrimitiveType.Cube, Dark, new Vector3(0f, 0.05f, 0f), new Vector3(0.008f, 0.105f, 0.003f));
                     break;
                 }
+                case "painting":   // hangs on a wall, centre at the pivot, facing +Z, 60 x 45 cm
+                {
+                    Part(m, PrimitiveType.Cube, Wood != null ? Wood : Suit, new Vector3(0f, 0f, 0.02f), new Vector3(0.6f, 0.45f, 0.025f));
+                    Part(m, PrimitiveType.Cube, Paper, new Vector3(0f, 0f, 0.034f), new Vector3(0.5f, 0.35f, 0.004f));
+                    Part(m, PrimitiveType.Cube, Tactical, new Vector3(0f, -0.09f, 0.037f), new Vector3(0.5f, 0.17f, 0.003f));      // dark hills
+                    Part(m, PrimitiveType.Cube, Suit, new Vector3(-0.08f, 0.0f, 0.039f), new Vector3(0.14f, 0.12f, 0.003f));       // the house
+                    Part(m, PrimitiveType.Sphere, Paper, new Vector3(0.15f, 0.1f, 0.036f), new Vector3(0.05f, 0.05f, 0.008f));     // the moon
+                    break;
+                }
+                case "safe":   // on a wall, centre at the pivot, facing +Z, 50 x 50 cm; Door hinged at +X, Dial in its middle
+                {
+                    Part(m, PrimitiveType.Cube, Tactical, new Vector3(0f, 0f, 0.03f), new Vector3(0.5f, 0.5f, 0.06f));
+                    Part(m, PrimitiveType.Cube, Dark, new Vector3(0f, 0f, 0.062f), new Vector3(0.4f, 0.4f, 0.004f));               // the dark inside, seen once open
+                    var door = new GameObject("Door").transform; door.SetParent(m, false); door.localPosition = new Vector3(0.22f, 0f, 0.07f);
+                    Part(door, PrimitiveType.Cube, Tactical, new Vector3(-0.22f, 0f, 0.015f), new Vector3(0.44f, 0.44f, 0.03f));
+                    Part(door, PrimitiveType.Cube, Dark, new Vector3(0f, 0.15f, 0.015f), new Vector3(0.03f, 0.07f, 0.045f));
+                    Part(door, PrimitiveType.Cube, Dark, new Vector3(0f, -0.15f, 0.015f), new Vector3(0.03f, 0.07f, 0.045f));
+                    var dial = new GameObject("Dial").transform; dial.SetParent(door, false); dial.localPosition = new Vector3(-0.22f, 0f, 0.03f);
+                    Part(dial, PrimitiveType.Cylinder, Dark, new Vector3(0f, 0f, 0.02f), new Vector3(0.17f, 0.02f, 0.17f), Quaternion.Euler(90f, 0f, 0f));
+                    Part(dial, PrimitiveType.Cube, Glint, new Vector3(0f, 0.055f, 0.042f), new Vector3(0.01f, 0.05f, 0.004f));     // pointer
+                    break;
+                }
+                case "home_plan":   // a sheet of paper, centre at the pivot, facing +Z, 60 x 45 cm (the story draws the room on it)
+                    Part(m, PrimitiveType.Cube, Paper, new Vector3(0f, 0f, 0.002f), new Vector3(0.6f, 0.45f, 0.003f));
+                    break;
                 case "letter":   // lies flat, top toward +Z, A5-ish (story text is added by the story)
                     Part(m, PrimitiveType.Cube, Paper, new Vector3(0f, 0.001f, 0f), new Vector3(0.15f, 0.002f, 0.21f));
                     break;

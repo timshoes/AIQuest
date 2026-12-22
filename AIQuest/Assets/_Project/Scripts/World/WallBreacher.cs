@@ -37,6 +37,8 @@ namespace Ri.AIQuest.World
         }
 
         public readonly List<Opening> Openings = new List<Opening>();
+        /// <summary>Where the home was blown open. Survives ClearAll: the story comes back to it at the end.</summary>
+        public Opening LastBlast { get; private set; }
         static readonly int OpenId = Shader.PropertyToID("_Open");
         static readonly int ShapeId = Shader.PropertyToID("_Shape");
         static readonly int SeedId = Shader.PropertyToID("_Seed");
@@ -45,7 +47,7 @@ namespace Ri.AIQuest.World
         readonly List<GameObject> _mess = new List<GameObject>();   // debris and smoke, cleared by ClearAll
 
         /// <summary>Cut an opening. <paramref name="centre"/> is on the wall plane; size in metres.</summary>
-        public Opening Open(string kind, Vector3 centre, Vector3 inward, float width, float height, float openSeconds)
+        public Opening Open(string kind, Vector3 centre, Vector3 inward, float width, float height, float openSeconds, bool backdrop = true)
         {
             bool rect = kind != "blast";
             var o = new Opening { Kind = kind, Centre = centre, Inward = inward, Width = width, Height = height };
@@ -67,7 +69,7 @@ namespace Ri.AIQuest.World
             var renderers = new List<Renderer> { mask };
             if (kind != "glass") renderers.Add(Quad("Edge", o.Root.transform, new Vector3(0f, 0f, -0.035f), quad, EdgeMaterial, block));
 
-            if (kind != "window" && kind != "glass")
+            if (backdrop && kind != "window" && kind != "glass")
             {
                 var mat = kind == "door" ? HallMaterial : VoidMaterial;
                 // Behind the wall, facing the room: what you see through the hole.
@@ -99,6 +101,7 @@ namespace Ri.AIQuest.World
         {
             EnsureFloorCollider(floorY);
             var o = Open("blast", centre, inward, width, height, 0.18f);
+            LastBlast = o;
             Vector3 world = transform.TransformPoint(centre + inward * 0.3f);
 
             // One flash, never a strobe.

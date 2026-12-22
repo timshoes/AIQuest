@@ -85,15 +85,17 @@ namespace Ri.AIQuest.Story
             if (Tokyo != null) Tokyo.Begin(_phone);
         }
 
-        /// <summary>Editor only: T jumps straight to Tokyo, G to the Tokyo garage, M to the mansion front door, from any point of the home attack.</summary>
+        /// <summary>Editor only: T jumps straight to Tokyo, G to the Tokyo garage, M, K and B to the mansion's front door, gallery and basement, from any point of the home attack.</summary>
         void Update()
         {
             if (XRRig.XRActive || Keyboard.current == null) return;
             bool toTokyo = Keyboard.current.tKey.wasPressedThisFrame, toGarage = Keyboard.current.gKey.wasPressedThisFrame;
-            bool toMansion = Keyboard.current.mKey.wasPressedThisFrame;
+            var kb = Keyboard.current;
+            string mansionRoom = kb.mKey.wasPressedThisFrame ? "front_door" : kb.kKey.wasPressedThisFrame ? "gallery" : kb.bKey.wasPressedThisFrame ? "basement" : null;
+            bool toMansion = mansionRoom != null;
             if (toMansion && Mansion != null && !Mansion.Running && Room != null)
             {
-                Debug.Log($"{Tag} Editor shortcut M: skipping to the mansion front door from '{State}'");
+                Debug.Log($"{Tag} Editor shortcut: skipping to the mansion ({mansionRoom}) from '{State}'");
                 StopAllCoroutines();
                 if (Panel != null) Panel.Hide();
                 if (_phone != null) { _phone.Ring(false); _phone.ClearButtons(); }
@@ -102,7 +104,7 @@ namespace Ri.AIQuest.Story
                 if (Gun != null) Gun.Holster();
                 if (Tokyo != null) { Tokyo.StopAllCoroutines(); if (Tokyo.City != null) Tokyo.City.Teardown(); }
                 SetState("skipped to the mansion");
-                Mansion.Begin(_phone);
+                Mansion.Begin(_phone, mansionRoom);
                 return;
             }
             if (!toTokyo && !toGarage) return;
