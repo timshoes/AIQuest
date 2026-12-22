@@ -623,7 +623,7 @@ namespace Ri.AIQuest.World
         // ------------------------------------------------------------------ mesh building
 
         /// <summary>One combined mesh for the whole city (one draw call): boxes and road strips.</summary>
-        class CityMesh
+        public class CityMesh
         {
             readonly List<Vector3> _v = new List<Vector3>();
             readonly List<Vector3> _n = new List<Vector3>();

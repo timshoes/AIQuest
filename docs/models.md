@@ -15,6 +15,9 @@ uses your prefab. Nothing else in the game changes.
 | `car_keys` | Tokyo: the car key fob | about 9 cm | Button up (+Y). Optional child `Button` |
 | `hotel_door` | Tokyo: only used when the room has no mapped door | 0.95 x 2.1 m | Pivot at the bottom centre, facing +Z into the room |
 | `open_car` | Garage: the open-top car built around the player's real seat | About 1.9 x 4.9 m | Pivot = the driver's seat on the floor, facing +Z, driver on the right (Japan). Optional children `StartButton` (pressable) and `Headlight` (flash). With no StartButton it starts by itself after 8 s |
+| `mansion_door` | Mansion: every door (front door 1.1 x 2.3 m, inner doors 1.0 x 2.1 m) | 1.0 x 2.1 m, scaled by the story | Pivot at the bottom centre, facing +Z into the room. Child `Handle` |
+| `wall_clock` | Mansion study: the stopped clock | 35 cm across | Pivot at the centre of the face, facing +Z. Children `HourHand` and `MinuteHand` turning about Z, at 12 when unrotated |
+| `letter` | Mansion study: the letter on the main surface | About 15 x 21 cm | Lies flat, top toward +Z. The story writes the words on it |
 
 The Director has no model in this story: it is an unlisted number on the phone.
 

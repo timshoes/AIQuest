@@ -36,6 +36,7 @@ namespace Ri.AIQuest.Story
         public PlayerHealth Player;
         public Transform RightHand;
         public TokyoSequence Tokyo;
+        public MansionSequence Mansion;
 
         [Header("Story")]
         public string Contact = "UNLISTED";
@@ -84,11 +85,26 @@ namespace Ri.AIQuest.Story
             if (Tokyo != null) Tokyo.Begin(_phone);
         }
 
-        /// <summary>Editor only: T jumps straight to Tokyo, G straight to the Tokyo garage, from any point of the home attack.</summary>
+        /// <summary>Editor only: T jumps straight to Tokyo, G to the Tokyo garage, M to the mansion front door, from any point of the home attack.</summary>
         void Update()
         {
             if (XRRig.XRActive || Keyboard.current == null) return;
             bool toTokyo = Keyboard.current.tKey.wasPressedThisFrame, toGarage = Keyboard.current.gKey.wasPressedThisFrame;
+            bool toMansion = Keyboard.current.mKey.wasPressedThisFrame;
+            if (toMansion && Mansion != null && !Mansion.Running && Room != null)
+            {
+                Debug.Log($"{Tag} Editor shortcut M: skipping to the mansion front door from '{State}'");
+                StopAllCoroutines();
+                if (Panel != null) Panel.Hide();
+                if (_phone != null) { _phone.Ring(false); _phone.ClearButtons(); }
+                if (Infiltration != null) Infiltration.Abort();
+                if (Breacher != null) Breacher.ClearAll();
+                if (Gun != null) Gun.Holster();
+                if (Tokyo != null) { Tokyo.StopAllCoroutines(); if (Tokyo.City != null) Tokyo.City.Teardown(); }
+                SetState("skipped to the mansion");
+                Mansion.Begin(_phone);
+                return;
+            }
             if (!toTokyo && !toGarage) return;
             if (Tokyo == null || Tokyo.Running || Room == null) return;
             Debug.Log($"{Tag} Editor shortcut {(toGarage ? "G" : "T")}: skipping to {(toGarage ? "the Tokyo garage" : "Tokyo")} from '{State}'");

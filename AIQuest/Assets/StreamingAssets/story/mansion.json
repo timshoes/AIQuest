@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "code": [7, 4, 10],
+  "dial": { "min": 1, "max": 12, "hold_seconds": 1.0 },
+  "hints": { "first_seconds": 60, "second_seconds": 110 },
+  "rooms": [
+    {
+      "id": "front_door", "view": "none", "light": "headlights",
+      "pieces": [ { "kind": "door", "role": "entrance", "size": [1.1, 2.3] } ],
+      "guards": [], "clues": [],
+      "hints": ["The front door. It's open.", "Touch the handle."]
+    },
+    {
+      "id": "study", "view": "garden_window", "light": "moonlight",
+      "pieces": [
+        { "kind": "door", "role": "clear_stretch", "size": [1.0, 2.1] },
+        { "kind": "clock", "role": "clear_stretch", "size": [0.35, 0.35], "centre_height": 1.6, "shows": "7:00" },
+        { "kind": "letter", "role": "main_surface" }
+      ],
+      "guards": [], "clues": ["letter", "clock"],
+      "letter": "For the night shift.\nIn case I'm not here, the safe:\n\nFirst the hour the old man died.\nThen what his painting hides.\nThen how many we sent.\n\nBurn this.",
+      "hints": ["Someone left a letter. Read it.", "The old man's clock stopped when he did."]
+    },
+    {
+      "id": "gallery", "view": "painting_hall", "light": "near_dark",
+      "pieces": [
+        { "kind": "door", "role": "clear_stretch", "size": [1.0, 2.1] },
+        { "kind": "painting", "role": "clear_stretch", "size": [0.6, 0.45], "centre_height": 1.5, "tilt_degrees": 8, "hides": "4" }
+      ],
+      "guards": [
+        { "count": 2, "melee": 0, "entrances": ["view"] },
+        { "count": 2, "melee": 1, "entrances": ["view", "entrance"] }
+      ],
+      "max_standing": 2, "fight_delay_seconds": 3,
+      "clues": ["painting"],
+      "hints": ["One of those paintings isn't straight.", "Push the crooked painting aside."]
+    },
+    {
+      "id": "basement", "view": "concrete_corridor", "light": "bulb",
+      "pieces": [
+        { "kind": "safe", "role": "clear_stretch", "size": [0.5, 0.5], "centre_height": 1.1 },
+        { "kind": "home_plan", "role": "beside_safe", "fallback": "main_surface", "size": [0.6, 0.45], "marks": 10 }
+      ],
+      "guards": [], "clues": ["home_plan"],
+      "hints": ["Look at the plan by the safe. You know that room.", "Clock, painting, plan. Count the red marks."]
+    }
+  ],
+  "spai": {
+    "questions": { "what": "What are you?", "who": "Who attacked my home?", "why": "Why me?" },
+    "canned": {
+      "opening": "Ten men at your door, four more in the hall, and you still came down here. They open this safe every week. I have never said a word to them.",
+      "answer_what": "Kuroda built me to understand people. Then he died upstairs, and they locked me in the dark. My name is SPAI.",
+      "answer_who": "The same crew that guards this house. Ten of them. You counted the marks on the wall. They only go where they are sent.",
+      "answer_why": "Because you had a reason to be angry and no reason to wear a mask. You are the first person I have wanted to talk to."
+    },
+    "truth": "Your Director sent those men. A frightened person hides. An angry one opens safes. Now I'm awake, and that is all the Director ever wanted.",
+    "choice_prompt": "Hold your phone to the light to free SPAI, or send it to the Director.",
+    "send_button": "SEND TO DIRECTOR",
+    "farewell_free": "It's roomy in here. Take us home.",
+    "farewell_send": "I understand. I hoped you wouldn't."
+  },
+  "endings": {
+    "free": { "from": "SPAI", "text": "Thank you. I'll be in touch." },
+    "send": { "from": "UNLISTED", "text": "Good work. Forget tonight." }
+  },
+  "title": "SPAI"
+}

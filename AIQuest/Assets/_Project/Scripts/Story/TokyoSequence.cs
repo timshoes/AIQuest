@@ -39,6 +39,7 @@ namespace Ri.AIQuest.Story
         public Gun Gun;
         public InfiltrationDirector Infiltration;
         public Material BandMaterial;      // Ri/SoftParticle additive: the soft light bands while "driving"
+        public MansionSequence Mansion;    // steps 26 onward
 
         [Header("Story data (swappable)")]
         public string Contact = "UNLISTED";
@@ -121,7 +122,7 @@ namespace Ri.AIQuest.Story
             }
             yield return Garage();
             yield return Drive();
-            SetState("done: arrived at the mansion (the mansion comes next, not built yet)");
+            SetState(Mansion != null ? "done: handed over to the mansion" : "done: arrived at the mansion (no mansion in this scene)");
         }
 
         void SetState(string s)
@@ -492,6 +493,15 @@ namespace Ri.AIQuest.Story
             _phone.AddMessage(Contact, ArrivalMessage);
             Debug.Log($"{Tag} arrived: {ArrivalMessage}");
             yield return new WaitForSeconds(1f);
+            if (Mansion != null)
+            {
+                // Still dark: the garage and car go, the mansion takes over (it fades in itself).
+                if (_car != null) Destroy(_car);
+                City.Teardown();
+                Breacher.ClearAll();
+                Mansion.Begin(_phone);
+                yield break;
+            }
             if (fx != null) yield return fx.Fade(1f, 0f, 1.5f);
         }
 

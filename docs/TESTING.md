@@ -66,7 +66,7 @@ Follow `relay/README.md` to deploy the relay on Netlify, then in Unity choose **
 ## SPAI 01 · Home attack (story steps 3-14) · Editor first
 
 **AIQuest > Setup All** now builds the Room Probe and **SPAI_01_HomeAttack**, and leaves the home attack open. Press Play.
-The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v10`.
+The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v11`.
 
 Editor controls: hold the right mouse button to look, WASD to walk (also to dodge). **Left-click** buttons, the phone and the gun; once armed, left-click fires where the mouse points. **F** punches the nearest infiltrator in reach. Keys 1-2 pick panel answers.
 Headset: grip (or pinch) near the phone picks it up, let go and it goes back to the table. Point the right controller and pull the trigger for buttons, or touch them with the other hand. Once armed, the right trigger fires.
@@ -121,6 +121,24 @@ Same scene. Carries on after the car key. Press **G** at any point of the home a
 | G6 | 25 | "Drive." About 10 s of soft warm bands of light sliding overhead from front to back, about one a second. Nothing else moves | No flashing, no world motion, comfortable to watch |
 | G7 | 25 | Fade to black, phone: "Kuroda residence. Lights off. Go in quiet.", fade back in | Log: `[Tokyo] state -> done: arrived at the mansion` |
 
+## SPAI 01 · Mansion, front door and study (story steps 26-27) · Editor first
+
+Same scene. Carries on after the drive. Press **M** at any point of the home attack to jump straight to the front door. Everything comes from `StreamingAssets/story/mansion.json` (the design thread's build sheet, `docs/design/mansion.md` on its branch). All of this is [UNVERIFIED] until Tim plays it.
+
+| # | Story step | What should happen | Pass when |
+|---|---|---|---|
+| M1 | 26 | Out of the dark: every piece of real furniture is under an off-white dust sheet. The table and the chair keep their tops uncovered (only a skirt) | Log: `[Mansion] dust sheets: N covered, 2 skirted` |
+| M2 | 26 | A tall dark wooden door with a brass knob stands on the room's real door (or on a clear stretch of wall), lit by two headlights from behind you. The engine idles, then the headlights and engine fade | Log names the wall: `[Mansion] front door on the real DOOR ...` or `door: <wall>` |
+| M3 | 26 | Phone: "The front door. It's open." then "Use your phone's light. Stay quiet." The virtual world is dark blue; a soft light follows where you look (headset: from the phone in your hand, or the left controller) | The light is a cone, about 35 degrees |
+| M4 | 26 | Click the door knob (headset: touch it) | A clunk, a fast fade to black |
+| M5 | 27 | The study: a new door on a different wall, a tall window onto a moonlit garden (lawn, hedges, a fountain, trees, a garden wall) on another wall, a wall clock stopped at 7:00, a letter on the table | Nothing of the garden shows anywhere but through the window. The garden sits a little below the room |
+| M6 | 27 | The letter's words only appear while the light is on it. Light the letter and the clock for a second each | Each one sends a "[ photo: the letter ]" / "[ photo: the clock ]" to the phone, never the number |
+| M7 | 27 | About every 12 s: footsteps outside the study door and a thin line of light under it | Sound comes from the door |
+| M8 | 27 | After 60 s without finding anything, a hint; after 110 s a clearer one | Log: `[Mansion] hint 1 sent in study` |
+| M9 | 27 | Both clues found: "Good. The gallery is next." Click the door knob | Fade, then the phone says this build stops here (gallery, basement and SPAI come next) |
+
+Try M1-M9 in the five test rooms too: the door and the window must never land on the same wall unless the room has only one usable wall (then the window is dropped and the log says so).
+
 ## Test rooms (does it work in other rooms?)
 
 **AIQuest > Simulated Room** picks the room for the next Play (Editor only; the tick shows the current one). All rooms are simulated data, not scans.
@@ -137,6 +155,6 @@ Every room logs `[RoomPlan]` lines first: room size (small, standard, large), ea
 
 ### Swapping in real models (Tripo or anything else)
 
-**AIQuest > Select Prop Library (swap in real models)**: slots `phone`, `pistol`, `infiltrator`, `intruder_shadow`, `glint`, `envelope`, `car_keys`, `hotel_door`, `open_car`. Drag a prefab into a slot and press Play. Details in `docs/models.md`.
+**AIQuest > Select Prop Library (swap in real models)**: slots `phone`, `pistol`, `infiltrator`, `intruder_shadow`, `glint`, `envelope`, `car_keys`, `hotel_door`, `open_car`, `mansion_door`, `wall_clock`, `letter`. Drag a prefab into a slot and press Play. Details in `docs/models.md`.
 
 The earlier spy opening (Director walks in, TV briefing) is superseded by this story. Its scene is no longer built by Setup All; its code is still in `Scripts/Story` (OpeningSequence, BriefingBoard) until Tim approves removing it.
