@@ -1,7 +1,7 @@
 # AIQuest (working title VR Adventure) — Project Brief & Build Plan
 
 **Ruscella Immersive (Ri) · Creative Director: Tim Howes**
-**Version 1.4 · 22 Dec 2026 · One fixed spy story: home attack, Tokyo, car, bank vault, home (supersedes v1.3; working game name "SPAI", not final)**
+**Version 1.4 · 22 Dec 2026 · One fixed spy story: home attack, Tokyo by evening, car, mansion, the AI in the safe (supersedes v1.3; working game name "SPAI", not final)**
 **Target: PICO Space Program hackathon, Unity track — submit by 29 Jan 2027 (hard deadline 1 Feb 2027, 12:00 Pacific)**
 
 > This file is the source of truth. The full staging, model list and images are in the design doc: https://claude.ai/artifact/YEVH3YS3MRqNNxjJHu9rcY. Record changes in §9.
@@ -19,13 +19,13 @@
 
 ## 1. The product in one paragraph
 
-You put on the headset and see your own room. A phone rings on your real table. An unlisted contact has written two words: *Take cover.* Someone runs past the window. Three beeps, and the far wall of your home blows open. Ten infiltrators come through the hole, the windows and the doorways, hidden by your real walls and furniture until they step clear. Your controller is the gun. When the smoke thins, the phone buzzes: *Are you alive?* Then a ticket: *Get to Tokyo.* You tap it, and your living room is a hotel room 25 floors above the city. A car key slides under the door. The car is waiting around your own chair, and a dark tunnel later you are in a bank at night, slipping past guards to a vault door on your own wall. Inside is a glowing miniature of your home: they have been watching you. **It has to feel like it is really happening, in your own home.**
+You put on the headset and see your own room. A phone rings on your real table. An unlisted contact has written two words: *Take cover.* Someone runs past the window. Three beeps, and the far wall of your home blows open. Ten infiltrators come through the hole, the windows and the doorways, hidden by your real walls and furniture until they step clear. Your controller is the gun. When the smoke thins, the phone buzzes: *Are you alive?* Then a ticket: *Get to Tokyo.* You tap it, and your living room is a hotel room 25 floors above the city. A car key slides under the door. The car is waiting around your own chair, and a dark tunnel later you are at a mansion at night, guarded by the same masked crew. You search it room by room, work out a code, and open the basement safe. Inside is SPAI, an AI that has been waiting for you. **It has to feel like it is really happening, in your own home.**
 
 The first story is fixed. AI-written stories and locations come after this one works (see §11).
 
 ### The 30 steps (22 Dec)
 
-Steps 1–21 follow Tim's list. Tim then dropped the driving scene and asked for a destination; steps 22–30 are the working ending, with the bank as a swappable destination.
+Steps 1–21 follow Tim's list. Tim then dropped the driving scene and set the destination: a mansion at night, the same masked enemies as guards, and an AI in the basement safe.
 
 | Steps | Beat | How much of the room changes | Release |
 |---|---|---|---|
@@ -34,14 +34,16 @@ Steps 1–21 follow Tim's list. Tim then dropped the driving scene and asked for
 | 8–9 | Breach: three beeps, explosion, smoke, ear ringing; a gun glints (the controller) | One wall blown open | Must ship |
 | 10–12 | Fight: 10 infiltrators, gun and hand-to-hand; still in the player's home | One wall open | Must ship |
 | 13–16 | Orders: "Are you alive?", thumbs-up, "Get to Tokyo", flight ticket | One wall open | Must ship |
-| 17 | Tokyo: hotel room, 25th floor, two walls become full-height windows | Two walls open | Must ship |
-| 18–21 | Keys: a knock, an envelope under the door (bank address, three numbers, car key); a car beeps far below | Two walls open | Target |
+| 17 | Tokyo in the evening: hotel room, 25th floor, two walls become full-height windows | Two walls open | Must ship |
+| 18–21 | Keys: a knock, an envelope under the door (photo and address of a mansion, car key; "Basement. Open the safe."); a car beeps far below | Two walls open | Target |
 | 22–25 | Car: dim parking garage; the car stands around the player's real chair; sit, start, about ten seconds of tunnel lights | Two walls open, real floor and chair visible; dark during the ride | Target |
-| 26–27 | Bank at night: guards with flashlights; hide behind real furniture or fight | Two walls open | Target |
-| 28–29 | Vault: a round door on a real wall, dial turned to the three numbers; inside, a glowing miniature of the player's own scanned room | One wall open | Target |
-| 30 | Home: alarm, last text ("Now you know why."), the hole is still in the wall, title | One wall open | Target |
+| 26 | Arrival at night: headlights on a tall front door in a real wall | One wall open | Target |
+| 27 | Study: search by phone light; guards pass outside; first clue | Two walls (view and door) | Target |
+| 28 | Gallery: ambush by four guards, two at a time; second clue | Two walls (view and door) | Target |
+| 29 | Basement: a plan of the player's own home is the last clue; dial the safe open | Two walls (view and safe) | Target |
+| 30 | SPAI wakes and talks (live Opus 5.6); the player chooses its fate; home, hole still in the wall, last text, title | One wall open | Target |
 
-**Floor and target.** Steps 1–17 must ship. Steps 18–30 are the target for 29 Jan. Early endings if needed: the Tokyo view (17), the car's beep (21), or the tunnel (25).
+**Floor and target.** Steps 1–17 must ship. Steps 18–30 are the target for 29 Jan. Early endings if needed: the Tokyo view (17), or the car's beep (21).
 
 ### The "show" moment (what the demo video must capture)
 
@@ -49,7 +51,7 @@ Steps 1–21 follow Tim's list. Tim then dropped the driving scene and asked for
 2. Three beeps, and a real wall blows open.
 3. Infiltrators appear from behind the player's own walls and furniture; the player fights back.
 4. The ticket is tapped and the room becomes Tokyo.
-5. The vault opens on a miniature of the player's own home.
+5. The safe opens and SPAI talks to the player about how they played.
 
 ---
 
@@ -64,7 +66,7 @@ Steps 1–21 follow Tim's list. Tim then dropped the driving scene and asked for
 | Spatial experience design | Infiltrators enter through the breached wall, real windows and doorways, and are hidden by real furniture and walls (occlusion); cover-based combat; Tokyo windows sit on the real walls |
 | Technical implementation | Room understanding + occlusion + wall breach + enemy waves + gun and melee combat, all on standalone |
 | Polish & presentation | Week 5 is reserved entirely for polish and the video |
-| Bonus: Best Use of Frontier Models | Needs AI inside the app. One live moment: Claude Opus 5.6 writes the Director's text after the fight, reacting to how the player fought (canned fallback) |
+| Bonus: Best Use of Frontier Models | Needs AI inside the app. SPAI, the AI in the safe, is played live by Claude Opus 5.6: it reacts to how the player played and answers one question. The Director's text after the fight is a second, smaller live moment. Both have canned fallbacks |
 | XR App Port prizes | **Not eligible:** they are for existing apps ported to PICO; this is a new project |
 | Bonus: Best Use of Agentic Workflow | Built by Claude Code to a CLAUDE.md, with spike reports, checkpoints and handoffs in the repo; shown in the README and the video |
 
@@ -92,11 +94,21 @@ Rooms without a labelled window or door use the breach, or cover behind the larg
 
 **The car (22–25).** An open-top two-seater whose driver's seat sits on the real chair from the room scan (the sofa if no chair is labelled; CHAIR labels in the emulator are [UNVERIFIED]). Sitting is not required: a start button works too. During the ride the car stays still; only light bands, sound and vibration move.
 
-**The bank (26–27).** Four guards, at most two at once: the infiltrator model in a guard jacket, same combat and safety rules. A flashlight beam on the player for about a second means noticed; real furniture blocks it. Simplest version: the guards just fight.
+**The mansion (26–29).** Each mansion room takes over the player's real room in turn. A door appears on a real wall; opening it goes dark for a moment and the next room forms around the player. Where possible the next door is on a different wall, so the player crosses the room and never walks into a wall. In each room one wall opens onto a view and another holds the door or safe (never more than two). Real furniture stays visible in dim light and works as cover. The phone is the flashlight.
 
-**The vault (28–29).** Door on the wall with the clearest floor in front; dial turned by hand or controller, with clicks and vibration. The miniature is drawn from the room scan, with a dot for the player and red markers where infiltrators entered. It stays on the device.
+| Room | View | Play | Clue |
+|---|---|---|---|
+| Study | Moonlit garden window | Quiet search, guards' footsteps outside | Stopped clock: 7 |
+| Gallery | Long dark hall of paintings | Four guards, at most two at once | Behind the crooked painting: 4 |
+| Basement | Bare concrete | Solve the last clue, turn the dial | Plan of the player's home with a red mark per infiltrator: 10 |
 
-**Swappable destination.** Every destination is five parts: arrive, get past guards, open something, find the secret, get out. Keep the place (images, door or container, how it opens) as data separate from the guards, secret and exit. Bank is the working choice; alternatives are a private museum (display case, lasers to duck) and a tower server room (rack, drive to pull). Fix the choice by 10 Jan.
+**The code: 7, 4, 10.** A letter in the study gives the order: "First the hour he died. Then what the painting hides. Then how many we sent." The phone sends a hint after about a minute without progress, then a clearer one. A wrong code only resets the dial. The plan is drawn from the room scan and that data stays on the device. Rooms, clues and code are data, so later stories can swap them.
+
+**Guards:** the infiltrators, unchanged, with the same combat and safety rules.
+
+**SPAI (30).** A floating light that pulses when it speaks; no character model. One `/spai` request, sent on entering the basement with a play summary (fight, cover used, time on the code), returns strict JSON: opening words and answers to three fixed questions ("What are you?", "Who attacked my home?", "Why me?"). The player asks one. Facts are fixed by the game; the AI only words them. Late or offline: canned lines. Text first; a spoken voice is a COULD (service not chosen).
+
+**The choice (proposed).** SPAI reveals that the Director sent the men. The player lets SPAI escape into the phone, or sends it to the Director. Both return home; only the last text differs ("Thank you. I'll be in touch." or "Good work. Forget tonight.").
 
 ### 3.2 Later: the talking characters
 
@@ -118,7 +130,8 @@ The Sovereign (ally-or-not) and the Opponent (true believer), with live conversa
 **SHOULD**
 - Steps 18–21: envelope, car key, beep
 - Steps 22–25: garage, car around the real chair, tunnel ride
-- Steps 26–30: bank guards, vault, miniature home, return
+- Steps 26–30: mansion rooms, clues, safe, SPAI, both endings
+- Live SPAI words by Claude Opus 5.6, with canned fallback
 - Hand-to-hand combat
 - Hand-tracked phone
 - Second Tokyo window wall
@@ -126,7 +139,7 @@ The Sovereign (ally-or-not) and the Opponent (true believer), with live conversa
 - Saved room loaded and confirmed on the second visit
 
 **COULD**
-- Sneaking past guards (otherwise they fight)
+- SPAI's spoken voice
 - Quest 2 build of the same project
 - Spatial audio tied to room geometry
 
@@ -172,6 +185,7 @@ The Sovereign (ally-or-not) and the Opponent (true believer), with live conversa
 - Lip sync: open-source amplitude/phoneme lip sync driven by the TTS audio (choose in week 3).
 - **Cloud relay (serverless function)** holding all API keys. The APK never contains a key.
   - `POST /director` → Claude (larger model) → scene and story JSON
+  - `POST /spai` → Claude Opus 5.6 → SPAI's opening words and three answers, one JSON reply (to be built)
   - `POST /talk` → speech-to-text → Claude (fast model) → JSON reply → text-to-speech → audio + JSON
 - Models: `claude-opus-5-6` for anything the Director writes; `claude-haiku-5-5` for live dialogue in the later phase. Response time through the relay is **[UNVERIFIED]**.
 
@@ -235,12 +249,12 @@ Strings, not enums, everywhere, so the AI's vocabulary can grow. Shape (to be fi
 ### 5.5 Visual direction
 
 - **Realistic.** It should look like it is happening in the player's home.
-- **Few models, made well.** Tripo: phone, infiltrator (also the guards), car key, open-top car (cabin opened up in Blender). Blender: pistol, breach edge and rubble, hotel window wall, vault door. Everything else is simple shapes, images, light, particles and sound.
+- **Few models, made well.** Tripo: phone, infiltrator (also the mansion guards), car key, open-top car (cabin opened up in Blender). Blender: pistol, breach edge and rubble, hotel window wall, safe. Everything else is simple shapes, images, light, particles and sound.
 - **Budgets (starting targets, check in the emulator):** infiltrator 20k triangles, car 25k, props 3–8k, textures 2K or smaller.
 - **Tokyo depth:** real 3D for the window frame, sill and the hotel's own outside wall; simple textured blocks for the nearest towers; flat images for the street and skyline.
 - No Asset Store environment packs. No real brands or signs.
-- The real room stays visible except where a wall is opened. Light and passthrough dim for the garage, tunnel and bank, but the real floor and furniture stay readable whenever the player can walk.
-- Garage pillars, tunnel lights, flashlights and bank hall are simple shapes, images and light.
+- The real room stays visible except where a wall is opened. Light and passthrough dim for the garage, tunnel and mansion, but the real floor and furniture stay readable whenever the player can walk.
+- Garage pillars, tunnel lights, mansion doors, clock, letter and paintings are simple shapes with images. SPAI is light and particles.
 
 ### 5.6 Safety in a real room
 
@@ -275,25 +289,25 @@ Each week ends with a **checkpoint**: Claude Code builds, deploys and captures l
 
 ### Week 1 · 28 Dec–3 Jan · Home attack on PICO
 
-- Home attack running in the PICO emulator (not yet run there); fixes and tuning.
+- Home attack running in the PICO emulator (not yet run there); fixes and tuning. Garage, car and ride with placeholders.
 - Models: phone, first infiltrator.
 - **Checkpoint 1:** the home attack in the emulator's living room.
 
-### Week 2 · 4–10 Jan · Car
+### Week 2 · 4–10 Jan · Mansion, first half
 
-- Garage, car and ride with placeholders. Live Director text through the relay.
+- Moving between rooms, the study, the safe and SPAI with placeholders. Live text through the relay.
 - Models: final infiltrator with moves, breach edge and rubble.
-- **Checkpoint 2 (go/no-go):** steps 1–17 in one run in the emulator; destination fixed. If red, stop adding scenes.
+- **Checkpoint 2 (go/no-go):** steps 1–17 in one run in the emulator, and SPAI answering live. If red, stop adding scenes.
 
-### Week 3 · 11–17 Jan · Bank
+### Week 3 · 11–17 Jan · Mansion, second half
 
-- Guards, vault, miniature home.
+- Gallery fight, clues and hints, both endings.
 - Models: hotel window wall, car, car key.
 - **Checkpoint 3 (go/no-go):** all 30 steps with placeholders. If red, choose an early ending.
 
 ### Week 4 · 18–24 Jan · Finish
 
-- Ending, sound, smoke, tuning. Quest 2 build attempted. Models: vault door, guard jacket; last one in by 24 Jan.
+- Sound, smoke, light, tuning; SPAI's voice if on track. Quest 2 build attempted. Model: safe, in by 24 Jan.
 - **Checkpoint 4:** the complete first release on PICO.
 
 ### Week 5 · 25–31 Jan · Polish & submit
@@ -302,7 +316,7 @@ Each week ends with a **checkpoint**: Claude Code builds, deploys and captures l
 - Demo video (< 3 min) to Appendix B, title card in Ri branding, `README.md`, `docs/TESTING.md`, APK release.
 - **Submit by Fri 29 Jan.** Sat 30–Sun 31 Jan are buffer only.
 
-**Cut order if time runs short:** sneaking → hand-to-hand → hand-tracked phone → second Tokyo window → bank (end on the tunnel) → garage and car (end on 21 or 17). Never cut the breach or the occlusion.
+**Cut order if time runs short:** SPAI's voice → hand-to-hand → hand-tracked phone → second Tokyo window → gallery (two-number code) → garage and car (the key leads straight to the front door) → mansion (end on 21 or 17). Never cut the breach or the occlusion.
 
 ---
 
@@ -318,6 +332,8 @@ Each week ends with a **checkpoint**: Claude Code builds, deploys and captures l
 | 4 | Characters look bad or float or clip in a real room | Week 3 clips | Fixed "stage marks" on the floor; simpler movement; hologram style for the Director |
 | 5 | Scope: all 30 steps by 29 Jan | A go/no-go checkpoint (10 or 17 Jan) is red | Cut order and early endings in §6 |
 | 5b | The car doesn't fit the player's room, or no chair is found | First placeholder test | Keep the garage dark and light only the cabin; use the sofa, or stand and press start |
+| 5c | Moving between mansion rooms confuses or disorients players | First two-room test | Fade fully to dark, keep real furniture in view, add a floor marker at the door |
+| 5d | Players get stuck on the code | Tim's testing | Earlier hints; shorten to two numbers |
 | 6 | Combat unsafe in small rooms | Tim's own testing | Standoff mode, no enemy approach |
 | 7 | API cost spike | Relay logs | Per-session call cap on the relay; Haiku for dialogue |
 | 7b | PICO can't track a resting controller and bare hands together | First test on the emulator or a device | Virtual gun on a real surface; controllers-only play |
@@ -358,11 +374,12 @@ Each week ends with a **checkpoint**: Claude Code builds, deploys and captures l
 | 2026-12-22 | Theme is spy; Tim's 30-step story replaces the three-question and airport flow | Tim: more action, espionage and fighting |
 | 2026-12-22 | One fixed story first; AI-written story and location later | Tim: prove one successful experience, then make it dynamic |
 | 2026-12-22 | Garage and car are in; the driving scene is skipped and the player just arrives | Tim's direction; also removes the largest build and the main motion-sickness risk |
-| 2026-12-22 | Working destination = bank with guards and a vault, built as a swappable slot (Tim's idea, not final; fix by 10 Jan) | Reuses the infiltrators and combat; a vault dial suits hands and controllers |
-| 2026-12-22 | The vault holds a miniature of the player's own room; the story ends back home (proposed, in review with this version) | Explains the attack and uses the room scan in a way only MR can |
+| 2026-12-22 | Destination = a mansion at night, guarded by the same masked enemies; the player explores to the basement, works out the code and opens the safe; Tokyo is in the evening (replaces the bank) | Tim: more gameplay with fewer models |
+| 2026-12-22 | An AI is what's in the safe | Tim's direction; also the strongest use of a frontier model |
+| 2026-12-22 | Three mansion rooms taking over the real room in turn; code from three clues; SPAI is live Opus 5.6; the Director sent the men; the player chooses SPAI's fate (proposed, in review with this version) | Fits 29 Jan; the last clue explains the attack on the player's home |
 | 2026-12-22 | Steps 1–17 are the floor, 18–30 the target, with early endings (proposed, in review with this version) | Protects the deadline |
 | 2026-12-22 | Pistol is modelled in Blender, not Tripo | Earlier pistols are Asset Store files that can't go in a public repo |
-| 2026-12-22 | Keep one live AI moment: the Director's text after the fight (proposed, in review with this version) | The Frontier Models prize needs AI inside the app |
+| 2026-12-22 | Keep the Director's text after the fight live as well (proposed, in review with this version) | The Frontier Models prize needs AI inside the app; this covers us if the mansion is cut |
 | 2026-12-22 | Realistic look with a few Tripo models, replacing "stylised, from primitives" | Tim's direction |
 | 2026-12-22 | Phone = dossier and ticket; controller = gun; hands for the phone | Tim: fewer elements, more action |
 | *week 0* | One project / two targets **or** PICO-first | Spike C result |
@@ -385,7 +402,7 @@ Each week ends with a **checkpoint**: Claude Code builds, deploys and captures l
 
 - **Phase 1 (hackathon, Jan 2027):** the fixed story, steps 1–30 (1–17 as the floor). Mixed reality; up to two walls open.
 - **Phase 2: the drive and the chase.** The tunnel ride becomes a full VR drive, only once the player is seated, and the player finds and chases the target. Left controller steers and handles gas and brake.
-- **Phase 3: AI-driven stories.** The swappable destination is the first step. Claude Opus 5.6 changes the story and location for each player; the talking characters, trust and MissionPlan (§5.3, §5.4) return.
+- **Phase 3: AI-driven stories.** The mansion's rooms, clues and code are data, which is the first step. Claude Opus 5.6 changes the story and location for each player; the talking characters, trust and MissionPlan (§5.3, §5.4) return.
 
 ---
 
@@ -398,7 +415,7 @@ Each week ends with a **checkpoint**: Claude Code builds, deploys and captures l
 5. 1:30–1:45 — "Are you alive?" Thumbs-up. The Director's live text reacts to the fight. "Get to Tokyo."
 6. 1:45–2:00 — The ticket is tapped; the room becomes the Tokyo hotel; lean toward the glass and look down.
 7. 2:00–2:15 — The car around the real chair; tunnel lights.
-8. 2:15–2:42 — Flashlights in the bank, the dial, the vault opens on the player's own home. (If cut, extend 4 and 6.)
+8. 2:15–2:42 — The mansion by phone light, a guard in the gallery, the dial, and SPAI talking about how the player played. (If cut, extend 4 and 6.)
 9. 2:42–2:58 — How it was built with Claude Code and Opus 5.6 (both bonus prizes need this explained in the video). Ri logo.
 
 (Appendix A, the first Claude Code prompt for Spike 0, has been carried out: see `docs/spikes/00_discgolf_baseline.md`.)
