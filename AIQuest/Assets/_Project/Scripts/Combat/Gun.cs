@@ -143,13 +143,24 @@ namespace Ri.AIQuest.Combat
             _model.transform.localPosition = _restPos + aim * new Vector3(0f, 0.006f, -0.028f) * _kick;
         }
 
+        Ray AimRay() => XRRig.XRActive || Mouse.current == null || Camera.main == null
+            ? new Ray(_muzzle.position, _muzzle.forward)
+            : Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue());
+
+        /// <summary>Is the drawn gun aimed within <paramref name="within"/> metres of a point? Not while pointing at a button.</summary>
+        public bool PointsAt(Vector3 world, float within)
+        {
+            if (!Armed || _muzzle == null || ChoicePointer.Hovering) return false;
+            var ray = AimRay();
+            Vector3 to = world - ray.origin;
+            float along = Vector3.Dot(to, ray.direction);
+            return along > 0f && (to - ray.direction * along).magnitude < within;
+        }
+
         void Fire()
         {
             Shots++;
-            bool xr = XRRig.XRActive;
-            Ray ray;
-            if (xr || Mouse.current == null || Camera.main == null) ray = new Ray(_muzzle.position, _muzzle.forward);
-            else ray = Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue());
+            Ray ray = AimRay();
 
             Vector3 end = ray.origin + ray.direction * Range;
             // The shot comes from where the barrel pointed, before the kick.

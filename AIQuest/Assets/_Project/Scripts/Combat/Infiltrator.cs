@@ -21,7 +21,7 @@ namespace Ri.AIQuest.Combat
     /// punch), every attack is shown first. Positions are local to the room root. Movement itself is in
     /// <see cref="BodyMotion"/>, falling in <see cref="BodyFall"/>.
     /// </summary>
-    public class Infiltrator : MonoBehaviour
+    public partial class Infiltrator : MonoBehaviour
     {
         const string Tag = "[Combat]";
 
@@ -197,6 +197,8 @@ namespace Ri.AIQuest.Combat
             _motion.Clutch = Time.time < _clutchUntil || _handUp ? 1f : 0f;
             if (_handUp && Time.time >= _clutchUntil)   // the open left hand, held out where it can be seen
                 _motion.ClutchAt = _motion.Pose.P[J.Chest] + Quaternion.Euler(0f, _motion.Yaw, 0f) * new Vector3(-0.3f, 0.02f, 0.4f);
+            if (_motion.Clutch > 0f) _motion.ClutchWith = -1;
+            VisitPose();
             float over = 0f;
             foreach (var p in _field.Fallen) if (RoomGeometry.Flat(p - _motion.Root).sqrMagnitude < 0.5f * 0.5f) over = 1f;
             _motion.StepOver = Mathf.MoveTowards(_motion.StepOver, over, 5f * dt);
@@ -309,6 +311,7 @@ namespace Ri.AIQuest.Combat
 
         IEnumerator Fight()
         {
+            if (Visit != null) { yield return Talk(); yield break; }
             if (!_entered)
             {
                 // Through the opening, low and quick.
@@ -739,6 +742,7 @@ namespace Ri.AIQuest.Combat
                          : (head ? HeadPunch : arm ? ArmPunch : BodyPunch) * power * (Held ? 1.4f : 1f);
             Health -= damage;
             if (WatchSeconds > 0f && !Alerted) Notice("was hit");
+            Startled();
             if (kind != "throw") WasHit?.Invoke(shot ? (head ? "headshot" : "gunshot") : "punch");
             if (HitClip != null) _audio.PlayOneShot(HitClip, 1f);
             Debug.Log($"{Tag} {name} hit: {kind} to the {region}, {damage:F0} damage, health {Mathf.Max(0f, Health):F0}");
@@ -816,6 +820,7 @@ namespace Ri.AIQuest.Combat
         {
             if (Dead || Held || hand == null) return false;
             StopAllCoroutines();
+            Startled();
             EndPunch();
             _hand = hand;
             _handFrom = _space.InverseTransformPoint(hand.position) - _motion.Pose.P[J.Chest];

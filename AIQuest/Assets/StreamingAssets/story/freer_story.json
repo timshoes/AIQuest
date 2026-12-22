@@ -7,6 +7,7 @@
     "order_card": "Go in loud.\nThe owner must be able to travel.",
     "plan_note": "Owner home from nine.",
     "opens": "I've never seen you before.",
+    "silence_seconds": 8,
     "replies": { "lie": "You were in my house.", "downstairs": "What's downstairs?", "sent": "Who sent you?" },
     "answers": {
       "lie": "Yes. The order was loud, not dead. I don't do that to people in their own homes.",

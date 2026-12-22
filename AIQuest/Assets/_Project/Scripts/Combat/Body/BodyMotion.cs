@@ -28,6 +28,7 @@ namespace Ri.AIQuest.Combat
         public float Kneel;             // down on the hurt leg's knee
         public float Clutch;            // free hand on ClutchAt
         public Vector3 ClutchAt;
+        public int ClutchWith = -1;     // 0 left, 1 right, -1 whichever is free
         public bool HasGun = true, GunInLeft;
         public bool HurtArmL, HurtArmR, HurtLegL, HurtLegR;
 
@@ -354,7 +355,7 @@ namespace Ri.AIQuest.Combat
                 want = Vector3.Lerp(want, new Vector3(s * 0.12f, i == gunHand ? 0.03f : 0.06f, i == gunHand ? 0.25f : 0.36f), Smooth(_guard));
                 want = Vector3.Lerp(want, new Vector3(s * 0.075f, 0.1f, 0.25f), Smooth(_block));
                 want = Vector3.Lerp(want, new Vector3(s * 0.14f, -0.1f, 0.5f), Smooth(_shove));
-                if (_clutch > 0f && (i != gunHand || !HasGun)) want = Vector3.Lerp(want, toTorso * (ClutchAt - chest), Smooth(_clutch));
+                if (_clutch > 0f && (ClutchWith >= 0 ? i == ClutchWith : i != gunHand || !HasGun)) want = Vector3.Lerp(want, toTorso * (ClutchAt - chest), Smooth(_clutch));
                 if (Held && !sore && i != StrikeHand)
                 {
                     want = toTorso * (HeldAt - chest) + new Vector3(s * 0.05f, -0.02f, 0f);   // pulling at the hand that holds him

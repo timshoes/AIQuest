@@ -48,6 +48,9 @@ namespace Ri.AIQuest.World
         public readonly List<RoomEntity> GlassWalls = new List<RoomEntity>();
 
         Transform _root;
+        Vector3 _out, _outCity;         // straight out through glass wall 1: room space, city space
+        float _acrossAt;                // middle of glass wall 1 along the facade, in city space
+        Rect _house;                    // the plot across the street that is kept for the watcher's building
         Transform _sky;
         AudioSource _ambience;
         float _oldFar = -1f;
@@ -134,6 +137,12 @@ namespace Ri.AIQuest.World
             _root.SetParent(transform, false);
             _root.localPosition = origin;
             _root.localRotation = rot;
+            _out = a;
+            _outCity = Quaternion.Inverse(rot) * a;
+            Vector3 mid = Quaternion.Inverse(rot) * (glass[0].center - origin);
+            bool alongX = _outCity.x > 0.5f;
+            _acrossAt = Mathf.Clamp((alongX ? mid.z : mid.x) - 3f, -18f, -3f);
+            _house = alongX ? new Rect(HouseAway, _acrossAt - 6f, 12f, 12f) : new Rect(_acrossAt - 6f, HouseAway, 12f, 12f);
 
             // Room footprint in city space, to size the hotel tower around it.
             float depth = 0f;
@@ -158,6 +167,7 @@ namespace Ri.AIQuest.World
             mr.shadowCastingMode = ShadowCastingMode.Off;
             mr.receiveShadows = false;
 
+            BuildHouse(street);
             BuildLights(street);
             BuildSky();
             BuildAmbience();
@@ -224,7 +234,7 @@ namespace Ri.AIQuest.World
                     // Pavement.
                     mb.Box(new Vector3(x0, street, z0), new Vector3(x1, street + 0.15f, z1), new Color(0.2f, 0.2f, 0.22f), 5f, 0f);
                     foreach (var lot in Lots(x0 + 1.5f, x1 - 1.5f, z0 + 1.5f, z1 - 1.5f))
-                        Tower(mb, lot, street, d, neon);
+                        if (!lot.Overlaps(_house)) Tower(mb, lot, street, d, neon);
                 }
         }
 
@@ -300,6 +310,86 @@ namespace Ri.AIQuest.World
                 float bw = Mathf.Min(14f, (hi.x - lo.x) * 0.8f);
                 mb.Box(new Vector3(lo.x + 1f, hi.y + 1f, lo.z + 0.5f), new Vector3(lo.x + 1f + bw, hi.y + 1f + bw * 0.4f, lo.z + 0.9f), c, 2f, seed + 3f);
             }
+        }
+
+        // ------------------------------------------------------------------ the building across the street
+
+        const float HouseAway = 26f;
+        const int HouseColumns = 5;
+        // Lit windows, as floor (0 = level with the player) and column. The first is his.
+        static readonly Vector2Int[] LitWindows =
+        {
+            new Vector2Int(0, 3), new Vector2Int(2, 0), new Vector2Int(2, 1), new Vector2Int(1, 4), new Vector2Int(0, 0), new Vector2Int(-1, 1), new Vector2Int(-1, 2),
+            new Vector2Int(-2, 4), new Vector2Int(-3, 0), new Vector2Int(-3, 3), new Vector2Int(-4, 2), new Vector2Int(-5, 1), new Vector2Int(-5, 4),
+        };
+
+        /// <summary>
+        /// A narrow block of flats about 30 m from the player with real rooms behind its windows: a dozen are
+        /// lit, people cross two of them, and in one somebody stands still (<see cref="Watcher"/>).
+        /// </summary>
+        void BuildHouse(float street)
+        {
+            var house = new GameObject("House Across").transform;
+            house.SetParent(_root, false);
+            bool alongX = _outCity.x > 0.5f;
+            house.localPosition = alongX ? new Vector3(HouseAway, 0f, _acrossAt) : new Vector3(_acrossAt, 0f, HouseAway);
+            house.localRotation = Quaternion.LookRotation(_outCity, Vector3.up);     // +z away from the hotel
+
+            const float half = 6f, pitch = 3.2f, sill = 0.4f, head = 2.7f, bay = half * 2f / HouseColumns, base0 = -1f;
+            const int low = -6, high = 3;
+            float FloorAt(int f) => base0 + f * pitch;
+            var wall = new Color(0.27f, 0.25f, 0.25f);
+            var dark = new Color(0.05f, 0.05f, 0.065f);
+            var mb = new CityMesh();
+            float open = FloorAt(low) + sill, top = FloorAt(high) + sill;
+            mb.Box(new Vector3(-half, street + 0.15f, 0f), new Vector3(half, open, 12f), wall, 1f, 41f);        // below: ordinary windows
+            mb.Box(new Vector3(-half, open, 1.1f), new Vector3(half, top + 1f, 12f), dark, 0f, 0f);             // back of the rooms
+            for (int f = low + 1; f <= high; f++)
+                mb.Box(new Vector3(-half, FloorAt(f - 1) + head, 0f), new Vector3(half, FloorAt(f) + sill, 1.1f), wall, 0f, 0f);
+            for (int c = 0; c <= HouseColumns; c++)
+            {
+                float x = -half + c * bay;
+                mb.Box(new Vector3(Mathf.Max(-half, x - 0.16f), open, 0f), new Vector3(Mathf.Min(half, x + 0.16f), top, c == 0 || c == HouseColumns ? 1.1f : 0.25f), wall, 0f, 0f);
+            }
+            float Middle(int c) => -half + (c + 0.5f) * bay;
+            void Lamp(CityMesh to, Vector2Int w, Color colour) =>
+                to.Box(new Vector3(Middle(w.y) - bay * 0.5f + 0.05f, FloorAt(w.x) + sill, 1.06f), new Vector3(Middle(w.y) + bay * 0.5f - 0.05f, FloorAt(w.x) + head, 1.09f), colour, 7f, w.x * 3f + w.y);
+            var warm = new Color(0.62f, 0.45f, 0.26f);
+            for (int i = 1; i < LitWindows.Length; i++) Lamp(mb, LitWindows[i], warm * (0.75f + 0.05f * (i % 5)));
+            Part("House Mesh", house, mb);
+            var his = new CityMesh();
+            Lamp(his, LitWindows[0], warm * 1.05f);
+            var light = Part("Watcher's Light", house, his);
+
+            foreach (int i in new[] { 1, 5 })       // these two are pairs of lit windows side by side
+            {
+                var w = LitWindows[i];
+                var who = Watcher.Figure("Neighbour", house, new Vector3(Middle(w.y), FloorAt(w.x), 0.7f), Vector3.back, CityMaterial, false).AddComponent<Neighbour>();
+                who.From = Middle(w.y) - bay * 0.45f;
+                who.To = Middle(w.y + 1) + bay * 0.45f;
+                who.Speed = i == 1 ? 0.75f : 0.5f;
+            }
+            Watch(Watcher.Figure("Watcher", house, new Vector3(Middle(LitWindows[0].y), FloorAt(0), 0.6f), Vector3.back, CityMaterial, Story.PlayerDeeds.TenthMan == "spared"), light);
+        }
+
+        GameObject Part(string name, Transform parent, CityMesh mb)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mb.ToMesh(name);
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = CityMaterial;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+            return go;
+        }
+
+        void Watch(GameObject figure, GameObject light)
+        {
+            var w = figure.AddComponent<Watcher>();
+            w.Light = light;
+            w.Breacher = Breacher;
+            w.Room = transform;
         }
 
         // ------------------------------------------------------------------ lights and traffic
@@ -593,6 +683,12 @@ namespace Ri.AIQuest.World
             mr.shadowCastingMode = ShadowCastingMode.Off;
             mr.receiveShadows = false;
 
+            // Beside a far pillar, on the line out through the first opened wall: somebody standing still.
+            float aside = -4f - 0.62f;
+            bool alongX = _outCity.x > 0.5f;
+            Vector3 by = alongX ? new Vector3(12f, 0f, aside) : new Vector3(aside, 0f, 12f);
+            Watch(Watcher.Figure("Watcher", _root, by, -_outCity, mr.sharedMaterial, Story.PlayerDeeds.TenthMan == "spared"), null);
+
             var hum = new GameObject("Garage Hum");
             hum.transform.SetParent(_root, false);
             hum.transform.localPosition = new Vector3(4f, 1.5f, 4f);
@@ -618,6 +714,8 @@ namespace Ri.AIQuest.World
 
         /// <summary>The city frame's directions in room space: out through glass wall 1 (x) and 2 (z).</summary>
         public Vector3 FrameRight => _root != null ? _root.localRotation * Vector3.right : Vector3.right;
+        /// <summary>Straight out through the first opened wall, in room space.</summary>
+        public Vector3 FrameOut => _root != null ? _out : Vector3.forward;
         public Vector3 FrameForward => _root != null ? _root.localRotation * Vector3.forward : Vector3.forward;
 
         // ------------------------------------------------------------------ mesh building

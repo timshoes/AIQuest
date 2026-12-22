@@ -582,7 +582,7 @@ namespace Ri.AIQuest.Story
             }
             _seatIsReal = seat != null;
             _seat = seat != null ? new Vector3(seat.center.x, Room.FloorY, seat.center.z) : new Vector3(player.x, Room.FloorY, player.z);
-            Vector3 fwd = City.Built ? RoomGeometry.DirOr(City.FrameRight, Vector3.forward) : RoomGeometry.DirOr(_seat - player, Vector3.forward);
+            Vector3 fwd = City.Built ? RoomGeometry.DirOr(City.FrameOut, Vector3.forward) : RoomGeometry.DirOr(_seat - player, Vector3.forward);
             _car = Props.Spawn("open_car", transform, _seat, Quaternion.LookRotation(fwd));
             var button = _car.transform.Find("Model/StartButton");
             if (button != null)

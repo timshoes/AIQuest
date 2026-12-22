@@ -63,7 +63,7 @@ namespace Ri.AIQuest.Combat
         /// <summary>Things that belong with the bodies and go when they go.</summary>
         public readonly List<GameObject> Extras = new List<GameObject>();
         public bool Quiet => _alive.Count == 0;   // nobody standing
-        Infiltrator _tenth;
+        Infiltrator _tenth, _visitor;
 
         // How the home fight went (SPAI talks about it later). Furniture the attackers hid behind, by label.
         public int Hits { get; private set; }
@@ -120,6 +120,7 @@ namespace Ri.AIQuest.Combat
             foreach (var x in Extras) if (x != null) Destroy(x);
             Extras.Clear();
             if (_tenth != null) Destroy(_tenth.gameObject);
+            if (_visitor != null) Destroy(_visitor.gameObject);
             if (RoomFx.Instance != null) RoomFx.Instance.Clear();
         }
 
@@ -268,6 +269,52 @@ namespace Ri.AIQuest.Combat
             Debug.Log($"{Tag} the guard who looked in: {(told ? "fought" : "left")}");
             _side = false;
             _custom = null;
+        }
+
+        /// <summary>
+        /// The man who didn't fire at home comes back to talk: through the hall behind <paramref name="opening"/>
+        /// (a point on the floor in an opened wall), or without one from behind furniture. He is not part of any
+        /// fight and is never counted. <paramref name="came"/> gets him, or null if there is nowhere to come from.
+        /// </summary>
+        public IEnumerator Visit(RoomModel room, Vector3? opening, Vector3 inward, bool stayOut, Func<Infiltrator, bool> pointedAt, Action<Infiltrator> came)
+        {
+            _room = room;
+            if (_field == null || _field.Room != room) PrepareField(room, true);
+            var plan = new Infiltrator.VisitPlan { Hall = opening.HasValue, StayOut = stayOut, TalkDistance = TenthDistance, PointedAt = pointedAt };
+            if (opening.HasValue)
+            {
+                Vector3 foot = opening.Value;
+                plan.Dark = foot - inward * 9.5f;
+                plan.Stand = foot - inward * 6.5f;
+                plan.Doorway = foot - inward * 0.4f;
+                plan.Inside = _field.Path.NearestFree(foot + inward * 0.7f);
+                plan.Exit = foot - inward * 11.3f;
+                // The far end of the hall is dark: he comes out of it and goes back into it.
+                plan.Light = p => Mathf.Lerp(1f, 0.03f, Mathf.InverseLerp(6f, 9.2f, Vector3.Dot(foot - p, inward)));
+            }
+            else
+            {
+                var spot = HidingSpots.Find(room, PlayerLocal()).FirstOrDefault(s => RoomGeometry.Flat(s.StepOut - PlayerLocal()).magnitude > TenthDistance && _field.Path.Free(s.StepOut));
+                if (spot == null) { Debug.Log($"{Tag} nowhere for the tenth man to come from: he stays away"); came(null); yield break; }
+                plan.Dark = spot.Hide;
+                plan.Stand = spot.StepOut;
+            }
+            _side = true;
+            _custom = new Dictionary<string, KeyValuePair<Vector3, Vector3>> { ["visit"] = new KeyValuePair<Vector3, Vector3>(plan.Dark, plan.Stand) };
+            Infiltrator who = null;
+            yield return SpawnThrough("visit", "visitor", before: inf =>
+            {
+                who = inf;
+                inf.Visit = plan;
+                inf.HoldsFire = true;
+                inf.Health = 20f;
+                inf.TapeMaterial = Props.Accent;
+            });
+            _side = false;
+            _custom = null;
+            _alive.Remove(who);
+            _visitor = who;
+            came(who);
         }
 
         IEnumerator SpawnThrough(string kind, string role, bool tenth = false, Action<Infiltrator> before = null)

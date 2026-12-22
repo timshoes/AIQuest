@@ -52,8 +52,9 @@ namespace Ri.AIQuest.Story
             }
             _phone.Ring(false);
             _phone.Show(Contact, Header, "");
-            if (Gun != null) Gun.Holster();
-            _phone.Blocked = null;
+            // The one who didn't fire at home comes to talk: then the gun stays in the player's hand, and what they do with it is up to them.
+            bool visit = SomeoneComes;
+            if (!visit) PutGunAway();
             yield return new WaitForSeconds(1.5f);
 
             // Quiet again. From below, now and then, one slow knock. The way down is open; one painting won't hang still. It swings aside when touched,
@@ -62,7 +63,9 @@ namespace Ri.AIQuest.Story
             FarSide(_exit, small, () => (SafeKnockClip, 4.5f));
             const string clue = "wall behind the painting";
             _stuck.Notice(painting);
-            _stuck.Watch(() => painting != null && !_paintingMoved ? (painting, CreakClip)
+            if (visit) _visit = StartCoroutine(TenthManComes(small));
+            _stuck.Watch(() => _visiting ? (null, CreakClip)
+                             : painting != null && !_paintingMoved ? (painting, CreakClip)
                              : behind != null && !_found.Contains(clue) ? (_phone != null && !_phone.LightOn ? _phone.transform : behind, PhotoClip)
                              : (_exit.Handle, CreakClip));
             System.Action tick = null;
@@ -108,6 +111,7 @@ namespace Ri.AIQuest.Story
                 };
             }
             yield return UntilDoorOpens(tick);
+            EndVisit();
         }
 
         bool _paintingMoved;
@@ -154,6 +158,7 @@ namespace Ri.AIQuest.Story
             yield return new WaitForSeconds(1.5f);
             while (painting != null && !_paintingMoved && _opened == null)
             {
+                if (_visiting) { yield return null; continue; }
                 Staging.PlayOnce(transform, CreakClip, painting.localPosition, 0.6f);
                 for (float t = 0f; t < 3f && painting != null && !_paintingMoved; t += Time.deltaTime)
                 {

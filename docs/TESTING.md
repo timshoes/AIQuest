@@ -66,7 +66,7 @@ Follow `relay/README.md` to deploy the relay on Netlify, then in Unity choose **
 ## SPAI 01 · Home attack (story steps 3-14) · Editor first
 
 **AIQuest > Setup All** now builds the Room Probe and **SPAI_01_HomeAttack**, and leaves the home attack open. Press Play.
-The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v20` or later. **Run Setup All again after every pull:** the scene is made on your machine, so new parts (the hands) only appear then.
+The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v21` or later. **Run Setup All again after every pull:** the scene is made on your machine, so new parts (the hands) only appear then.
 
 Editor controls: hold the right mouse button to look, WASD to walk (also to dodge). **Left-click** buttons, the phone and the gun; once armed, left-click fires where the mouse points. **F** punches the infiltrator in reach (look at the head to hit the head), hold **R** to grab him and let go to throw, hold **Space** to block. Keys 1-2 pick panel answers.
 Headset: grip (or pinch) near the phone picks it up, let go and it goes back to the table. Point the right controller and pull the trigger for buttons, or touch them with the other hand. Once armed, the right trigger fires.
@@ -175,6 +175,23 @@ Same scene. Carries on from the study. Press **K** during the home attack to jum
 | L9 | 30 | It tells you who sent the men. Then the choice, with no timer: click the light (headset: hold the phone to it for 1 s) to free it, or press SEND TO DIRECTOR on the phone | Freed: the light flows into the phone. Sent: it goes out |
 | L10 | 30 | Black, then your own room again with the blast hole in its wall and night outside. A last text, then the title SPAI | Try both endings. After an Editor jump the hole is on a clear wall, because no blast happened |
 | L11 | 30 | **What you did (new).** Before the title, up to three short lines, 3 s each, about things you really did: let the tenth man go, opened the safe by listening, checked the ticket. Freed, SPAI says them. Sent, the same facts arrive on the phone like a file on you | Log `[Deeds] ending`. Every line must be true for that run. **Does the "sent" version feel cold enough?** |
+
+### The one who comes back, and the one who watches (new, idea 7)
+
+Jumping with **K** plays the gallery as if you had let the tenth man go at home. In a full play he only comes if you did.
+
+| # | Where | Do | Should happen |
+|---|---|---|---|
+| W1 | Gallery, after the four guards | Look down the hall | A man walks out of the dark at the far end and stands there. No weapon, red tape on his left arm. Your gun stays in your hand |
+| W2 | Same | Point the gun at him (Editor: hold the mouse on him) | He backs into the dark. Do it twice and he leaves for good |
+| W3 | Same | Keep the gun off him for 3 s (Editor: mouse pointer beside him) | He comes to about 2.5 m, right hand over the tape: "I've never seen you before." Two answers beside him, or say nothing |
+| W4 | Same | "You were in my house." | His hand drops and he tells you about the order. Then you can ask "Who sent you?" (he looks at your phone) |
+| W5 | Same | Say nothing for 8 s | He nods and goes. Two exchanges at most either way, and he never fights back |
+| W6 | Tokyo, at the glass | Look at the narrow block of flats across the street | Lit windows, people crossing two of them, one figure standing still. Keep him in the middle of your view for 3 s: his light goes out |
+| W7 | Garage | Look past the pillars | The same figure beside a far pillar. Look away and back: gone |
+| W8 | Both | After letting the tenth man go | The figure has a red band on one arm |
+
+**Question for you:** is the watcher easy to miss but fair to find, or too hidden?
 
 ### Small things to try with your hands (new, idea 6)
 

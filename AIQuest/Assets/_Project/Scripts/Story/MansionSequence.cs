@@ -922,6 +922,7 @@ namespace Ri.AIQuest.Story
         public void Restore()
         {
             StopAllCoroutines();
+            EndVisit();
             CleanUp();
             Running = false;
         }

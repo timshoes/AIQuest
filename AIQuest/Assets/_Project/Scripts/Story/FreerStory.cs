@@ -30,6 +30,7 @@ namespace Ri.AIQuest.Story
         public string order_card = "Go in loud.\nThe owner must be able to travel.";
         public string plan_note = "Owner home from nine.";   // same hand, on the plan in the basement
         public string opens = "I've never seen you before.";
+        public float silence_seconds = 8f;
         public TenthManReplies replies = new TenthManReplies();
         public TenthManAnswers answers = new TenthManAnswers();
     }
