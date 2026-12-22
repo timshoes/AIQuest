@@ -1,0 +1,46 @@
+{
+  "theme": "spy",
+  "director_name": "The Director",
+  "greeting": [
+    "Don't be alarmed. I came in through your door because the window was being watched.",
+    "I run a small agency that doesn't officially exist. We need someone nobody is looking at. That's you.",
+    "Before I hand you anything, a few questions. Answer honestly. Your life may depend on it."
+  ],
+  "questions": [
+    {
+      "id": "codename",
+      "ask": "First, every agent needs a name. Pick one.",
+      "options": ["Nightjar", "Copper", "Halcyon", "Wren"]
+    },
+    {
+      "id": "style",
+      "ask": "When things go wrong, what do you do?",
+      "options": ["Talk my way out", "Stay hidden", "Fight back"]
+    },
+    {
+      "id": "fear",
+      "ask": "Which of these would rattle you most?",
+      "options": ["Being followed", "Heights", "The dark"]
+    }
+  ],
+  "fetching_line": "Good. Give me a moment, I'm pulling your file.",
+  "briefing_on_screen": "Your briefing is on your TV. Read it.",
+  "briefing_on_table": "I've left your briefing on the table. Read it.",
+  "briefing": {
+    "codename": "Nightjar",
+    "mission_title": "Operation Glass Harbour",
+    "objective": "Fly out tonight, meet our contact at the harbour, and recover the drive before the other side does.",
+    "lines": [
+      "Three days ago a courier vanished with a drive that names every agent we have.",
+      "Our contact has found it. She will only hand it to someone she has never seen before.",
+      "Your ticket is booked. Your phone will tell you where to go."
+    ],
+    "threat": "And be careful. They may already know where you live.",
+    "accept_prompt": "Do you accept the mission?"
+  },
+  "accept_options": ["Accept the mission", "Tell me more first"],
+  "accepted_line": "Good. I'll be in touch. Stay sharp, and don't open the door for anyone.",
+  "warning_line": "Did you hear that? You're not alone. There's a weapon hidden in your room. Find it, now.",
+  "armed_line": "Good. Keep it close. Wait for my signal.",
+  "fallback_line": "Line's bad, agent. Stay put; I'll reach you soon."
+}

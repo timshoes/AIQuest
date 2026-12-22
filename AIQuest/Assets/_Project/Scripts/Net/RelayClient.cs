@@ -22,7 +22,7 @@ namespace Ri.AIQuest.Net
     /// </summary>
     public static class RelayClient
     {
-        public static IEnumerator Post(RelayConfig config, string path, string json, Action<RelayResult> done)
+        public static IEnumerator Post(RelayConfig config, string path, string json, Action<RelayResult> done, float timeoutSeconds = 0f)
         {
             if (config == null || !config.IsSet)
             {
@@ -40,7 +40,7 @@ namespace Ri.AIQuest.Net
                 req.downloadHandler = new DownloadHandlerBuffer();
                 req.SetRequestHeader("Content-Type", "application/json");
                 if (!string.IsNullOrEmpty(config.AppToken)) req.SetRequestHeader("X-AIQuest-Token", config.AppToken);
-                req.timeout = Mathf.CeilToInt(config.TimeoutSeconds);
+                req.timeout = Mathf.CeilToInt(timeoutSeconds > 0f ? timeoutSeconds : config.TimeoutSeconds);
                 yield return req.SendWebRequest();
 
                 var r = new RelayResult

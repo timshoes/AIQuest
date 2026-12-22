@@ -7,7 +7,8 @@ the app or in this repo.
 | Endpoint | Status | What it does |
 |---|---|---|
 | `POST /api/hello` | Spike D | Room labels in → one in-character line from the Director (Claude Haiku 5.5) + timings |
-| `POST /api/director` | week 2 | Onboarding answers + room → MissionPlan JSON |
+| `POST /api/briefing` | week 1 | Opening answers + room labels → mission briefing JSON (Claude Opus 5.6, structured output, falls back to another model on refusal) |
+| `POST /api/director` | week 2 | Full MissionPlan JSON |
 | `POST /api/talk` | week 3 | Player audio → STT → Claude → JSON reply → TTS audio |
 
 ## Deploy (once)

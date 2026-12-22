@@ -52,14 +52,40 @@ On first launch the app asks for **spatial data** permission: allow it.
 | B4 | Do the boxes line up with the furniture? | Look at the coloured boxes against the emulator's sofa and tables | Boxes sit on the real furniture. Take a screenshot either way |
 | E1 | Occlusion | Watch the orange capsule | It disappears behind the sofa (or other cover) and reappears when it steps out. Record a clip |
 | E2 | Furniture overlay | Watch the biggest table | It dissolves into a teal console and back. Record a clip |
+| E3 | Wall window | Wait a few seconds after the room loads, or press Y / key 4 | The wall in front of you opens into a dusk city skyline seen from high up, holds, then closes. Furniture in front of the wall still covers the bottom of the window. Record a clip |
+| D1 | Relay round trip | Panel **Relay** and **Director** lines (needs the relay deployed: `relay/README.md`) | A spoken-style line from the Director that mentions your furniture, and a round-trip time in ms. Press the right trigger / key 5 to ask again. Without the relay it shows a canned line marked [canned] |
 
 If the panel says **SIMULATED** in the emulator, PICO gave no room data within 20 s: the log says why. Send the log.
 
 Repeat with `livingroom_night`, `bedroom_day` and `museum_day` if there is time (Spike B asks which labels each room has).
 
-| E3 | Wall window | Wait a few seconds after the room loads, or press Y / key 4 | The wall in front of you opens into a dusk city skyline seen from high up, holds, then closes. Furniture in front of the wall still covers the bottom of the window. Record a clip |
-| D1 | Relay round trip | Panel **Relay** and **Director** lines (needs the relay deployed: `relay/README.md`) | A spoken-style line from the Director that mentions your furniture, and a round-trip time in ms. Press the right trigger / key 5 to ask again. Without the relay it shows a canned line marked [canned] |
-
 ### Relay setup (once, for D1)
 
 Follow `relay/README.md` to deploy the relay on Netlify, then in Unity choose **AIQuest > Select Relay Config** and paste the site URL and the app token into the Inspector. That asset is never committed.
+
+## Spy Opening (week 1) · Editor first
+
+**AIQuest > Setup All** now builds two scenes and leaves **Week1_SpyOpening** open. Press Play.
+The Console should show `[Setup] Project configured. RiSetup version 2026-12-22 v5`.
+
+Controls in the Editor: hold the right mouse button to look, WASD to walk. **Left-click** an answer (or press **1-4**). In the headset: point the right controller and pull the trigger.
+
+| # | What should happen | Pass when |
+|---|---|---|
+| O1 | After 2 s, the Director (a dark-suited grey-box figure with sunglasses) walks in through the door on your right | He is hidden by the wall until he steps through the doorway, then turns to face you |
+| O2 | A purple panel beside him types out three greeting lines, then asks three questions | Clicking an answer (or 1-4) moves to the next question |
+| O3 | "Pulling your file", then the briefing appears on the TV on the left wall | CLASSIFIED header, an operation name, your codename, the objective, then three lines appear one by one |
+| O4 | He asks if you accept | "Tell me more" shows the threat line in red; "Accept" stamps MISSION ACCEPTED on the TV |
+| O5 | He walks back out through the door | He disappears behind the wall again |
+| O6 | A low tone, then a dark figure slides across the window on the back wall | It fades in and out within the window |
+| O7 | Footsteps pass behind the door wall from one side to the other, then a thud | You can hear which side they come from (use headphones) |
+| O8 | Radio panel in front of you: "You're not alone... find it" | A glinting pistol sits on the cabinet under the TV. After 25 s the radio hints where |
+| O9 | Point at the pistol and pull the trigger / click it | It jumps to your hand (Editor: lower right of the view) and the radio says "Good. Keep it close." |
+
+Log lines to send if something is off: every line starting with `[Opening]`, `[Props]`, `[Pointer]` or `[Relay]`.
+
+The briefing is canned until the relay is deployed (`[Opening] briefing from canned`). With the relay, Claude Opus 5.6 writes it from your answers (`[Opening] briefing from relay (claude-opus-5-6, ... ms)`); expect a few seconds' wait.
+
+### Swapping in real models (Tripo or anything else)
+
+**AIQuest > Select Prop Library (swap in real models)** opens the list of slots: `director`, `dossier`, `pistol`, `intruder_shadow`, `glint`, `phone`. Drag a prefab into a slot and press Play: the game uses it instead of the grey box. Details in `docs/models.md`.

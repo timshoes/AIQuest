@@ -7,6 +7,7 @@ using Ri.AIQuest.Platform.Pico;
 using Ri.AIQuest.Platform.Sim;
 using Ri.AIQuest.Room;
 using Ri.AIQuest.Spikes;
+using Ri.AIQuest.Story;
 using Ri.AIQuest.World;
 using Unity.XR.CoreUtils;
 using UnityEditor;
@@ -39,20 +40,25 @@ namespace Ri.AIQuest.EditorTools
         const string Root = "Assets/_Project";
         const string MaterialsDir = Root + "/Materials";
         public const string ScenePath = Root + "/Scenes/Week0_RoomProbe.unity";
+        public const string OpeningScenePath = Root + "/Scenes/Week1_SpyOpening.unity";
+        /// <summary>Committed (not generated): Tim drops Tripo prefabs into its slots.</summary>
+        public const string PropLibraryPath = Root + "/Config/SpyPropLibrary.asset";
         const string BuildDir = "../Builds";
         public const string PackageId = "com.ruscellaimmersive.aiquest";
         /// <summary>Printed by Setup All and every build so Tim can see which script version Unity is running.</summary>
-        public const string ScriptVersion = "2026-12-21 v4 (selects Android before OpenXR validation)";
+        public const string ScriptVersion = "2026-12-22 v5 (spy opening scene)";
         const string OpenXRSettingsPath = "Assets/XR/Settings/OpenXR Package Settings.asset";
 
         // ------------------------------------------------------------------ menu + batch entry points
 
-        [MenuItem("AIQuest/Setup All (project settings + Room Probe scene)")]
+        [MenuItem("AIQuest/Setup All (project settings + scenes)")]
         public static void SetupAll()
         {
             ConfigureProject();
             BuildRoomProbeScene();
-            Debug.Log("[Setup] SetupAll done");
+            BuildSpyOpeningScene();   // built last, so it is the scene left open: press Play
+            EnsureSceneInBuild();
+            Debug.Log("[Setup] SetupAll done: Spy Opening scene is open, press Play");
         }
 
         [MenuItem("AIQuest/Configure Project Settings")]
@@ -207,7 +213,7 @@ namespace Ri.AIQuest.EditorTools
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
             EditorUserBuildSettings.selectedBuildTargetGroup = BuildTargetGroup.Android;
-            if (!File.Exists(ScenePath)) SetupAll();   // the scene is generated, not committed
+            if (!File.Exists(ScenePath) || !File.Exists(OpeningScenePath)) SetupAll();   // scenes are generated, not committed
             ApplyXRFeatures(target);
             EnsureSceneInBuild();
             AssetDatabase.SaveAssets();
@@ -215,7 +221,7 @@ namespace Ri.AIQuest.EditorTools
             Directory.CreateDirectory(BuildDir);
             var options = new BuildPlayerOptions
             {
-                scenes = new[] { ScenePath },
+                scenes = new[] { OpeningScenePath, ScenePath },   // the opening runs first
                 locationPathName = Path.Combine(BuildDir, fileName),
                 target = BuildTarget.Android,
                 targetGroup = BuildTargetGroup.Android,
@@ -231,9 +237,9 @@ namespace Ri.AIQuest.EditorTools
 
         static void EnsureSceneInBuild()
         {
-            if (!File.Exists(ScenePath)) return;
-            var scenes = EditorBuildSettings.scenes.Where(s => s.path != ScenePath).ToList();
-            scenes.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
+            var ours = new[] { OpeningScenePath, ScenePath }.Where(File.Exists).ToList();
+            var scenes = EditorBuildSettings.scenes.Where(s => !ours.Contains(s.path)).ToList();
+            scenes.InsertRange(0, ours.Select(p => new EditorBuildSettingsScene(p, true)));
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 
@@ -246,45 +252,7 @@ namespace Ri.AIQuest.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var mats = CreateMaterials();
 
-            // Light (for the capsule; passthrough is unlit video)
-            var sun = new GameObject("Key Light").AddComponent<Light>();
-            sun.type = LightType.Directional;
-            sun.intensity = 1.1f;
-            sun.shadows = LightShadows.None;
-            sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
-            RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.55f, 0.55f, 0.6f);
-            RenderSettings.skybox = null;
-
-            // XR rig (same layout as Disc Golf, proven in PICO Emulator 6.3)
-            var originGo = new GameObject("XR Origin");
-            var offset = new GameObject("Camera Offset");
-            offset.transform.SetParent(originGo.transform, false);
-            var camGo = new GameObject("Main Camera");
-            camGo.tag = "MainCamera";
-            camGo.transform.SetParent(offset.transform, false);
-            var cam = camGo.AddComponent<Camera>();
-            cam.nearClipPlane = 0.05f;
-            cam.farClipPlane = 100f;
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0f, 0f, 0f, 0f);
-            camGo.AddComponent<AudioListener>();
-            var hmd = camGo.AddComponent<TrackedPoseDriver>();
-            hmd.positionInput = Prop("<XRHMD>/centerEyePosition", "Vector3");
-            hmd.rotationInput = Prop("<XRHMD>/centerEyeRotation", "Quaternion");
-            hmd.trackingStateInput = Prop("<XRHMD>/trackingState", "Integer");
-            camGo.AddComponent<DesktopRig>();
-            var origin = originGo.AddComponent<XROrigin>();
-            origin.Origin = originGo;
-            origin.CameraFloorOffsetObject = offset;
-            origin.Camera = cam;
-            origin.RequestedTrackingOriginMode = XROrigin.TrackingOriginMode.Floor;
-            origin.CameraYOffset = 1.6f;
-            var rig = originGo.AddComponent<XRRig>();
-            rig.Origin = origin;
-            rig.Head = cam;
-            AddControllerMarker(offset.transform, "Left Controller", "{LeftHand}", mats["Marker"]);
-            AddControllerMarker(offset.transform, "Right Controller", "{RightHand}", mats["Marker"]);
+            var cam = BuildRig(mats, out var offset, out _);
 
             // Room root lives in tracking space, beside the camera, because PICO reports anchors there
             // [UNVERIFIED: confirm in the emulator that the boxes line up with the room].
@@ -353,10 +321,55 @@ namespace Ri.AIQuest.EditorTools
             Debug.Log("[Setup] Room Probe scene saved to " + ScenePath);
         }
 
+        /// <summary>Light, ambient and the XR rig (same layout as Disc Golf, proven in PICO Emulator 6.3).</summary>
+        static Camera BuildRig(Dictionary<string, Material> mats, out GameObject offset, out Transform rightHand)
+        {
+            // Light (for the capsule; passthrough is unlit video)
+            var sun = new GameObject("Key Light").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.intensity = 1.1f;
+            sun.shadows = LightShadows.None;
+            sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.55f, 0.55f, 0.6f);
+            RenderSettings.skybox = null;
+
+            // XR rig (same layout as Disc Golf, proven in PICO Emulator 6.3)
+            var originGo = new GameObject("XR Origin");
+            offset = new GameObject("Camera Offset");
+            offset.transform.SetParent(originGo.transform, false);
+            var camGo = new GameObject("Main Camera");
+            camGo.tag = "MainCamera";
+            camGo.transform.SetParent(offset.transform, false);
+            var cam = camGo.AddComponent<Camera>();
+            cam.nearClipPlane = 0.05f;
+            cam.farClipPlane = 100f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0f, 0f, 0f, 0f);
+            camGo.AddComponent<AudioListener>();
+            var hmd = camGo.AddComponent<TrackedPoseDriver>();
+            hmd.positionInput = Prop("<XRHMD>/centerEyePosition", "Vector3");
+            hmd.rotationInput = Prop("<XRHMD>/centerEyeRotation", "Quaternion");
+            hmd.trackingStateInput = Prop("<XRHMD>/trackingState", "Integer");
+            camGo.AddComponent<DesktopRig>();
+            var origin = originGo.AddComponent<XROrigin>();
+            origin.Origin = originGo;
+            origin.CameraFloorOffsetObject = offset;
+            origin.Camera = cam;
+            origin.RequestedTrackingOriginMode = XROrigin.TrackingOriginMode.Floor;
+            origin.CameraYOffset = 1.6f;
+            var rig = originGo.AddComponent<XRRig>();
+            rig.Origin = origin;
+            rig.Head = cam;
+            AddControllerMarker(offset.transform, "Left Controller", "{LeftHand}", mats["Marker"]);
+            rightHand = AddControllerMarker(offset.transform, "Right Controller", "{RightHand}", mats["Marker"]);
+            return cam;
+        }
+
         static InputActionProperty Prop(string binding, string controlType) =>
             new InputActionProperty(new InputAction(binding: binding, expectedControlType: controlType));
 
-        static void AddControllerMarker(Transform parent, string name, string hand, Material mat)
+        static Transform AddControllerMarker(Transform parent, string name, string hand, Material mat)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -372,6 +385,7 @@ namespace Ri.AIQuest.EditorTools
             var r = marker.GetComponent<Renderer>();
             r.sharedMaterial = mat;
             r.shadowCastingMode = ShadowCastingMode.Off;
+            return go.transform;
         }
 
         static void BuildPanel(RoomProbe probe, Transform parent, Vector3 localPos)
@@ -416,6 +430,113 @@ namespace Ri.AIQuest.EditorTools
             rt.offsetMax = new Vector2(-pad, -pad);
         }
 
+        // ------------------------------------------------------------------ the Spy Opening scene
+
+        /// <summary>
+        /// Week 1: the spy opening (Director, questions, briefing on the TV or table, accept, shadow at
+        /// the window, footsteps, find the weapon). Same rig, room and occluder as the Room Probe.
+        /// </summary>
+        [MenuItem("AIQuest/Rebuild Spy Opening Scene")]
+        public static void BuildSpyOpeningScene()
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(OpeningScenePath));
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var mats = CreateMaterials();
+            var cam = BuildRig(mats, out var offset, out var rightHand);
+
+            var roomRoot = new GameObject("Room (tracking space)").transform;
+            roomRoot.SetParent(offset.transform, false);
+            var occluder = new GameObject("Occluder").AddComponent<RoomOccluder>();
+            occluder.transform.SetParent(roomRoot, false);
+            occluder.OccluderMaterial = mats["Occluder"];
+            occluder.VisibleMaterial = mats["RoomMesh"];
+
+            var roomGo = new GameObject("Room Data");
+            var boot = roomGo.AddComponent<RoomBootstrap>();
+            boot.Pico = roomGo.AddComponent<PicoRoomProvider>();
+            boot.Sim = roomGo.AddComponent<SimRoomProvider>();
+            boot.Occluder = occluder;
+            var passthrough = roomGo.AddComponent<PicoPassthrough>();
+            passthrough.TargetCamera = cam;
+
+            var propsGo = new GameObject("Props");
+            var props = propsGo.AddComponent<Placeholders>();
+            props.Library = EnsurePropLibrary();
+            props.Suit = mats["Suit"];
+            props.Skin = mats["Skin"];
+            props.Dark = mats["Dark"];
+            props.Paper = mats["Paper"];
+            props.Accent = mats["Accent"];
+            props.Shadow = mats["Shadow"];
+            props.Glint = mats["Glint"];
+
+            var pointer = new GameObject("Choice Pointer").AddComponent<ChoicePointer>();
+            pointer.Hand = rightHand;
+            var line = pointer.gameObject.AddComponent<LineRenderer>();
+            line.positionCount = 2;
+            line.useWorldSpace = true;
+            line.widthMultiplier = 0.004f;
+            line.sharedMaterial = mats["Marker"];
+            line.shadowCastingMode = ShadowCastingMode.Off;
+            line.enabled = false;
+            pointer.Line = line;
+
+            var directorPanel = new GameObject("Director Panel", typeof(RectTransform)).AddComponent<SpeechPanel>();
+            var radioPanel = new GameObject("Radio Panel", typeof(RectTransform)).AddComponent<SpeechPanel>();
+
+            var seq = new GameObject("Opening Sequence").AddComponent<OpeningSequence>();
+            seq.transform.SetParent(roomRoot, false);
+            seq.Rooms = boot;
+            seq.Props = props;
+            seq.DirectorPanel = directorPanel;
+            seq.RadioPanel = radioPanel;
+            seq.RightHand = rightHand;
+            EnsureRelayConfig();
+
+            EditorSceneManager.SaveScene(scene, OpeningScenePath);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Setup] Spy Opening scene saved to " + OpeningScenePath);
+        }
+
+        static readonly (string key, string notes)[] PropSlots =
+        {
+            ("director", "The Director. Rigged humanoid, about 1.8 m, feet at the pivot, facing +Z."),
+            ("dossier", "Closed mission folder lying flat, about 31 x 23 cm. Pivot at the bottom centre."),
+            ("pistol", "The one allowed pistol mesh, lying on its side. Pivot at the bottom centre."),
+            ("intruder_shadow", "Dark silhouette seen through the window. Must use a Ri/Dissolve material to fade in and out."),
+            ("glint", "Small sparkle that marks the hidden weapon."),
+            ("phone", "Next beat: the phone with the flight ticket (not used yet)."),
+        };
+
+        /// <summary>
+        /// Creates the prop library if it is missing and adds any missing slots. Never clears a slot:
+        /// it is committed, and Tim's prefab assignments live in it.
+        /// </summary>
+        public static PropLibrary EnsurePropLibrary()
+        {
+            var lib = AssetDatabase.LoadAssetAtPath<PropLibrary>(PropLibraryPath);
+            if (lib == null)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(PropLibraryPath));
+                lib = ScriptableObject.CreateInstance<PropLibrary>();
+                AssetDatabase.CreateAsset(lib, PropLibraryPath);
+                Debug.Log("[Setup] created " + PropLibraryPath);
+            }
+            var entries = lib.Entries?.ToList() ?? new List<PropLibrary.Entry>();
+            foreach (var (key, notes) in PropSlots)
+                if (entries.All(e => e.Key != key)) entries.Add(new PropLibrary.Entry { Key = key, Notes = notes });
+            lib.Entries = entries.ToArray();
+            EditorUtility.SetDirty(lib);
+            return lib;
+        }
+
+        [MenuItem("AIQuest/Select Prop Library (swap in real models)")]
+        public static void SelectPropLibrary()
+        {
+            Selection.activeObject = EnsurePropLibrary();
+            EditorGUIUtility.PingObject(Selection.activeObject);
+        }
+
         // ------------------------------------------------------------------ materials (created here, never at runtime)
 
         static Dictionary<string, Material> CreateMaterials()
@@ -425,6 +546,7 @@ namespace Ri.AIQuest.EditorTools
             var depthOnly = Shader.Find("Ri/DepthOnly");
             var dissolve = Shader.Find("Ri/Dissolve");
             var window = Shader.Find("Ri/WindowBackdrop");
+            var unlit = Shader.Find("Universal Render Pipeline/Unlit");
             if (depthOnly == null || dissolve == null || window == null)
                 Debug.LogError("[Setup] a Ri/* shader is missing or failed to compile: check the Console for shader errors");
 
@@ -439,7 +561,16 @@ namespace Ri.AIQuest.EditorTools
                 ["Marker"] = Mat("ControllerMarker", lit, new Color(0.9f, 0.9f, 0.95f), 0.4f),
                 ["Window"] = Mat("WallWindowSkyline", window, Color.white),
                 ["WindowFrame"] = Mat("WallWindowFrame", lit, new Color(0.16f, 0.14f, 0.2f), 0.5f),
+                // Spy opening placeholders (grey-box until Tripo models arrive)
+                ["Suit"] = Mat("PropSuit", lit, new Color(0.13f, 0.13f, 0.15f), 0.35f),
+                ["Skin"] = Mat("PropSkin", lit, new Color(0.8f, 0.62f, 0.5f), 0.3f),
+                ["Dark"] = Mat("PropDarkMetal", lit, new Color(0.06f, 0.06f, 0.07f), 0.7f),
+                ["Paper"] = Mat("PropPaper", lit, new Color(0.85f, 0.75f, 0.52f), 0.1f),
+                ["Accent"] = Mat("PropAccentRed", lit, new Color(0.7f, 0.08f, 0.08f), 0.3f),
+                ["Shadow"] = Mat("PropShadowSilhouette", dissolve, new Color(0.01f, 0.01f, 0.02f, 0.8f)),
+                ["Glint"] = Mat("PropGlint", unlit, new Color(1f, 0.85f, 0.35f)),
             };
+            if (m["Shadow"].HasProperty("_EdgeColor")) m["Shadow"].SetColor("_EdgeColor", new Color(0.05f, 0.05f, 0.08f, 0.6f));
             return m;
         }
 
