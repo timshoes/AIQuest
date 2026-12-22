@@ -94,7 +94,7 @@ Rooms without a labelled window or door use the breach, or cover behind the larg
 
 **The car (22–25).** An open-top two-seater whose driver's seat sits on the real chair from the room scan (the sofa if no chair is labelled; CHAIR labels in the emulator are [UNVERIFIED]). Sitting is not required: a start button works too. During the ride the car stays still; only light bands, sound and vibration move.
 
-**The mansion (26–29).** Each mansion room takes over the player's real room in turn. A door appears on a real wall; opening it goes dark for a moment and the next room forms around the player. Where possible the next door is on a different wall, so the player crosses the room and never walks into a wall. In each room one wall opens onto a view and another holds the door or safe (never more than two). Real furniture stays visible in dim light and works as cover. The phone is the flashlight.
+**The mansion (26–29).** Each mansion room takes over the player's real room in turn. A door appears on a real wall; opening it goes dark for a moment and the next room forms around the player. Where possible the next door is on a different wall, so the player crosses the room and never walks into a wall. In each room one wall opens onto a view and another holds the door or safe (never more than two). Real furniture keeps its place under virtual dust sheets in dim light and works as cover. The phone is the flashlight.
 
 | Room | View | Play | Clue |
 |---|---|---|---|
@@ -108,17 +108,41 @@ Rooms without a labelled window or door use the breach, or cover behind the larg
 
 **SPAI (30).** A floating light that pulses when it speaks; no character model. One `/spai` request, sent on entering the basement with a play summary (fight, cover used, time on the code), returns strict JSON: opening words and answers to three fixed questions ("What are you?", "Who attacked my home?", "Why me?"). The player asks one. Facts are fixed by the game; the AI only words them. Late or offline: canned lines. Text first; a spoken voice is a COULD (service not chosen).
 
-**The choice (proposed).** SPAI reveals that the Director sent the men. The player lets SPAI escape into the phone, or sends it to the Director. Both return home; only the last text differs ("Thank you. I'll be in touch." or "Good work. Forget tonight.").
+**The choice.** SPAI reveals that the Director sent the men. The player lets SPAI escape into the phone, or sends it to the Director. Both return home; only the last text differs ("Thank you. I'll be in touch." or "Good work. Forget tonight.").
 
 ### 3.2 Later: the talking characters
 
 The Sovereign (ally-or-not) and the Opponent (true believer), with live conversation, trust and generated missions, are held for the AI story phase (§11). They are not in the first release.
 
-### 3.3 MoSCoW (the cut lines that protect the deadline)
+### 3.3 Fitting any mapped room
+
+Tim's rule (22 Dec): environments, furniture and objects must work in whatever room was mapped. No scene may depend on one layout.
+
+- **One room plan.** After mapping, a `RoomPlan` gives real pieces roles: main surface, seat, cover spots, entrance, view walls, clear wall stretches, clear floor. Scenes ask for a role, never for a fixed position. Every pick and fallback is logged.
+- **Adaptive pieces.** Wall pieces go on any clear stretch; views continue past the wall's edges; furniture covers (dust sheets) stretch to each real box; small objects sit on any surface; stand-ins fill gaps.
+- **Stand-in safety.** Never a virtual seat. Stand-in crates sit near walls and fade as the player comes close.
+
+| Missing | Use | Then |
+|---|---|---|
+| Table | Any surface under 1.2 m | Small virtual stand by a wall |
+| Chair | Sofa, then bed | Stand and press start |
+| Window | Footsteps behind the farthest wall; enemies use the hole and door | Enemies step out from behind furniture |
+| Door | Placed on a clear stretch of wall | Door in a stand-in wall |
+| Clear stretch for the breach | Narrower hole | Hole above the furniture that enemies shoot through, then a stand-in wall |
+| Second free wall | Same wall, one opening at a time | Leave out the view; keep the door or safe |
+| Cover | Covered crates near walls | Enemies stay in the openings |
+| Walls (open plan) | Stand-in wall sections at the edge of the mapped floor | Ask the player to map again |
+
+**Size, by clear floor (starting values, [UNVERIFIED]).** Small, under 2 × 2 m: two enemies at once, shooting from the openings, no hand-to-hand; car reduced to seat, wheel and dashboard; the player turns to the next mansion door instead of crossing. Large, over 4 × 4 m: story objects stay within about 4 m of the player. The total stays ten infiltrators.
+
+**Test rooms (Editor, simulated):** living room, small bedroom, L-shape, nearly empty, open plan with two walls. A scene is done when it plays through in all five.
+
+### 3.4 MoSCoW (the cut lines that protect the deadline)
 
 **MUST (no submission without these)**
 - PICO build running steps 1–17 from start to finish, ending cleanly wherever the release stops
 - Occlusion: real walls and furniture hide the infiltrators
+- Every shipped scene plays in all five test rooms (§3.3)
 - Wall breach on a clear stretch of the farthest suitable wall: three beeps, explosion, hole, smoke, ear ringing
 - Gun on the controller; ten infiltrators in waves; player health, hits, retry
 - Phone with texts, thumbs-up and ticket
@@ -261,7 +285,7 @@ Strings, not enums, everywhere, so the AI's vocabulary can grow. Shape (to be fi
 - Infiltrators may advance but stop about 1.5 m away, and never run at the player. Melee is telegraphed (a wind-up the player can see).
 - The blast is one flash, never a strobe; ear ringing has a volume limit.
 - Enemy shots are slow, visible tracer rounds the player can dodge by leaning or ducking. No sprinting needed.
-- Combat space is checked against room size; small rooms get a "standoff" version (cover and lean, no movement).
+- Combat space is checked against clear floor; small rooms get the small-room version in §3.3.
 - MR Safeguard / boundary stays enabled.
 
 ---
@@ -289,9 +313,9 @@ Each week ends with a **checkpoint**: Claude Code builds, deploys and captures l
 
 ### Week 1 · 28 Dec–3 Jan · Home attack on PICO
 
-- Home attack running in the PICO emulator (not yet run there); fixes and tuning. Garage, car and ride with placeholders.
+- Room plan and the five test rooms. Home attack running in the PICO emulator (not yet run there); fixes and tuning. Garage, car and ride with placeholders.
 - Models: phone, first infiltrator.
-- **Checkpoint 1:** the home attack in the emulator's living room.
+- **Checkpoint 1:** the home attack in the emulator's living room and in all five Editor test rooms.
 
 ### Week 2 · 4–10 Jan · Mansion, first half
 
@@ -337,7 +361,7 @@ Each week ends with a **checkpoint**: Claude Code builds, deploys and captures l
 | 6 | Combat unsafe in small rooms | Tim's own testing | Standoff mode, no enemy approach |
 | 7 | API cost spike | Relay logs | Per-session call cap on the relay; Haiku for dialogue |
 | 7b | PICO can't track a resting controller and bare hands together | First test on the emulator or a device | Virtual gun on a real surface; controllers-only play |
-| 7c | No wall has a clear stretch for the breach | Room check at load | Next farthest wall, then a smaller hole |
+| 7c | The room lacks a piece a scene needs | Room plan log; the five test rooms | Fallbacks in §3.3 |
 | 8 | Repo lives on one machine | — | Push after every checkpoint. Non-negotiable |
 | 9 | Holiday weeks lose time | Week 0–1 | Week 0 is spikes only; nothing on the critical path depends on 24–26 Dec |
 
@@ -376,7 +400,8 @@ Each week ends with a **checkpoint**: Claude Code builds, deploys and captures l
 | 2026-12-22 | Garage and car are in; the driving scene is skipped and the player just arrives | Tim's direction; also removes the largest build and the main motion-sickness risk |
 | 2026-12-22 | Destination = a mansion at night, guarded by the same masked enemies; the player explores to the basement, works out the code and opens the safe; Tokyo is in the evening (replaces the bank) | Tim: more gameplay with fewer models |
 | 2026-12-22 | An AI is what's in the safe | Tim's direction; also the strongest use of a frontier model |
-| 2026-12-22 | Three mansion rooms taking over the real room in turn; code from three clues; SPAI is live Opus 5.6; the Director sent the men; the player chooses SPAI's fate (proposed, in review with this version) | Fits 29 Jan; the last clue explains the attack on the player's home |
+| 2026-12-22 | Every scene adapts to the mapped room: environments, furniture and objects apply to different spaces (§3.3) | Tim's direction |
+| 2026-12-22 | Three mansion rooms taking over the real room in turn; code from three clues; SPAI is live Opus 5.6; the Director sent the men; the player chooses SPAI's fate (Tim: "I like it") | Fits 29 Jan; the last clue explains the attack on the player's home |
 | 2026-12-22 | Steps 1–17 are the floor, 18–30 the target, with early endings (proposed, in review with this version) | Protects the deadline |
 | 2026-12-22 | Pistol is modelled in Blender, not Tripo | Earlier pistols are Asset Store files that can't go in a public repo |
 | 2026-12-22 | Keep the Director's text after the fight live as well (proposed, in review with this version) | The Frontier Models prize needs AI inside the app; this covers us if the mansion is cut |
