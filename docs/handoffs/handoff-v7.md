@@ -13,7 +13,7 @@
 - Editor keys during the home attack: M front door, K gallery, B basement (T Tokyo and G garage as before).
 - RiSetup ScriptVersion v12. Prop slots `painting`, `safe`, `home_plan`.
 
-## Differences from the design sheet (docs/design/mansion.md, PR 1)
+## Changes to the design sheet (docs/design/mansion.md, now updated to match)
 
 - The gallery's "entrance" guard steps out from behind furniture. Opening the room's own door would make a third opening.
 - Key K for the gallery is new.
@@ -34,7 +34,7 @@
 
 ## Open
 
-- Passthrough is not dimmed in the mansion, so a bright real room stays bright in the headset.
+- [UNVERIFIED] Passthrough is not dimmed in the mansion, so a bright real room stays bright in the headset. The phone light and the night mood depend on dimming it. The real floor and furniture must stay readable while the player can walk. Whether the PICO SDK can dim passthrough has not been checked; if it can't, the design thread reworks the lighting.
 - The phone light needs URP additional lights switched on in the active pipeline asset.
 - On a device the room mesh may hide thin things hung on a wall.
 - The hole above furniture (when no wall stretch reaches the floor) is not built.

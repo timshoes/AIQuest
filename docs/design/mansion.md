@@ -37,7 +37,7 @@ All numbers are starting values to tune **[UNVERIFIED]**. The data block at the 
 
 **If a wall piece has no clear stretch:** put it beside the door on the same wall; failing that, stand it on a surface, leaning against the wall. The safe comes first: give it the best clear stretch in the basement, with 0.8 m of open floor in front.
 
-**Gallery fight.** Starts 3 s after the room appears. Wave 1: two gunners from the hall. Wave 2, when both are down: one gunner from the hall and one fighter from the room's `entrance` (or from behind furniture). In a small room both are gunners in the hall opening. Same model and safety rules as the home attack. The painting can't be moved until the fight is over; then touch or grip it to swing it aside.
+**Gallery fight.** Starts 3 s after the room appears. Wave 1: two gunners from the hall. Wave 2, when both are down: one gunner from the hall and one fighter who steps out from behind furniture, never through the room's real door (that would be a third opening). The data's `entrance` means this. With only one usable wall there is no painting hall, and all the guards come from behind furniture. In a small room both are gunners in the hall opening. Same model and safety rules as the home attack. The painting can't be moved until the fight is over; then touch or grip it to swing it aside.
 
 **To the basement.** During the dark change, play footsteps going down stairs for about 3 s. Nothing moves visually.
 
@@ -66,7 +66,7 @@ A floating light about 12 cm across, brighter while it speaks. It drifts out of 
 
 ### The live call
 
-`POST /api/spai` on the relay, `claude-opus-5-6`, built like `briefing.mts` (token check, strict JSON schema, server-side fallback, one retry). Send it on entering the basement. Give up after 20 s. If the safe opens first, let the light pulse for up to 3 s, then use the canned lines. Log duration, status and characters.
+`POST /api/spai` on the relay, `claude-opus-5-6`, built like `briefing.mts` (token check, strict JSON schema, server-side fallback, one retry). Send it on entering the basement. The app gives up after 20 s; the relay stops itself at 18 s. If the safe opens first, let the light pulse for up to 3 s, then use the canned lines. Log duration, status and characters.
 
 Request (room labels only, no room geometry):
 
@@ -77,13 +77,13 @@ Request (room labels only, no room geometry):
 
 Reply, all strings, plain text: `opening` (at most 40 words), `answer_what`, `answer_who`, `answer_why` (at most 35 words each). Empty, missing or longer than 400 characters means use the canned line for that field.
 
-Prompt content: SPAI is calm, curious and a little lonely; dry humour; PG-13; short spoken sentences. It must mention one real detail from the play summary in `opening`, never invent one, and keep to the fixed facts above. The opening must not name the Director; the truth line does that.
+Prompt content: SPAI is calm, curious and a little lonely; dry humour; PG-13; short spoken sentences. It must mention one real detail from the play summary in `opening`, never invent one, and keep to the fixed facts above. Neither the opening nor the three answers may name the Director or hint at them; the truth line does that.
 
 ## States and logs
 
 `[Mansion] state -> front door | study | gallery | basement | safe open | spai | choice | home | title`. Also log each role picked and why, clue found, hint sent, each dial entry, `spai live` or `spai canned (reason)`, and the choice.
 
-Suggested Editor shortcuts: **M** jumps to the front door, **B** to the basement.
+Suggested Editor shortcuts: **M** jumps to the front door, **K** to the gallery, **B** to the basement.
 
 ## Done when
 
